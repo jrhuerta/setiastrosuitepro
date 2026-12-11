@@ -81,11 +81,20 @@ def banding_blaster_headless(doc, preset: dict | None = None, *,
     p = normalize_preset(preset)
     if p["amount"] <= 0.0:
         return False
-    from setiastro.saspro.ops.apply_result import run_core_on_document
+    from setiastro.saspro.ops.apply_result import apply_result
     from setiastro.saspro.ops.tool_registry import ToolContext
     from setiastro.saspro.tool_cores.banding_blaster import SPEC
+    src = _to_float01(np.asarray(doc.image))
     tc = ToolContext(info={} if offsets is None else {"offsets": offsets})
-    run_core_on_document(SPEC, doc, p, tc)
+    out = SPEC.core(src, p, tc)
+    if out is None:
+        return False
+    # This tool's own mask reading (the preview's too): mean of an RGB mask,
+    # normalised, nearest resize, no opacity.
+    mask = _mask_resized(doc, out.shape[0], out.shape[1])
+    if mask is not None:
+        out = _blend_with_mask(src, out, mask).astype(np.float32, copy=False)
+    apply_result(doc, out, spec=SPEC, params=p, tc=tc, masked=mask is not None)
     return True
 
 

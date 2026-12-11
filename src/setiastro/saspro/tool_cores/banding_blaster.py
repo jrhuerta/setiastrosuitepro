@@ -249,5 +249,5 @@ SPEC = register(ToolSpec(
     "banding_blaster", "Banding Blaster",
     "reduce row (horizontal) or column (vertical) banding.",
     params=PARAMS, aliases=["banding", "banding_reduction"],
-    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, run=_run,
+    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, honors_mask=False, run=_run,
 ))
