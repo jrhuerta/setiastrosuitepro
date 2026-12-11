@@ -20,6 +20,8 @@ except Exception:
     _lut_mono_inplace = None
     _lut_color_inplace = None
 
+from setiastro.saspro.tool_cores.halo_b_gon import (  # noqa: F401
+    compute_halo_b_gon, _halo_prep, _halo_f32, _HALO_GAMMAS)
 from setiastro.saspro.widgets.themed_buttons import themed_toolbtn
 from setiastro.saspro.help_support import make_help_button
 from setiastro.saspro.thread_keeper import start_owned_thread, thread_running
@@ -145,75 +147,7 @@ def _apply_curve_inplace(img01: np.ndarray, lut: np.ndarray) -> np.ndarray:
 # =============================================================================
 # Core algorithm
 # =============================================================================
-def compute_halo_b_gon(image: np.ndarray, reduction_level: int = 0, is_linear: bool = False) -> np.ndarray:
-    """
-    Exact port of SASv2 (HaloProcessingThread.applyHaloReduction):
-      - operate in [0..1]
-      - optional gamma-domain pre-pass for linear data (x ** 1/5)
-      - lightness mask is built in 8-bit scale (divide by 255.0), then unsharp
-      - enhanced_mask = (1 - unsharp) - blur(unsharp) * (level * 0.33)
-      - cv2.multiply(image, enhanced_mask)
-      - per-level curves (gamma): [1.2, 1.5, 1.8, 2.2], applied in 32-bit float
-        (SASv2's 8-bit LUT posterised the result; the preview still uses it)
-    Returns the SAME shape as input (2D stays 2D; RGB stays RGB; 1-chan stays 1-chan).
-    """
-    img = np.clip(np.asarray(image, dtype=np.float32), 0.0, 1.0)
-    work, inv, dup = _halo_prep(img, is_linear)
-    out = _halo_f32(work, inv, dup, reduction_level)
-
-    # restore 1-channel shape if input was (H,W,1)
-    if img.ndim == 3 and img.shape[2] == 1 and out.ndim == 2:
-        out = out[:, :, None]
-
-    return out
-
-def _halo_prep(img: np.ndarray, is_linear: bool):
-    """The part of compute_halo_b_gon that does not depend on the level, for an
-    image already clipped to [0..1] float32: (work, inv, dup)."""
-    # Work buffer (apply gamma-domain if linear)
-    work = img
-    if is_linear:
-        with np.errstate(invalid='ignore'):
-            work = np.power(np.clip(work, 0.0, 1.0), 1.0 / 5.0)
-
-    # --- Lightness mask (SASv2 did /255.0 even though image is [0..1]) ---
-    if work.ndim == 2 or (work.ndim == 3 and work.shape[2] == 1):
-        # treat as grayscale
-        light = work if work.ndim == 2 else work[..., 0]
-        light = (light.astype(np.float32)) / 255.0
-    else:
-        # RGB → gray, then scale to 8-bit range
-        light = cv2.cvtColor(work, cv2.COLOR_RGB2GRAY) / 255.0
-
-    blurred = cv2.GaussianBlur(light, (0, 0), sigmaX=2)
-    unsharp = cv2.addWeighted(light, 1.66, blurred, -0.66, 0.0)
-
-    # --- Enhanced mask (exact SASv2 order) ---
-    inv = 1.0 - unsharp
-    dup = cv2.GaussianBlur(unsharp, (0, 0), sigmaX=2)
-    return work, inv, dup
-
-_HALO_GAMMAS = (1.2, 1.5, 1.8, 2.2)
-
-
-def _halo_f32(work: np.ndarray, inv: np.ndarray, dup: np.ndarray, reduction_level: int) -> np.ndarray:
-    """The level-dependent part, in 32-bit float: clip(work · mask, 0, 1) ** gamma.
-    What Apply commits. It used to be _halo_u8 / 255: the 8-bit LUT crushed
-    the shadows of a 32-bit image to a few levels (at gamma 2.2 everything
-    below ~0.08 landed on 0-2 of 255)."""
-    scale = float(max(0, min(3, int(reduction_level)))) * 0.33
-    enhanced_mask = inv - dup * scale
-    if work.ndim == 3 and work.shape[2] == 3:
-        mask = cv2.merge((enhanced_mask, enhanced_mask, enhanced_mask)).astype(work.dtype, copy=False)
-    else:
-        mask = enhanced_mask.astype(work.dtype, copy=False)
-    if work.shape != mask.shape:
-        raise ValueError(f"Shape mismatch between image {work.shape} and enhanced_mask {mask.shape}")
-    masked = cv2.multiply(work, mask)          # our own buffer
-    np.clip(masked, 0.0, 1.0, out=masked)
-    g = _HALO_GAMMAS[int(max(0, min(3, reduction_level)))]
-    return cv2.pow(masked, g).astype(np.float32, copy=False)
-
+# compute_halo_b_gon, _halo_prep and _halo_f32 live in tool_cores/halo_b_gon.py
 
 def _halo_u8(work: np.ndarray, inv: np.ndarray, dup: np.ndarray, reduction_level: int) -> np.ndarray:
     """The level-dependent part as SASv2 computed it: the 8-bit result, same
@@ -286,37 +220,10 @@ def apply_halo_b_gon_to_doc(parent, doc, preset: dict | None):
     if doc is None or getattr(doc, "image", None) is None:
         raise RuntimeError("Document has no image.")
 
-    img = np.asarray(doc.image, dtype=np.float32)
-    lvl = int((preset or {}).get("reduction", 0))
-    lin = bool((preset or {}).get("linear", False))
-
-    base = _as_rgb(img) if img.ndim != 2 else img
-    out = compute_halo_b_gon(img, reduction_level=lvl, is_linear=lin)
-
-    # Blend with active mask if present
-    ref = _as_rgb(img)
-    m = _maybe_get_mask(parent, ref, doc)
-    if m is not None:
-        out_rgb = _as_rgb(out)
-        blended = np.clip(out_rgb * m + ref * (1.0 - m), 0.0, 1.0)
-        # restore mono if needed
-        if out.ndim == 2 or (out.ndim == 3 and out.shape[2] == 1):
-            blended = np.mean(blended, axis=2, dtype=np.float32)
-            if out.ndim == 3 and out.shape[2] == 1:
-                blended = blended[:, :, None]
-        out = blended
-
-    out = np.clip(out, 0.0, 1.0).astype(np.float32, copy=False)
-
-    out = np.clip(out, 0.0, 1.0).astype(np.float32, copy=False)
-
-    _meta = {
-        "step_name": "Halo-B-Gon",
-        "command_id": "halo_b_gon",
-        "preset": {"reduction": int(lvl), "linear": bool(lin)},
-    }
-    doc.set_image(out, metadata=_meta, step_name="Halo-B-Gon")
-    _describe_halo(lvl, lin, img.shape, m is not None)
+    from setiastro.saspro.ops.apply_result import run_core_on_document
+    from setiastro.saspro.ops.tool_registry import ToolContext
+    from setiastro.saspro.tool_cores.halo_b_gon import SPEC
+    run_core_on_document(SPEC, doc, dict(preset or {}), ToolContext(), main=parent)
 
 # =============================================================================
 # UI: dialog with preview, zoom/pan, fit, overwrite/new view
@@ -621,9 +528,15 @@ class HaloBGonDialogPro(QDialog):
             return out
         return compute_halo_b_gon(self.orig, reduction_level=lvl, is_linear=lin)
 
-    def _apply_overwrite(self, out: np.ndarray):
+    def _apply_overwrite(self, out: np.ndarray, lvl: int = 0, lin: bool = False, masked: bool = False):
+        """Commit an already-masked result through the shared apply step."""
         if hasattr(self.doc, "set_image"):
-            self.doc.set_image(out, step_name="Halo-B-Gon")
+            from setiastro.saspro.ops.apply_result import apply_result
+            from setiastro.saspro.ops.tool_registry import ToolContext
+            from setiastro.saspro.tool_cores.halo_b_gon import SPEC
+            tc = ToolContext(info={"shape": tuple(self.orig.shape)})
+            apply_result(self.doc, out, spec=SPEC, params={"reduction": int(lvl), "linear": bool(lin)},
+                         tc=tc, masked=masked)
         else:
             self.doc.image = out
 
@@ -722,8 +635,7 @@ class HaloBGonDialogPro(QDialog):
                         # fall through to overwrite
 
             # Overwrite current (original behavior)
-            self._apply_overwrite(out)
-            _describe_halo(lvl, lin, self.orig.shape, m is not None)
+            self._apply_overwrite(out, lvl, lin, masked=m is not None)
             # Dialog stays open - refresh document for next operation
             self._refresh_document_from_active()
 
