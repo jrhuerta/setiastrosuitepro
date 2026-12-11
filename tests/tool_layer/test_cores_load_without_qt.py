@@ -20,6 +20,10 @@ SRC = str(Path(__file__).resolve().parents[2] / "src")
 
 STILL_NEEDS_QT: set[str] = set()
 
+# Tools whose document runner cannot be exercised on a bare fake document without Qt
+# (tool id -> reason). Their core, step_name, log_line and describe are still checked.
+RUNNER_NEEDS_QT: dict[str, str] = {}
+
 SCRIPT = r'''
 import sys, traceback
 class B:
@@ -40,8 +44,37 @@ if spec.needs_stars:
     for c, (dx, dy) in enumerate([(0, 0), (1.2, -.8), (-1., 1.5)]):
         for cx, cy in [(10 + 9*k, 8 + 7*(k*5 % 11)) for k in range(12)]:
             img[..., c] += 0.6 * np.exp(-((xx-cx-dx)**2 + (yy-cy-dy)**2) / 3.6)
-out = spec.core(img, {}, ToolContext())
+tc = ToolContext()
+out = spec.core(img, {}, tc)
 assert out is not None
+print("CORE-OK")
+
+# The rest of the spec: label, console line, console detail, document runner.
+params = spec.core.resolve_params({}) if hasattr(spec.core, "resolve_params") else spec.defaults()
+if spec.step_name:
+    assert isinstance(spec.step_name(params, False), str)
+if spec.log_line:
+    spec.log_line(params, False)
+if spec.describe:
+    spec.describe(params, tc, False)   # a no-op without a console, but no ImportError
+print("SPEC-OK")
+
+class Doc:
+    def __init__(self, a):
+        self.image = a.copy(); self.metadata = {}; self.masks = {}; self.active_mask_id = None
+        self.edits = []; self.history = []; self.undo_stack = []; self.redo_stack = []
+    def apply_edit(self, arr, metadata=None, step_name=None, *a, **k):
+        self.image = np.asarray(arr); self.edits.append(step_name); self.metadata = dict(metadata or {})
+class Ctx:
+    def __init__(self):
+        self.lines = []; self.masks = []; self.main = None
+    def log(self, m): self.lines.append(m)
+    def warn(self, m): self.lines.append(m)
+if __RUN__:
+    doc = Doc(img); ctx = Ctx()
+    spec.run(doc, {}, ctx)
+    assert doc.edits, "runner applied no edit"
+    print("RUN-OK")
 print("OK")
 '''
 
@@ -58,6 +91,7 @@ def _tool_ids():
     if t in STILL_NEEDS_QT else t
     for t in _tool_ids()])
 def test_core_runs_with_qt_blocked(tool):
-    r = subprocess.run([sys.executable, "-c", SCRIPT.replace("__TOOL__", repr(tool))], capture_output=True, text=True,
+    script = SCRIPT.replace("__TOOL__", repr(tool)).replace("__RUN__", repr(tool not in RUNNER_NEEDS_QT))
+    r = subprocess.run([sys.executable, "-c", script], capture_output=True, text=True,
                        env={**os.environ, "PYTHONPATH": SRC, "QT_QPA_PLATFORM": "offscreen"})
     assert r.stdout.strip().endswith("OK"), (r.stdout + r.stderr)[-500:]

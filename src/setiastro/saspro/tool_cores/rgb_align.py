@@ -74,12 +74,34 @@ def step_name(p: dict, masked: bool) -> str:
     return "RGB Align"
 
 
+def _run_without_gui(doc, p: dict, ctx) -> None:
+    """The same steps as rgbalign.run_rgb_align_headless when there is no Qt at all:
+    no status bar, no worker thread, and a failure is raised instead of shown in a box."""
+    from setiastro.saspro.ops.apply_result import apply_result
+    model = str(p.get("model", "edge")).lower()
+    sep_sigma = float(p.get("sep_sigma", 3.0))
+    img = np.asarray(doc.image)
+    out = core(img, {"model": model if model != "edge" else "edge-sep", "sep_sigma": sep_sigma}, ToolContext())
+    params = {"model": model, "sep_sigma": sep_sigma}
+    if hasattr(doc, "apply_edit"):
+        apply_result(doc, out, spec=SPEC, params=resolve_params(params), masked=False)
+    else:
+        doc.image = out
+
+
 def _run(doc, p, ctx) -> None:
     """Command-line entry: the output file is the aligned image, edited in place."""
     from setiastro.saspro.process_cli import _need_colour
     _need_colour(doc, "RGB Align")
     p = dict(p)
     p["new_doc"] = False
+    import sys
+    if sys.modules.get("PyQt6.QtCore") is None:      # no Qt loaded: nothing to show a box or run a loop with
+        try:
+            import PyQt6.QtCore  # noqa: F401
+        except ImportError:
+            _run_without_gui(doc, p, ctx)
+            return
     from setiastro.saspro.rgbalign import run_rgb_align_headless
     run_rgb_align_headless(ctx.main, doc, p)
 
