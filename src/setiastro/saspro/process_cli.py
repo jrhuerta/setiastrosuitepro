@@ -990,33 +990,6 @@ _register(Tool(
 
 # ── Colour ──────────────────────────────────────────────────────────────────
 
-def _run_satchroma(doc, p, ctx):
-    _need_colour(doc, "Saturation / Chroma")
-    p = dict(p)
-    m = str(p.get("mode", 0)).strip().lower()
-    modes = {"0": 0, "saturation": 0, "hsv": 0, "1": 1, "chroma": 1, "lab": 1}
-    if m not in modes:
-        raise ToolFailed(f"Saturation / Chroma: --mode must be saturation or chroma, got {p.get('mode')!r}")
-    p["mode"] = modes[m]
-    _check_points(p.get("points"), "Saturation / Chroma --points", hi=(1.0, 3.0))
-    from setiastro.saspro.satchroma_tool import apply_satchroma_headless
-    if not apply_satchroma_headless(doc, p, None):
-        raise ToolFailed("Saturation / Chroma failed (its error is printed above)")
-
-
-_register(Tool(
-    "satchroma", "Saturation / Chroma",
-    "hue-selective saturation (HSV) or chroma (Lab) adjustment.",
-    _run_satchroma, [
-        Param("mode", "str", "saturation", "saturation (HSV) or chroma (Lab)."),
-        Param("strength", "float", 1.0, "Scales the whole curve (1 = as given).", min=0.0, max=3.0),
-        Param("points", "json", "flat", "Hue curve [[hue, multiplier], ...]: hue 0..1 (0 red, 1/6 yellow, "
-              "1/3 green, 1/2 cyan, 2/3 blue, 5/6 magenta, 1 red), multiplier 0..3 (1 = unchanged). "
-              "Default: flat at 1."),
-    ], aliases=["saturation", "saturation_chroma", "sat_chroma"],
-    notes="Mono images are refused: there is no colour to adjust."))
-
-
 def _run_background_neutral(doc, p, ctx):
     _need_colour(doc, "Background Neutralization")
     if str(p.get("mode") or "auto").lower() == "rect" and p.get("rect_norm") is None:
@@ -1114,27 +1087,6 @@ _register(Tool(
 
 # ── Detail and contrast ─────────────────────────────────────────────────────
 
-def _run_clahe(doc, p, ctx):
-    p = dict(p)
-    if "precision" in p:
-        p["precision"] = int(p["precision"])
-    from setiastro.saspro.clahe import apply_clahe_to_doc
-    apply_clahe_to_doc(doc, p)
-
-
-_register(Tool(
-    "clahe", "CLAHE",
-    "contrast-limited adaptive histogram equalisation.",
-    _run_clahe, [
-        Param("clip_limit", "float", 2.0, "Contrast limit.", min=0.1, max=20.0),
-        Param("tile_px", "int", "not set", "Tile size in pixels; when given, overrides --tile.",
-              min=8, max=4096),
-        Param("tile", "int", 8, "Tiles per side, when --tile-px is not given.", min=2, max=128),
-        Param("blend", "float", 1.0, "Mix with the original (1 = full effect).", min=0.0, max=1.0),
-        Param("precision", "choice", "16", "Working precision in bits: 16 or 8.", choices=["16", "8"]),
-    ]))
-
-
 def _run_wavescale_hdr(doc, p, ctx):
     # The app's own runner drives the dialog through a thread and a modal
     # loop; this is the same computation with neither.
@@ -1172,62 +1124,6 @@ _register(Tool(
     ], aliases=["dark_enhance", "wavescale_de", "wavescalede", "dse", "wavescaledarkenhance"],
     mask="the darkness mask the enhancement used (the app's mask window; with several "
          "iterations, the last pass's)"))
-
-
-def _run_texture_clarity(doc, p, ctx):
-    amounts = [float(p.get(k, 0.0)) for k in ("t_amt", "u_amt", "c_amt", "dh_amt")]
-    if not any(amounts):
-        ctx.warn("Texture & Clarity: --texture, --unsharp, --clarity and --dehaze are all 0, so nothing changes")
-    from setiastro.saspro.texture_clarity import texture_clarity_headless
-    texture_clarity_headless(
-        doc,
-        texture_amount=p.get("t_amt", 0.0),
-        texture_radius=p.get("t_rad", 1.0),
-        unsharp_amount=p.get("u_amt", 0.0),
-        unsharp_radius=p.get("u_rad", 2.0),
-        unsharp_threshold=p.get("u_thr", 0.0),
-        clarity_amount=p.get("c_amt", 0.0),
-        # 3.0 is the tool's own default (dialog and preset editor); the drop
-        # dispatcher's 1.0 for a missing key looks like a slip.
-        clarity_radius=p.get("c_rad", 3.0),
-        mask_strength=p.get("mask_str", 1.0),
-        dehaze_amount=p.get("dh_amt", 0.0),
-    )
-
-
-_register(Tool(
-    "texture_clarity", "Texture & Clarity",
-    "texture (band-pass), unsharp mask and clarity (local contrast), weighted to the midtones; "
-    "dehaze over the whole image.",
-    _run_texture_clarity, [
-        Param("t_amt", "float", 0.0, "Texture amount (negative softens).", min=-1.0, max=1.0, flag="--texture"),
-        Param("t_rad", "float", 1.0, "Texture radius.", min=0.1, max=10.0, flag="--texture-radius"),
-        Param("u_amt", "float", 0.0, "Unsharp mask amount.", min=0.0, max=2.0, flag="--unsharp"),
-        Param("u_rad", "float", 2.0, "Unsharp mask radius.", min=0.1, max=10.0, flag="--unsharp-radius"),
-        Param("u_thr", "float", 0.0, "Unsharp mask threshold.", min=0.0, max=0.1, flag="--unsharp-threshold"),
-        Param("c_amt", "float", 0.0, "Clarity amount (negative softens).", min=-1.0, max=1.0, flag="--clarity"),
-        Param("c_rad", "float", 3.0, "Clarity radius.", min=0.1, max=10.0, flag="--clarity-radius"),
-        Param("mask_str", "float", 1.0, "Midtone weighting: 1 = midtones only, 0 = everywhere.",
-              min=0.0, max=1.0, flag="--midtone-mask"),
-        Param("dh_amt", "float", 0.0, "Dehaze amount: darkens the haze veil over the whole image "
-              "and deepens colour, without clipping.", min=0.0, max=1.0, flag="--dehaze"),
-    ], aliases=["textureclarity", "texture", "clarity"]))
-
-
-def _run_morphology(doc, p, ctx):
-    from setiastro.saspro.morphology import apply_morphology_to_doc
-    apply_morphology_to_doc(doc, p)
-
-
-_register(Tool(
-    "morphology", "Morphological Operations",
-    "erosion, dilation, opening or closing with an elliptical kernel.",
-    _run_morphology, [
-        Param("operation", "choice", "erosion", "erosion, dilation, opening or closing.",
-              choices=["erosion", "dilation", "opening", "closing"]),
-        Param("kernel", "int", 3, "Kernel diameter in pixels (even sizes round up).", min=1, max=31),
-        Param("iterations", "int", 1, "Times the operation is repeated.", min=1, max=10),
-    ], aliases=["morph", "morphological"]))
 
 
 def _run_halo_b_gon(doc, p, ctx):
