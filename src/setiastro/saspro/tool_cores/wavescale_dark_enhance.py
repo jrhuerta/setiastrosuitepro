@@ -27,7 +27,7 @@ PARAMS = [
 
 def resolve_params(preset: dict | None) -> dict:
     """The full parameter set a preset means, clamped to the dialog's ranges."""
-    from setiastro.saspro.wavescale_hdr import clamp_amount
+    from setiastro.saspro.wavescale_hdr_math import clamp_amount
     p = dict(preset or {})
     try:
         n_scales = int(np.clip(p.get("n_scales", 6), 2, 10))
@@ -50,8 +50,8 @@ def resolve_params(preset: dict | None) -> dict:
 
 
 def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
-    from setiastro.saspro.wavescalede import compute_wavescale_dse
-    from setiastro.saspro.wavescale_hdr import blend_amount
+    from setiastro.saspro.wavescale_dse_math import compute_wavescale_dse
+    from setiastro.saspro.wavescale_hdr_math import blend_amount
     p = resolve_params(preset)
     base = np.asarray(image, dtype=np.float32)
     was_mono = False
