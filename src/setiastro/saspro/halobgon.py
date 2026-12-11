@@ -220,10 +220,31 @@ def apply_halo_b_gon_to_doc(parent, doc, preset: dict | None):
     if doc is None or getattr(doc, "image", None) is None:
         raise RuntimeError("Document has no image.")
 
-    from setiastro.saspro.ops.apply_result import run_core_on_document
+    from setiastro.saspro.ops.apply_result import apply_result
     from setiastro.saspro.ops.tool_registry import ToolContext
-    from setiastro.saspro.tool_cores.halo_b_gon import SPEC
-    run_core_on_document(SPEC, doc, dict(preset or {}), ToolContext(), main=parent)
+    from setiastro.saspro.tool_cores.halo_b_gon import SPEC, resolve_params
+
+    img = np.asarray(doc.image, dtype=np.float32)
+    p = resolve_params(preset)
+    tc = ToolContext()
+    out = SPEC.core(img, p, tc)
+
+    # Blend with the active mask through this tool's own reader (the same as the
+    # dialog's Apply): no opacity, nearest resize, mean of an RGB mask, and the
+    # legacy parent.mask_manager mask.
+    ref = _as_rgb(img)
+    m = _maybe_get_mask(parent, ref, doc)
+    if m is not None:
+        out_rgb = _as_rgb(out)
+        blended = np.clip(out_rgb * m + ref * (1.0 - m), 0.0, 1.0)
+        # restore mono if needed
+        if out.ndim == 2 or (out.ndim == 3 and out.shape[2] == 1):
+            blended = np.mean(blended, axis=2, dtype=np.float32)
+            if out.ndim == 3 and out.shape[2] == 1:
+                blended = blended[:, :, None]
+        out = blended
+    out = np.clip(out, 0.0, 1.0).astype(np.float32, copy=False)
+    apply_result(doc, out, spec=SPEC, params=p, tc=tc, main=parent, masked=m is not None)
 
 # =============================================================================
 # UI: dialog with preview, zoom/pan, fit, overwrite/new view

@@ -118,9 +118,15 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     _describe_halo(p["reduction"], p["linear"], shape, masked)
 
 
+def _run(doc, preset, ctx):
+    """Command line and scripts: the tool's own mask reading, as before (no window)."""
+    from setiastro.saspro.halobgon import apply_halo_b_gon_to_doc
+    apply_halo_b_gon_to_doc(None, doc, preset)
+
+
 SPEC = register(ToolSpec(
     "halo_b_gon", "Halo-B-Gon",
     "reduce star halos.",
     params=PARAMS, aliases=["halobgon", "halo_reduction", "halo"],
-    core=core, step_name=step_name, describe=describe,
+    core=core, step_name=step_name, describe=describe, honors_mask=False, run=_run,
 ))
