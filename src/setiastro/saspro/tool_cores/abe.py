@@ -26,21 +26,7 @@ import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolSpec, register
 
-PARAMS = [
-    Param("degree", "int", 2, "Polynomial degree of the background model (0 = RBF surface only).",
-          min=0, max=6),
-    Param("samples", "int", 120, "Background sample points.", min=20, max=100000),
-    Param("downsample", "int", 6, "Fit at 1/N resolution.", min=1, max=64),
-    Param("patch", "int", 15, "Sample patch size in pixels.", min=5, max=151),
-    Param("rbf", "bool", True, "Add an RBF surface for local structure."),
-    Param("rbf_smooth", "float", 1.0, "RBF smoothing.", min=0.0),
-    Param("correction_mode", "choice", "subtract", "subtract for additive gradients (light pollution), "
-          "divide for multiplicative ones (vignetting).", choices=["subtract", "divide"]),
-    Param("make_background_doc", "bool", False, "Also write the background model, as "
-          "<output name>_<model name>.<ext>.", flag="--save-background"),
-    Param("manual_points", "json", "none", "Sample at these [[x, y], ...] image pixels instead of "
-          "choosing points automatically.", flag="--points"),
-]
+from setiastro.saspro.tool_specs.abe import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 # ---------- multiscale preset parsing ----------
@@ -635,10 +621,4 @@ def _run(doc, p, ctx) -> None:
     run_on_document(ctx.main, doc, p)
 
 
-SPEC = register(ToolSpec(
-    "abe", "Automatic Background Extraction",
-    "fit and remove a smooth background gradient.",
-    run=_run, params=PARAMS, aliases=["automatic_background_extraction", "background_extraction"],
-    notes="The multi-scale gradient option (preset key \"multiscale\") can be given through --preset.",
-    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, run=_run)

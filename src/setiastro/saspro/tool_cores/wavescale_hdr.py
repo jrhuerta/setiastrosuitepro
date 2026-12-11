@@ -16,13 +16,7 @@ import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolSpec, register
 
-PARAMS = [
-    Param("n_scales", "int", 5, "Number of wavelet scales.", min=2, max=10),
-    Param("compression_factor", "float", 1.5, "Coarse-scale compression.", min=0.1, max=5.0),
-    Param("mask_gamma", "float", 5.0, "Gamma on the luminance mask; higher confines the effect to the "
-          "brightest areas.", min=0.1, max=10.0),
-    Param("amount", "float", 1.0, "Mix with the original (1 = full effect).", min=0.0, max=1.0),
-]
+from setiastro.saspro.tool_specs.wavescale_hdr import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 def resolve_params(preset: dict | None) -> dict:
@@ -108,10 +102,4 @@ def _run(doc, preset, ctx):
     apply_wavescale_hdr_to_doc(doc, preset, mask_out=getattr(ctx, "masks", None))
 
 
-SPEC = register(ToolSpec(
-    "wavescale_hdr", "WaveScale HDR",
-    "compress bright structure across wavelet scales (HDR).",
-    params=PARAMS, aliases=["hdr", "wavescalehdr"],
-    mask="the luminance mask the HDR blend used (the app's HDR Mask window)",
-    core=core, step_name=step_name, honors_mask=False, run=_run,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, run=_run)

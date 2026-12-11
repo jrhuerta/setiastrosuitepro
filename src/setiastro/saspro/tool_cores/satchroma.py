@@ -30,13 +30,7 @@ _DEFAULT_POINTS: List[Tuple[float, float]] = [
     (1.0,  1.0),   # red again (linked to head)
 ]
 
-PARAMS = [
-    Param("mode", "str", "saturation", "saturation (HSV) or chroma (Lab)."),
-    Param("strength", "float", 1.0, "Scales the whole curve (1 = as given).", min=0.0, max=3.0),
-    Param("points", "json", "flat", "Hue curve [[hue, multiplier], ...]: hue 0..1 (0 red, 1/6 yellow, "
-          "1/3 green, 1/2 cyan, 2/3 blue, 5/6 magenta, 1 red), multiplier 0..3 (1 = unchanged). "
-          "Default: flat at 1."),
-]
+from setiastro.saspro.tool_specs.satchroma import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 _MODES = {"0": 0, "saturation": 0, "hsv": 0, "1": 1, "chroma": 1, "lab": 1}
 
@@ -268,10 +262,4 @@ def run(doc, preset: dict, ctx) -> None:
         raise ToolFailed("Saturation / Chroma failed (its error is printed above)")
 
 
-SPEC = register(ToolSpec(
-    "satchroma", "Saturation / Chroma",
-    "hue-selective saturation (HSV) or chroma (Lab) adjustment.",
-    params=PARAMS, aliases=["saturation", "saturation_chroma", "sat_chroma"],
-    notes="Mono images are refused: there is no colour to adjust.",
-    core=core, step_name=step_name, describe=describe, run=run,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, run=run)

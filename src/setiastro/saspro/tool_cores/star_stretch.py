@@ -15,11 +15,7 @@ import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolFailed, ToolSpec, register
 
-PARAMS = [
-    Param("stretch_factor", "float", 5.0, "Stretch strength (0 = none).", min=0.0, max=8.0),
-    Param("color_boost", "float", 1.0, "Colour saturation (1 = unchanged).", min=0.0, max=2.0),
-    Param("scnr_green", "bool", False, "Remove a green cast (green limited to the mean of red and blue)."),
-]
+from setiastro.saspro.tool_specs.star_stretch import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 def _clamp(v: float, lo: float, hi: float) -> float:
@@ -105,9 +101,4 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
                            not tc.is_mono, tc.info.get("mask_name") if masked else None)
 
 
-SPEC = register(ToolSpec(
-    "star_stretch", "Star Stretch",
-    "strong non-linear stretch suited to star-only images.",
-    params=PARAMS, aliases=["starstretch"],
-    core=core, step_name=step_name, describe=describe, honors_mask=False,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe)

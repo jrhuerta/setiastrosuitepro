@@ -187,15 +187,7 @@ def _offsets_for(src: np.ndarray, p: dict) -> np.ndarray:
                            sigma=p["sigma"], direction=p["direction"])
 
 
-PARAMS = [
-    Param("direction", "choice", "horizontal", "horizontal: row banding (Canon DSLRs); "
-          "vertical: column banding.", choices=["horizontal", "vertical"]),
-    Param("amount", "float", 1.0, "Strength; 1 brings each row's median to the image median.",
-          min=0.0, max=4.0),
-    Param("protect_highlights", "bool", True, "Leave stars and bright cores out of the row medians."),
-    Param("sigma", "float", 1.0, "With --protect-highlights: how far above the median a pixel is "
-          "left out, in robust sigmas. Lower leaves out more.", min=0.01, max=5.0),
-]
+from setiastro.saspro.tool_specs.banding_blaster import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray | None:
@@ -289,9 +281,4 @@ def _run(doc, preset, ctx):
     apply_banding_blaster_preset_to_doc(getattr(ctx, "main", None), doc, preset)
 
 
-SPEC = register(ToolSpec(
-    "banding_blaster", "Banding Blaster",
-    "reduce row (horizontal) or column (vertical) banding.",
-    params=PARAMS, aliases=["banding", "banding_reduction"],
-    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, honors_mask=False, run=_run,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, run=_run)

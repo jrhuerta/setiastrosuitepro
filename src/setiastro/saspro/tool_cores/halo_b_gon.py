@@ -14,10 +14,7 @@ import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolSpec, register
 
-PARAMS = [
-    Param("reduction", "int", 0, "Strength: 0 extra low, 1 low, 2 medium, 3 high.", min=0, max=3),
-    Param("linear", "bool", False, "The image is linear (not yet stretched)."),
-]
+from setiastro.saspro.tool_specs.halo_b_gon import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 def resolve_params(preset: dict | None) -> dict:
@@ -234,9 +231,4 @@ def _run(doc, preset, ctx):
     apply_halo_b_gon_to_doc(None, doc, preset)
 
 
-SPEC = register(ToolSpec(
-    "halo_b_gon", "Halo-B-Gon",
-    "reduce star halos.",
-    params=PARAMS, aliases=["halobgon", "halo_reduction", "halo"],
-    core=core, step_name=step_name, describe=describe, honors_mask=False, run=_run,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, run=_run)
