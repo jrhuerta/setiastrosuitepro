@@ -701,7 +701,7 @@ class RemovePedestalDialog(QDialog):
             extra["pedestal"]["percentile"] = float(self.spin_pct.value())
             extra.update({"masked": bool(mid), "mask_id": mid, "mask_name": mname,
                           "mask_blend": "m*out + (1-m)*src"})   # mask bookkeeping (matches Star Stretch)
-            info = {"extra_metadata": extra, "mask_name": mname}
+            info = {"edit_metadata": extra, "mask_name": mname}
             if self._preview_vals is not None:
                 _clip, _tot = getattr(self, "_preview_clipped", None) or (None, 0)
                 info.update(vals=list(self._preview_vals), clipped=_clip, total=_tot)

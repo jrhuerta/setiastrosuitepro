@@ -232,7 +232,7 @@ def step_name(p: dict, masked: bool) -> str:
     )
 
 
-def extra_metadata(p: dict, masked: bool, out, tc=None) -> dict:
+def edit_metadata(p: dict, masked: bool, out, tc=None) -> dict:
     """The metadata ABE always recorded (the plain name, what it ran with, the mask)."""
     r = resolve_params(p)
     mid, mname = (tc.settings.get("mask_meta", (None, None)) if tc is not None else (None, None))
@@ -349,5 +349,5 @@ SPEC = register(ToolSpec(
     "fit and remove a smooth background gradient.",
     run=_run, params=PARAMS, aliases=["automatic_background_extraction", "background_extraction"],
     notes="The multi-scale gradient option (preset key \"multiscale\") can be given through --preset.",
-    core=core, step_name=step_name, describe=describe, extra_metadata=extra_metadata,
+    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata,
 ))

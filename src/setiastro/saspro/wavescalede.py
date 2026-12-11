@@ -964,8 +964,11 @@ class WaveScaleDarkEnhancerDialogPro(QDialog):
             from setiastro.saspro.ops.apply_result import apply_result
             from setiastro.saspro.tool_cores.wavescale_dark_enhance import SPEC
             # the mask is already in `out`; the dialog keeps its own undo label, replay and log
+            from setiastro.saspro.ops.tool_registry import ToolContext
+            _label = "WaveScale Dark Enhancer"
             apply_result(self._doc, out, spec=SPEC, params=dict(self.get_preset()),
-                         step="WaveScale Dark Enhancer")
+                         tc=ToolContext(info={"undo_name": _label, "edit_metadata": {"step_name": _label}}),
+                         describe=False)
         except Exception as e:
             QMessageBox.critical(self, self.tr("WaveScale Dark Enhancer"), self.tr("Failed to write to document:\n{0}").format(e))
             return

@@ -92,14 +92,14 @@ def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray | None:
         if not used_any:
             return None
         tc.info["modes"] = modes
-        tc.info["extra_metadata"] = {
+        tc.info["edit_metadata"] = {
             "mode": cp._MODE_KEY_TO_LABEL.get(str(p.get("active") or "K"), "K (Brightness)")}
         return np.asarray(out01, dtype=np.float32)
 
     # -------- LEGACY SINGLE --------
     lut01, mode = cp._lut_from_preset(p)
     out01 = _apply_mode_any(arr01, mode, lut01)
-    tc.info["extra_metadata"] = {"mode": mode}
+    tc.info["edit_metadata"] = {"mode": mode}
     return np.asarray(out01, dtype=np.float32)
 
 

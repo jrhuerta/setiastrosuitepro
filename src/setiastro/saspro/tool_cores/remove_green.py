@@ -153,7 +153,7 @@ def step_name(p: dict, masked: bool) -> str:
     return f"SCNR (Remove {CHANNEL_LABELS[p['channel']]})"
 
 
-def extra_metadata(p: dict, masked: bool, out, tc=None) -> dict:
+def edit_metadata(p: dict, masked: bool, out, tc=None) -> dict:
     """What the old apply always recorded beside the step name."""
     p = resolve_params(p)
     return {
@@ -180,5 +180,5 @@ SPEC = register(ToolSpec(
     "remove_green", "Remove Green (SCNR)",
     "limit one channel (green by default) to a neutral level set by the other two.",
     params=PARAMS, aliases=["scnr", "removegreen"],
-    core=core, step_name=step_name, describe=describe, extra_metadata=extra_metadata,
+    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata,
 ))

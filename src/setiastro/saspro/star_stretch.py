@@ -635,7 +635,7 @@ class StarStretchDialog(QDialog):
             _p = self._star_stretch_params()
             extra = {"star_stretch": dict(_p, numba=_HAS_NUMBA), "masked": bool(mid), "mask_id": mid,
                      "mask_name": mname, "mask_blend": "m*out + (1-m)*src"}
-            tc = ToolContext(info={"mask_name": mname, "extra_metadata": extra},
+            tc = ToolContext(info={"mask_name": mname, "edit_metadata": extra},
                              is_mono=not (self._preview.ndim == 3 and self._preview.shape[2] == 3))
             # The preview already has the mask blended in. main=None: this dialog does
             # its own display-stretch / log / replay bookkeeping below.

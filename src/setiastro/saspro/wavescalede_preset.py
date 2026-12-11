@@ -156,14 +156,16 @@ def run_wavescalede_via_preset(main, preset: dict | None = None, target_doc=None
     result = SPEC.core(base, params, tc)
 
     try:
-        apply_result(doc, result, spec=SPEC, params=params, tc=None, masked=doc_mask is not None,
-                     extra_meta={
-                         "wavescale_dark_enhance": dict(params),
-                         "masked": bool(doc_mask is not None),
-                         "mask_blend": "m*out + (1-m)*src" if doc_mask is not None else "none",
-                         "bit_depth": "32-bit floating point",
-                         "is_mono": (result.ndim == 2 or (result.ndim == 3 and result.shape[2] == 1)),
-                     })
+        tc.info["edit_metadata"] = {
+            "wavescale_dark_enhance": dict(params),
+            "masked": bool(doc_mask is not None),
+            "mask_blend": "m*out + (1-m)*src" if doc_mask is not None else "none",
+            "bit_depth": "32-bit floating point",
+            "is_mono": (result.ndim == 2 or (result.ndim == 3 and result.shape[2] == 1)),
+        }
+        # describe=False: the console lines are written below, as before
+        apply_result(doc, result, spec=SPEC, params=params, tc=tc, masked=doc_mask is not None,
+                     describe=False)
     except Exception as e:
         from PyQt6.QtCore import QCoreApplication
         QMessageBox.critical(main, QCoreApplication.translate("WaveScaleDSEPresetDialog", "WaveScale Dark Enhancer"), QCoreApplication.translate("WaveScaleDSEPresetDialog", "Failed to write to document:\n{0}").format(e))

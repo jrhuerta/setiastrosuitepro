@@ -12,15 +12,23 @@ with a `core(image, preset, tc) -> float32 ndarray`. Rules:
 2. `core.resolve_params(preset)` returns the FULL parameter set: missing keys take the
    tool defaults and values land on the grid the dialog's controls use (spin-box
    decimals, integer sliders), so a shortcut gives the same pixels whichever way it runs.
-3. The core does NOT blend the mask. `apply_result` does it, using the document's active
-   mask (`honors_mask=True`). If the tool's old code blends differently (e.g. protect
-   mode, invert, a mask it computes itself), keep that behaviour exactly; say so in your report.
+3. Masks. By default (`honors_mask=True`) the core does NOT blend the mask:
+   `apply_result` reads the document's active mask and blends the result toward the
+   source. A tool that keeps its own mask reading (protect mode, invert, a mask it
+   computes itself, a preview that already has the mask in it) sets
+   `honors_mask=False`, blends exactly as before, and hands `apply_result` the
+   already-blended result: no `base=`/`mask=`, just `masked=<bool>` for the label.
+   Keep the old behaviour exactly; say so in your report.
 4. `step_name(params, masked)` must return exactly the label the old code gave the undo
    step. `log_line(params, masked)` the console line the old apply wrote, if there was one.
 5. The dialog keeps its widgets and calls the core (preview and apply) and
    `ops.apply_result.apply_result(...)` instead of its own blend + `doc.apply_edit`.
    Remove the dialog's private blend helper if nothing else uses it. Look, layout and
-   shortcuts must not change.
+   shortcuts must not change. `main=` is the window `apply_result` should do the
+   after-edit bookkeeping for (stop autostretch, console line from `log_line`,
+   replay record); pass `main=None` (the default) when the dialog does that itself.
+   `describe=False` likewise skips `spec.describe` when the caller writes those
+   console lines itself.
 6. In `process_cli.py` delete the tool's `_run_*` function and its `_register(Tool(...))`
    block; keep its `Param` list by moving it into the core module unchanged (same keys,
    types, defaults, min, max, choices, flags, notes, examples, aliases, `mask=` text).
@@ -36,6 +44,22 @@ with a `core(image, preset, tc) -> float32 ndarray`. Rules:
   Same pixels, same undo names, same masked results, same registry table.
 - Your tool is picked up automatically by `tests/tool_layer/test_core_contract.py`.
 - One commit per tool, message `Move <tool> onto the tool layer`.
+
+## Edit metadata and undo label
+
+The edit's metadata always has `step_name`, `command_id` and `preset`. A tool that
+recorded more (bit depth, mask bookkeeping, its own parameter dict) says so in ONE way:
+
+- `ToolSpec.edit_metadata(params, masked, out, tc) -> dict`, an optional hook (`tc` may
+  be None); or, for values only known while the core runs, a dict the core (or the
+  caller) leaves in `tc.info["edit_metadata"]`.
+- Merge order, later wins: standard keys, `tc.info["edit_metadata"]`, the hook. A tool
+  that needs a different `step_name` value in the metadata sets it there.
+- The undo label is `spec.step_name(params, masked)` (else `spec.name`). To label the
+  undo step differently, set `tc.info["undo_name"]`; the metadata `step_name` is not
+  changed by it.
+
+`apply_result` has no `step=` or `extra_meta=` arguments; use these.
 
 ## Result kinds: tools that are not image-in/image-out
 

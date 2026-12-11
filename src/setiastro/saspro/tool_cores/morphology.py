@@ -105,9 +105,9 @@ def blend_active_mask(doc, out: np.ndarray):
     return blend_with_mask(base, out, m).astype(np.float32, copy=False), m
 
 
-def commit(doc, out: np.ndarray, p: dict, tc: ToolContext, masked: bool, **kw) -> None:
+def commit(doc, out: np.ndarray, p: dict, tc: ToolContext, masked: bool) -> None:
     from setiastro.saspro.ops.apply_result import apply_result
-    apply_result(doc, out, spec=SPEC, params=p, tc=tc, masked=masked, **kw)
+    apply_result(doc, out, spec=SPEC, params=p, tc=tc, masked=masked)
 
 
 def apply_to_document(doc, preset: dict | None) -> None:

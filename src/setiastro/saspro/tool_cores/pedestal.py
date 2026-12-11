@@ -10,7 +10,7 @@ Mask: the shortcut/CLI path has never blended the active mask for this tool
 apply_result an already-blended result, as stat_stretch does.
 
 Notes for the apply step are left in tc.info: "vals", "clipped", "total" (what
-was subtracted, for the console) and "extra_metadata" (the document metadata
+was subtracted, for the console) and "edit_metadata" (the document metadata
 this tool has always written).
 """
 from __future__ import annotations
@@ -56,7 +56,7 @@ def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
         image, mode=p["mode"], pct=p["percentile"], per_channel=p["per_channel"])
     tc.info.update(vals=vals, clipped=clipped,
                    total=int(image.shape[0] * image.shape[1]) if image.ndim >= 2 else int(image.size),
-                   extra_metadata=metadata_for(p, vals, out.ndim == 2))
+                   edit_metadata=metadata_for(p, vals, out.ndim == 2))
     return out
 
 

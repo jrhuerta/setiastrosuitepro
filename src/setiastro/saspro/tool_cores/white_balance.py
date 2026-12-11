@@ -162,7 +162,7 @@ def step_name(p: dict, masked: bool) -> str:
     return "White Balance"
 
 
-def extra_metadata(p: dict, masked: bool, out, tc=None) -> dict:
+def edit_metadata(p: dict, masked: bool, out, tc=None) -> dict:
     note = (tc.info.get("fallback") if tc is not None else None)
     if not note:
         return {}
@@ -198,5 +198,5 @@ SPEC = register(ToolSpec(
     "star-based (default), gray-world or manual white balance.",
     run=_run, params=PARAMS, aliases=["wb", "whitebalance", "star_white_balance"],
     notes="If star detection fails, the tool falls back to gray world and the run reports a warning.",
-    core=core, step_name=step_name, describe=describe, extra_metadata=extra_metadata,
+    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata,
 ))

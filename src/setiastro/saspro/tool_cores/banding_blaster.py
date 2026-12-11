@@ -230,7 +230,7 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     _describe_banding(normalize_preset(p), offsets, bool(tc.info.get("mono")), masked)
 
 
-def extra_meta(p: dict, masked: bool, out: np.ndarray) -> dict:
+def edit_metadata(p: dict, masked: bool, out: np.ndarray, tc=None) -> dict:
     return {
         "banding_blaster": dict(p),
         "bit_depth": "32-bit floating point",
@@ -249,5 +249,5 @@ SPEC = register(ToolSpec(
     "banding_blaster", "Banding Blaster",
     "reduce row (horizontal) or column (vertical) banding.",
     params=PARAMS, aliases=["banding", "banding_reduction"],
-    core=core, step_name=step_name, describe=describe, extra_meta=extra_meta, run=_run,
+    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, run=_run,
 ))

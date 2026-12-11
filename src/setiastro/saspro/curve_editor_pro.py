@@ -3359,7 +3359,7 @@ class CurvesDialogPro(QDialog):
                 # `committed` already has the mask blended in; the dialog does its own
                 # console description and replay bookkeeping.
                 apply_result(self.doc, committed, spec=SPEC, params=dict(meta.get("preset") or {}),
-                             tc=ToolContext(info={"extra_metadata": _extra}), masked=bool(mid))
+                             tc=ToolContext(info={"edit_metadata": _extra}), masked=bool(mid))
             finally:
                 self._own_doc_edit = False
             if _desc_modes is not None:

@@ -1,8 +1,8 @@
 # src/setiastro/saspro/ops/apply_result.py
 """
 The one step that turns a core's output into an edit of a document: read the
-source, blend the active mask, name the undo step, apply, describe. Before this
-every dialog did it its own way (ten different mask-blend helpers).
+source, blend the active mask, name the undo step, apply, describe. Every dialog,
+preset and CLI path commits through `apply_result` instead of its own blend helper.
 """
 from __future__ import annotations
 
@@ -71,15 +71,24 @@ def blend_with_mask_array(base: np.ndarray, out: np.ndarray, mask: np.ndarray) -
 def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
                  base: np.ndarray | None = None, mask: np.ndarray | None = None,
                  tc: ToolContext | None = None, main=None, masked: bool | None = None,
-                 record_replay: bool = True, step: str | None = None,
-                 extra_meta: dict | None = None) -> None:
+                 record_replay: bool = True, describe: bool = True) -> None:
     """
     Commit a core's output to `doc` as ONE undo step.
 
-    `base` is the unedited float image the mask blends back toward; `mask` is
-    the active mask (None for no mask). `step` overrides the spec's undo label and
-    `extra_meta` adds metadata keys, for a caller whose old edit differed. A mono document gets a 2-D result even
-    if the core returned three channels.
+    `base` is the unedited float image and `mask` the active mask (None for no
+    mask): when both are given, the result is blended toward `base` here. A
+    caller whose `out` already has the mask blended in passes neither (and
+    `masked=` for the label). `main=None` skips the window bookkeeping (stop
+    autostretch, console line, replay record) for a dialog that does its own;
+    `describe=False` skips `spec.describe` likewise. A mono document gets a
+    2-D result even if the core returned three channels.
+
+    The edit's metadata is, in order (later keys win): the standard keys
+    `step_name`, `command_id`, `preset`; the dict in `tc.info["edit_metadata"]`
+    (notes a core or caller leaves); `spec.edit_metadata(params, masked, out, tc)`.
+    The undo label is `tc.info["undo_name"]` if set, else `spec.step_name(params,
+    masked)`, else `spec.name`; the `step_name` metadata key is always the latter
+    unless `edit_metadata` overrides it.
     """
     if mask is not None and out is not None and base is not None:
         out = blend_with_mask_array(base.astype(np.float32, copy=False), out, mask)
@@ -87,24 +96,18 @@ def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
         out = out[..., 0]
     if masked is None:
         masked = mask is not None
-    if step is None:
-        step = spec.step_name(params, masked) if spec.step_name else spec.name
-    # The three standard keys first; metadata a tool always recorded (bit depth, mask
-    # bookkeeping, ...) is added on top, and may set its own value where the old edit did.
+    info = tc.info if tc is not None else {}
+    step = spec.step_name(params, masked) if spec.step_name else spec.name
     meta = {"step_name": step, "command_id": spec.id, "preset": dict(params)}
-    meta.update((tc.info.get("extra_metadata") if tc is not None else None) or {})
-    if spec.extra_meta is not None:
-        meta.update(spec.extra_meta(params, masked, out))
-    if spec.extra_metadata is not None:
-        meta.update(spec.extra_metadata(params, masked, out, tc))
-    if extra_meta:
-        meta.update(extra_meta)
+    meta.update(info.get("edit_metadata") or {})
+    if spec.edit_metadata is not None:
+        meta.update(spec.edit_metadata(params, masked, out, tc))
     doc.apply_edit(
         out.astype(np.float32, copy=False),
         metadata=meta,
-        step_name=(tc.info.get("undo_name") if tc is not None else None) or step,
+        step_name=info.get("undo_name") or step,
     )
-    if spec.describe is not None and tc is not None:
+    if describe and spec.describe is not None and tc is not None:
         try:
             spec.describe(params, tc, masked)
         except Exception:
