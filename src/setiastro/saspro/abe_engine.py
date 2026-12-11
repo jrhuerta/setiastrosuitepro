@@ -78,6 +78,27 @@ def _tr(text: str) -> str:
     return QCoreApplication.translate("ABE", text)
 
 
+def _scale_points_to_small(points: np.ndarray, src_hw: tuple[int, int], small_hw: tuple[int, int]) -> np.ndarray:
+    """
+    Scale image-space points from source resolution into downsampled 'small' resolution.
+    points: Nx2 in full-image pixel coords
+    """
+    pts = np.asarray(points, dtype=np.float32)
+    if pts.size == 0:
+        return np.zeros((0, 2), dtype=np.int32)
+
+    src_h, src_w = int(src_hw[0]), int(src_hw[1])
+    sm_h, sm_w = int(small_hw[0]), int(small_hw[1])
+
+    sx = float(sm_w) / float(max(1, src_w))
+    sy = float(sm_h) / float(max(1, src_h))
+
+    out = np.empty_like(pts, dtype=np.int32)
+    out[:, 0] = np.clip(np.round(pts[:, 0] * sx), 0, sm_w - 1).astype(np.int32)
+    out[:, 1] = np.clip(np.round(pts[:, 1] * sy), 0, sm_h - 1).astype(np.int32)
+    return out
+
+
 def _downsample_area(img: np.ndarray, scale: int) -> np.ndarray:
     if scale <= 1:
         return img

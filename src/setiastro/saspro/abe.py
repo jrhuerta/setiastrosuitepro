@@ -63,7 +63,7 @@ def _tr(text: str) -> str:
 # =============================================================================
 
 from setiastro.saspro.abe_engine import (  # noqa: E402,F401  (moved: the Qt-free engine)
-    _downsample_area, _MEDIAN_FAST_MIN, _MEDIAN_CHUNK, _abe_threads, _median_exact, _channel_planes, _stack_planes, _upscale_bg, _fit_poly_on_small, _divide_into_quartiles, _exclude_bright_regions, _to_luminance, _gradient_descent_to_dim_spot, _patch_p25_scores, _descend_seeds_lockstep, _generate_sample_points, _fit_rbf_on_small, _stretch_plane, _unstretch_plane, _legacy_stretch_unlinked, _legacy_unstretch_unlinked, _anchor_median_linear_rescale, _build_nodata_mask, abe_run,
+    _downsample_area, _MEDIAN_FAST_MIN, _MEDIAN_CHUNK, _abe_threads, _median_exact, _channel_planes, _stack_planes, _upscale_bg, _fit_poly_on_small, _divide_into_quartiles, _exclude_bright_regions, _to_luminance, _gradient_descent_to_dim_spot, _patch_p25_scores, _descend_seeds_lockstep, _generate_sample_points, _fit_rbf_on_small, _stretch_plane, _unstretch_plane, _legacy_stretch_unlinked, _legacy_unstretch_unlinked, _anchor_median_linear_rescale, _build_nodata_mask, abe_run, _scale_points_to_small,
 )
 
 
@@ -86,28 +86,6 @@ def mtf_style_autostretch(image: np.ndarray, sigma: float = 3.0) -> np.ndarray:
         return np.stack([stretch_channel(image[..., i].astype(np.float32, copy=False))
                          for i in range(3)], axis=-1)
     raise ValueError("Unsupported image format for autostretch.")
-
-def _scale_points_to_small(points: np.ndarray, src_hw: tuple[int, int], small_hw: tuple[int, int]) -> np.ndarray:
-    """
-    Scale image-space points from source resolution into downsampled 'small' resolution.
-    points: Nx2 in full-image pixel coords
-    """
-    pts = np.asarray(points, dtype=np.float32)
-    if pts.size == 0:
-        return np.zeros((0, 2), dtype=np.int32)
-
-    src_h, src_w = int(src_hw[0]), int(src_hw[1])
-    sm_h, sm_w = int(small_hw[0]), int(small_hw[1])
-
-    sx = float(sm_w) / float(max(1, src_w))
-    sy = float(sm_h) / float(max(1, src_h))
-
-    out = np.empty_like(pts, dtype=np.int32)
-    out[:, 0] = np.clip(np.round(pts[:, 0] * sx), 0, sm_w - 1).astype(np.int32)
-    out[:, 1] = np.clip(np.round(pts[:, 1] * sy), 0, sm_h - 1).astype(np.int32)
-    return out
-
-
 
 # =============================================================================
 #                                   UI Dialog
