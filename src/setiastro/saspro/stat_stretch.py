@@ -1349,43 +1349,11 @@ class StatisticalStretchDialog(QDialog):
         )
 
     def _apply_stretch_to_array(self, imgf: np.ndarray, p: dict, info: dict | None = None) -> np.ndarray | None:
-        """Run the stretch functions on imgf with params dict p."""
+        """Run the stretch on imgf with params dict p (the shared core)."""
         if imgf is None:
             return None
-        is_mono = (imgf.ndim == 2 or (imgf.ndim == 3 and imgf.shape[2] == 1))
-        if is_mono:
-            out = stretch_mono_image(
-                imgf.squeeze(),
-                target_median    = p["target_median"],
-                normalize        = p["normalize"],
-                apply_curves     = p["apply_curves"],
-                curves_boost     = p["curves_boost"],
-                blackpoint_sigma = p["blackpoint_sigma"],
-                no_black_clip    = p["no_black_clip"],
-                hdr_compress     = p["hdr_compress"],
-                hdr_amount       = p["hdr_amount"],
-                hdr_knee         = p["hdr_knee"],
-                info             = info,
-            )
-        else:
-            out = stretch_color_image(
-                imgf,
-                target_median    = p["target_median"],
-                linked           = p["linked"],
-                normalize        = p["normalize"],
-                apply_curves     = p["apply_curves"],
-                curves_boost     = p["curves_boost"],
-                blackpoint_sigma = p["blackpoint_sigma"],
-                no_black_clip    = p["no_black_clip"],
-                hdr_compress     = p["hdr_compress"],
-                hdr_amount       = p["hdr_amount"],
-                hdr_knee         = p["hdr_knee"],
-                luma_only        = p["luma_only"],
-                luma_mode        = p["luma_mode"],
-                luma_blend       = p["luma_blend"],
-                info             = info,
-            )
-        return out
+        from setiastro.saspro.tool_cores.stat_stretch import stat_stretch_array
+        return stat_stretch_array(imgf, p, info=info)
 
     def _run_stretch(self) -> np.ndarray | None:
         imgf = self._get_source_float()
@@ -1720,90 +1688,18 @@ class StatisticalStretchDialog(QDialog):
         self._apply_current_zoom()
 
     def _apply_out_to_doc(self, out: np.ndarray):
+        """Commit an already-masked result through the shared apply step."""
+        from setiastro.saspro.ops.apply_result import apply_result
+        from setiastro.saspro.tool_cores.stat_stretch import SPEC
         doc = self._target_doc()
-        if out.ndim == 3 and out.shape[2] == 3 and (doc.image.ndim == 2 or doc.image.shape[-1] == 1):
-            out = out[..., 0]
-
         p = self._stretch_params()
-        target       = p["target_median"]
-        linked       = p["linked"]
-        normalize    = p["normalize"]
-        apply_curves = p["apply_curves"]
-        curves_boost = p["curves_boost"]
-        blackpoint_sigma = p["blackpoint_sigma"]
-        hdr_on       = p["hdr_compress"]
-        hdr_amount   = p["hdr_amount"]
-        hdr_knee     = p["hdr_knee"]
-        luma_only    = p["luma_only"]
-        luma_mode    = p["luma_mode"]
-        no_black_clip= p["no_black_clip"]
-        luma_blend   = p["luma_blend"]
-
-        parts = [f"target={target:.2f}", "linked" if linked else "unlinked"]
-        if normalize:
-            parts.append("norm")
-        if apply_curves:
-            parts.append(f"curves={curves_boost:.2f}")
-        if self._active_mask_array() is not None:
-            parts.append("masked")
-        parts.append(f"bpσ={blackpoint_sigma:.2f}")
-        if hdr_on and hdr_amount > 0:
-            parts.append(f"hdr={hdr_amount:.2f}@{hdr_knee:.2f}")
-        if luma_only:
-            parts.append(f"luma={luma_mode}")
-            parts.append(f"blend={luma_blend:.2f}")
-        if no_black_clip:
-            parts.append("no_black_clip")
-
-        step_name = f"Statistical Stretch ({', '.join(parts)})"
-        doc.apply_edit(
-            out.astype(np.float32, copy=False),
-            metadata={"step_name": step_name,
-                      "command_id": "stat_stretch",
-                      "preset": dict(p)},
-            step_name=step_name,
-        )
-        try:
-            _calls, self._stretch_calls = getattr(self, "_stretch_calls", None) or [], None
-            _describe_stat_stretch(p, _calls, out.ndim == 2 or (out.ndim == 3 and out.shape[2] == 1),
-                                   "masked" in parts)
-        except Exception:
-            pass
-
-        mw = self.parent()
-        if hasattr(mw, "mdi") and mw.mdi.activeSubWindow():
-            view = mw.mdi.activeSubWindow().widget()
-            if getattr(view, "autostretch_enabled", False):
-                view.set_autostretch(False)
-
-            if hasattr(mw, "_log"):
-                mw._log(
-                    "Applied Statistical Stretch "
-                    f"(target={target:.3f}, linked={linked}, normalize={normalize}, "
-                    f"bp_sigma={blackpoint_sigma:.2f}, "
-                    f"hdr={'ON' if hdr_on else 'OFF'}"
-                    f"{', amt='+str(round(hdr_amount,2))+' knee='+str(round(hdr_knee,2)) if hdr_on else ''}, "
-                    f"luma={'ON' if luma_only else 'OFF'}{', mode='+luma_mode if luma_only else ''}, "
-                    f"curves={'ON' if apply_curves else 'OFF'}"
-                    f"{', boost='+str(round(curves_boost,2)) if apply_curves else ''}, "
-                    f"mask={'ON' if self._active_mask_array() is not None else 'OFF'})"
-                )
-
-            suppress = bool(getattr(self, "_suppress_replay_record", False))
-            if not suppress:
-                from PyQt6.QtWidgets import QMainWindow
-                try:
-                    mw2 = self.parent()
-                    while mw2 is not None and not isinstance(mw2, QMainWindow):
-                        mw2 = mw2.parent()
-                    if mw2 is not None and hasattr(mw2, "remember_last_headless_command"):
-                        mw2.remember_last_headless_command(
-                            command_id="stat_stretch",
-                            preset=p,
-                            description="Statistical Stretch",
-                        )
-                except Exception as e:
-                    print(f"Failed to remember Statistical Stretch last headless command: {e}")
+        masked = self._active_mask_array() is not None
+        calls, self._stretch_calls = getattr(self, "_stretch_calls", None) or [], None
+        from setiastro.saspro.ops.tool_registry import ToolContext
+        tc = ToolContext(info={"calls": calls},
+                         is_mono=out.ndim == 2 or (out.ndim == 3 and out.shape[2] == 1))
+        apply_result(doc, out, spec=SPEC, params=p, tc=tc, main=self.parent(), masked=masked,
+                     record_replay=not bool(getattr(self, "_suppress_replay_record", False)))
 
         if not self._headless and self.isVisible():
             self._save_window_geometry()
@@ -2007,19 +1903,7 @@ def apply_stat_stretch_preset_to_doc(parent, doc, preset: dict | None = None):
     seed_from_preset blocks signals, so the user's saved dialog settings are
     untouched. Needs a QApplication; `parent` may be any QWidget or None.
     """
-    dlg = None
-    try:
-        dlg = StatisticalStretchDialog(parent, doc)
-        dlg._headless = True   # don't follow active doc, don't save geometry
-        dlg.seed_from_preset(dict(preset or {}) or {"target_median": 0.25})
-        # Compute + commit synchronously, bound to `doc`.
-        out = dlg._run_stretch()
-        if out is not None:
-            dlg._apply_out_to_doc(out)
-    finally:
-        try:
-            if dlg is not None:
-                dlg.close()
-                dlg.deleteLater()
-        except Exception:
-            pass
+    from setiastro.saspro.ops.apply_result import run_core_on_document
+    from setiastro.saspro.ops.tool_registry import ToolContext
+    from setiastro.saspro.tool_cores.stat_stretch import SPEC
+    run_core_on_document(SPEC, doc, dict(preset or {}) or {"target_median": 0.25}, ToolContext(), main=parent)

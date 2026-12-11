@@ -62,3 +62,54 @@ def test_live_document_apply(qapp_and_dm, stored, sample_fits, tool, name, prese
         assert doc.can_redo()
         assert doc.redo()
         assert not np.array_equal(doc.image, before)
+
+
+# ── what ApplyResult will own: step names, edit metadata, masks ─────────────
+
+def _fresh_doc(dm, sample_fits, label):
+    from setiastro.saspro import process_cli
+    return dm.open_array(process_cli.load_document(str(sample_fits)).image.copy(), {}, label)
+
+
+@pytest.mark.parametrize("tool,name,preset", all_cases(), ids=IDS)
+def test_step_name_and_metadata(golden, qapp_and_dm, sample_fits, tool, name, preset):
+    from setiastro.saspro import process_cli
+    _, dm = qapp_and_dm
+    doc = _fresh_doc(dm, sample_fits, f"names-{tool}-{name}")
+    t = process_cli.TOOLS[tool]
+    ctx = process_cli._RunContext(doc, quiet=True)
+    np.random.seed(0)
+    t.run(doc, process_cli.build_preset(t, preset, {p.key: None for p in t.params}), ctx)
+    meta = doc.metadata or {}
+    golden.check(f"{tool}:{name}", {
+        "last_undo_name": doc.last_undo_name(),
+        "step_name": meta.get("step_name"),
+        "command_id": meta.get("command_id"),
+        "dirty": bool(doc.dirty),
+        "extra_docs": len(ctx.extra_docs),
+    })
+
+
+MASK_TOOLS = ["stat_stretch", "star_stretch", "levels", "curves", "pedestal", "satchroma",
+              "remove_green", "clahe", "texture_clarity", "morphology", "halo_b_gon",
+              "banding_blaster", "abe", "background_neutral"]
+
+
+@pytest.mark.parametrize("tool", MASK_TOOLS)
+def test_active_mask_result(golden, qapp_and_dm, sample_fits, tool):
+    """The result with an active mask: left half affected, right half protected."""
+    from setiastro.saspro import process_cli
+    from setiastro.saspro.masks_core import MaskLayer
+    _, dm = qapp_and_dm
+    doc = _fresh_doc(dm, sample_fits, f"mask-{tool}")
+    h, w = doc.image.shape[:2]
+    m = np.zeros((h, w), np.float32)
+    m[:, : w // 2] = 1.0
+    doc.masks["m1"] = MaskLayer(id="m1", name="half", data=m)
+    doc.active_mask_id = "m1"
+    t = process_cli.TOOLS[tool]
+    ctx = process_cli._RunContext(doc, quiet=True)
+    np.random.seed(0)
+    t.run(doc, process_cli.build_preset(t, {}, {p.key: None for p in t.params}), ctx)
+    chw = np.moveaxis(doc.image, -1, 0) if doc.image.ndim == 3 else doc.image
+    golden.check(f"mask:{tool}", _support.fingerprint(chw))
