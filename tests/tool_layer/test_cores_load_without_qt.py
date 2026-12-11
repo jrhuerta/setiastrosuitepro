@@ -1,7 +1,8 @@
 # tests/tool_layer/test_cores_load_without_qt.py
 """
 A core must load and run with PyQt6 unavailable: it is array math, not a widget.
-Each tool runs in its own interpreter with every Qt import blocked.
+Each tool runs in its own interpreter with every Qt import blocked, and its whole spec
+(core, step_name, log_line, describe, and the document runner on a fake document) must work.
 
 STILL_NEEDS_QT lists the tools whose core still reaches Qt through an import of
 its old dialog module. They are strict expected failures: fix one and its test
