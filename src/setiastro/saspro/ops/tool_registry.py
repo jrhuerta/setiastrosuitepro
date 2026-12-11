@@ -80,6 +80,8 @@ class ToolSpec:
     describe: Callable[[dict, ToolContext, bool], None] | None = None   # console detail
     log_line: Callable[[dict, bool], str] | None = None       # one console line after an apply
     honors_mask: bool = True
+    # extra edit metadata some tools always recorded: (params, masked, out) -> dict
+    extra_metadata: Callable[[dict, bool, Any], dict] | None = None
 
     def __post_init__(self):
         if self.core is not None and self.run is None:
