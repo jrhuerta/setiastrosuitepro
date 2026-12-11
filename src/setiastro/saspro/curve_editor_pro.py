@@ -3350,9 +3350,16 @@ class CurvesDialogPro(QDialog):
                 _desc_modes = dict(self._curves_params().get("modes", {}))
             except Exception:
                 _desc_modes = None
+            from setiastro.saspro.ops.apply_result import apply_result
+            from setiastro.saspro.ops.tool_registry import ToolContext
+            from setiastro.saspro.tool_cores.curves import SPEC
+            _extra = {k: v for k, v in meta.items() if k not in ("step_name", "command_id", "preset")}
             self._own_doc_edit = True
             try:
-                self.doc.apply_edit(committed, metadata=meta, step_name='Curves')
+                # `committed` already has the mask blended in; the dialog does its own
+                # console description and replay bookkeeping.
+                apply_result(self.doc, committed, spec=SPEC, params=dict(meta.get("preset") or {}),
+                             tc=ToolContext(info={"extra_metadata": _extra}), masked=bool(mid))
             finally:
                 self._own_doc_edit = False
             if _desc_modes is not None:
