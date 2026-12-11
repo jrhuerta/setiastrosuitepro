@@ -53,60 +53,9 @@ MASK_EXTS = {".fits", ".fit", ".fts", ".xisf", ".tif", ".tiff"}
 
 # ── Tool table ──────────────────────────────────────────────────────────────
 
-@dataclass
-class Param:
-    """One tool option. `key` is the preset key the app's own shortcuts use."""
-    key: str
-    type: str                     # "float" | "int" | "bool" | "choice" | "str" | "json"
-    default: Any                  # what the tool uses when the key is absent
-    help: str
-    choices: list[str] | None = None
-    min: float | None = None
-    max: float | None = None
-    flag: str | None = None       # override the derived --kebab-case flag
-
-    @property
-    def option(self) -> str:
-        return self.flag or "--" + self.key.replace("_", "-")
-
-
-@dataclass
-class Tool:
-    id: str                                   # the app's command id
-    name: str
-    summary: str
-    run: Callable[["_CLIDocument", dict, "_RunContext"], None]
-    params: list[Param] = field(default_factory=list)
-    aliases: list[str] = field(default_factory=list)
-    notes: str = ""
-    examples: list[str] = field(default_factory=list)   # set in _EXAMPLES below
-    mask: str = ""        # what --save-mask writes; empty: the tool has no mask
-
-
-TOOLS: dict[str, Tool] = {}
-_ALIASES: dict[str, str] = {}
-
-
-def _register(tool: Tool) -> Tool:
-    TOOLS[tool.id] = tool
-    for a in [tool.id, *tool.aliases]:
-        _ALIASES[a.lower().replace("-", "_")] = tool.id
-    return tool
-
-
-def resolve_tool(name: str) -> Tool | None:
-    key = str(name or "").strip().lower().replace("-", "_")
-    if key in _ALIASES:
-        return TOOLS[_ALIASES[key]]
-    # The app's own normaliser knows the long spellings ("statistical stretch").
-    try:
-        from setiastro.saspro.command_ids import normalize_command_id
-        cid = normalize_command_id(name)
-        if cid in TOOLS:
-            return TOOLS[cid]
-    except Exception:
-        pass
-    return None
+from setiastro.saspro.ops.tool_registry import (   # noqa: E402  (the one registry; re-exported here)
+    Param, Tool, ToolFailed, TOOLS, _ALIASES, register as _register, resolve as resolve_tool)
+from setiastro.saspro import tool_cores  # noqa: E402,F401  (registers the migrated tools)
 
 
 # ── Qt / message boxes ──────────────────────────────────────────────────────
@@ -334,9 +283,6 @@ def _make_main_stub(ctx: "_RunContext"):
 
 
 # ── Running ─────────────────────────────────────────────────────────────────
-
-class ToolFailed(RuntimeError):
-    pass
 
 
 def run_step(tool: Tool, doc, preset: dict, ctx: _RunContext) -> None:
@@ -1006,41 +952,6 @@ def _check_points(v, what: str, lo=(0.0, 0.0), hi=(1.0, 1.0)):
 
 
 # ── Stretches ───────────────────────────────────────────────────────────────
-
-def _run_stat_stretch(doc, p, ctx):
-    lm = p.get("luma_mode")
-    if lm is not None:
-        from setiastro.saspro.luminancerecombine import LUMA_PROFILES
-        if lm not in LUMA_PROFILES:
-            # The dialog would otherwise keep the user's saved mode in silence.
-            raise ToolFailed(f"Statistical Stretch: unknown luma mode {lm!r}; one of "
-                             + ", ".join(sorted(LUMA_PROFILES)))
-    from setiastro.saspro.stat_stretch import apply_stat_stretch_preset_to_doc
-    apply_stat_stretch_preset_to_doc(ctx.main, doc, p)
-
-
-_register(Tool(
-    "stat_stretch", "Statistical Stretch",
-    "stretch to a target background median, with optional highlight compression.",
-    _run_stat_stretch, [
-        Param("target_median", "float", 0.25, "Background median after the stretch.", min=0.001, max=0.99),
-        Param("linked", "bool", False, "Colour: stretch the channels together (true) or each on its own (false)."),
-        Param("normalize", "bool", False, "Scale the result so its maximum is 1."),
-        Param("blackpoint_sigma", "float", 5.0, "Black point at the median minus this many noise sigmas.",
-              min=0.5, max=10.0),
-        Param("no_black_clip", "bool", False, "Use the image minimum as the black point, clipping nothing."),
-        Param("hdr_compress", "bool", False, "Compress the highlights."),
-        Param("hdr_amount", "float", 0.15, "Highlight compression strength.", min=0.0, max=1.0),
-        Param("hdr_knee", "float", 0.75, "Level where highlight compression starts.", min=0.10, max=0.95),
-        Param("luma_only", "bool", False, "Colour: stretch luminance only, keeping colour ratios."),
-        Param("luma_mode", "str", "rec709", "Luminance weights for --luma-only: rec709, rec601, rec2020, "
-              "equal, max, median, snr, or a sensor profile."),
-        Param("luma_blend", "float", 0.6, "With --luma-only: 0 = linked stretch, 1 = pure luminance.",
-              min=0.0, max=1.0),
-        Param("apply_curves", "bool", False, "Add a curves boost after the stretch."),
-        Param("curves_boost", "float", 0.2, "Curves boost strength.", min=0.0, max=1.0),
-    ], aliases=["statistical_stretch", "statstretch", "stretch"]))
-
 
 def _run_star_stretch(doc, p, ctx):
     from setiastro.saspro.star_stretch import apply_star_stretch_preset_to_doc
