@@ -20,7 +20,7 @@ SRC = str(Path(__file__).resolve().parents[2] / "src")
 
 STILL_NEEDS_QT: set[str] = {
     "abe", "curves", "levels", "pedestal", "star_stretch", "white_balance",
-    "wavescale_hdr", "wavescale_dark_enhance",
+    "wavescale_dark_enhance",
 }
 
 SCRIPT = r'''
