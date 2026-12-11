@@ -28,6 +28,9 @@ sys.path.insert(0, str(_ROOT / "tests" / "characterization"))
 
 import numpy as np  # noqa: E402
 import pytest  # noqa: E402
+import _watchdog  # noqa: E402
+
+_watchdog.start()
 
 import _support  # noqa: E402
 
