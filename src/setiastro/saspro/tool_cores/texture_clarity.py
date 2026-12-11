@@ -311,6 +311,11 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
                               tc.info.get("dehaze"), tc.info.get("mask_name"))
 
 
+def edit_metadata(p: dict, masked: bool, out, tc=None) -> dict:
+    """The edit also carries the parameter dict under the tool's own key."""
+    return {"texture_clarity": dict(p)}
+
+
 def apply_to_document(doc, preset: dict, warn=None) -> None:
     """Shortcuts, drops, replay, the dialog's Apply and the command line."""
     from setiastro.saspro.ops.apply_result import apply_result
@@ -343,5 +348,5 @@ SPEC = register(ToolSpec(
     "texture (band-pass), unsharp mask and clarity (local contrast), weighted to the midtones; "
     "dehaze over the whole image.",
     params=PARAMS, aliases=["textureclarity", "texture", "clarity"],
-    core=core, step_name=step_name, describe=describe, run=run,
+    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, run=run,
 ))
