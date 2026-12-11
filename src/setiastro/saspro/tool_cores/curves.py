@@ -2,11 +2,10 @@
 """
 Curves as a function: float image in, float image out.
 
-This is the preset path: the command line, shortcuts, drops and replay. The
-Curves dialog computes its live and full-resolution result with its own cached
-pipeline (curve_editor_pro._apply_all_curves_once, which composes the channel
-curves differently from this sequential apply) and only commits through
-apply_result; that is unchanged.
+This is the one curves computation: the command line, shortcuts, drops, replay
+and the Curves dialog's Apply (which converts its curve set to this preset form).
+The dialog's live preview keeps its own cached pipeline for speed
+(curve_editor_pro._apply_all_curves_once, within ~1e-4 of this result).
 
 Mask: this path has never blended the active mask (only the dialog does), so
 honors_mask=False.

@@ -3222,23 +3222,34 @@ class CurvesDialogPro(QDialog):
         self._flush_active_into_store()
         sig = self._full_result_signature()
 
-        # Instant path: the background already produced the exact current result.
-        if self._full_cache is not None and self._full_cache_sig == sig:
-            self._commit(self._full_cache)
-            return
-
-        # Not warm yet (applied faster than the worker finished, or a state the
-        # background hasn't reached). Compute synchronously as a fallback.
+        # The committed pixels come from the shared curves core (the preset path);
+        # the cached pipeline only feeds the live preview. The dialog blends the mask.
         self._set_bg_status("")
         self._set_status(self.tr("Applying at full resolution\u2026"))
         try:
             self.lbl_status.repaint()   # paint the message before we block
         except Exception:
             pass
-        luts  = self._build_all_active_luts()
-        out01 = self._apply_all_curves_once(self._full_img, luts)
+        out01 = self._apply_via_core(self._full_img)
         out01 = self._blend_with_mask(out01)
         self._commit(out01)
+
+    def _apply_via_core(self, img01):
+        """Full-resolution result of the dialog's curve set, computed by
+        tool_cores.curves.core (the same code as presets / the command line).
+        Falls back to the dialog's cached pipeline only if the core cannot run."""
+        try:
+            from setiastro.saspro.ops.tool_registry import ToolContext
+            from setiastro.saspro.tool_cores.curves import core
+            params = self._curves_params()
+            tc = ToolContext(is_mono=(img01.ndim == 2 or (img01.ndim == 3 and img01.shape[2] == 1)))
+            out = core(img01, params, tc)
+            if out is None:             # every curve is a straight line: nothing to change
+                return img01
+            return np.asarray(out, dtype=np.float32)
+        except Exception as e:
+            print("Curves: core apply failed, using the dialog pipeline:", e)
+            return self._apply_all_curves_once(img01, self._build_all_active_luts())
 
     def _commit(self, out01):
         try:

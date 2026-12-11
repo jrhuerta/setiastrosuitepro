@@ -12,7 +12,7 @@ run). Per dialog and preset:
     active mask (left half affected, right half protected);
   * the window bookkeeping the old dialog did (console line, replay record).
 
-Curves is the exception on pixels: its dialog uses its own cached pipeline
+Curves: Apply commits the core result; only the live preview uses its own cached pipeline
 (`_apply_all_curves_once`) that is allowed to differ numerically from the
 sequential preset path. Measured max abs differences are in the CURVES_BOUND_*
 constants below (see the docstrings of the curves tests).
@@ -49,7 +49,9 @@ import _support  # noqa: E402
 
 GOLDEN = json.loads((_ROOT / "tests/characterization/golden/apply_contract.json").read_text())
 
-# Measured on the synthetic frame (see the curves tests): max |dialog - preset path|.
+# Dialog Apply commits the shared core's pixels (atol below). The live PREVIEW keeps the
+# dialog's cached pipeline; measured max |preview - committed| on the synthetic frame:
+CURVES_APPLY_ATOL = 1e-5
 CURVES_BOUND_SIMPLE = 1e-4   # measured 2.6e-05 (one S-curve on K)
 CURVES_BOUND_MULTI = 5e-4    # measured 9.6e-05 (K + R + B + Saturation)
 
@@ -400,6 +402,8 @@ def _run_curves_dialog(dm, preset, label, mask):
     dlg = CurvesDialogPro(main, doc)
     assert _wait(lambda: getattr(dlg, "_full_img", None) is not None, 10), "dialog never loaded the image"
     dlg._apply_preset_dict(preset)
+    dlg._flush_active_into_store()
+    dlg.preview_unmasked = dlg._apply_all_curves_once(dlg._full_img, dlg._build_all_active_luts())
     dlg.btn_apply.click()
     assert _wait(lambda: len(doc.get_undo_stack()) > depth0), "Apply never finished"
     assert len(doc.get_undo_stack()) == depth0 + 1
@@ -411,18 +415,21 @@ def _run_curves_dialog(dm, preset, label, mask):
 @pytest.mark.parametrize("mask", [False, True], ids=["nomask", "mask"])
 def test_curves_dialog_apply(env, name, preset, bound, mask):
     """
-    The dialog composes its channel curves in its own cached pipeline
-    (`_apply_all_curves_once`: 65536-entry LUTs, K composed into R/G/B), the preset
-    path applies them one after the other, so pixels may differ; the difference is
-    bounded, not zero. Measured max |dialog - preset path| on the synthetic frame:
-    one S-curve on K 2.6e-05; K+R+B+Saturation 9.6e-05.
+    Apply commits the shared curves core's result (the preset path), so the applied
+    pixels equal the preset result. The live preview uses the dialog's cached pipeline
+    (65536-entry LUTs, K composed into R/G/B) and stays within a documented bound of
+    the committed result (unmasked): one S-curve on K 2.6e-05; K+R+B+Saturation 9.6e-05.
     """
     _, dm = env
     main, doc, dlg = _run_curves_dialog(dm, preset, f"{name}-{mask}", mask)
     ref = _headless(dm, "curves", preset, f"curves-{name}-{mask}", mask, dialog_masks=True)
     diff = float(np.abs(doc.image - ref.image).max())
     print(f"curves {name} mask={mask}: max abs diff {diff:.3e}")
-    assert diff < bound
+    assert diff <= CURVES_APPLY_ATOL
+    if not mask:
+        pdiff = float(np.abs(dlg.preview_unmasked - doc.image).max())
+        print(f"curves {name}: max abs preview-vs-committed {pdiff:.3e}")
+        assert pdiff < bound
     assert doc.last_undo_name() == ref.last_undo_name() == GOLDEN["curves:tuned"]["last_undo_name"]
     if mask:
         w = doc.image.shape[1]
