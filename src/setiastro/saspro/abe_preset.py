@@ -7,28 +7,8 @@ from .abe import abe_run  # core engine
 from .abe_multiscale_gradient import multiscale_gradient_correct
 
 # ---------- mask helpers (match ABEDialog semantics) ----------
-def _active_mask_layer(doc):
-    mid = getattr(doc, "active_mask_id", None)
-    if not mid: return None, None, None
-    layer = getattr(doc, "masks", {}).get(mid)
-    if layer is None: return None, None, None
-    m = np.asarray(getattr(layer, "data", None))
-    if m is None or m.size == 0: return None, None, None
-    m = m.astype(np.float32, copy=False)
-    if m.dtype.kind in "ui":
-        m /= float(np.iinfo(m.dtype).max)
-    else:
-        mx = float(m.max()) if m.size else 1.0
-        if mx > 1.0: m /= mx
-    return np.clip(m, 0.0, 1.0), mid, getattr(layer, "name", "Mask")
+from setiastro.saspro.tool_cores.abe import _active_mask_layer, _doc_image_float01, _resample_mask   # noqa: F401,E402  (Qt-free)
 
-def _resample_mask(mask: np.ndarray, out_hw: tuple[int,int]) -> np.ndarray:
-    mh, mw = mask.shape[:2]
-    th, tw = out_hw
-    if (mh, mw) == (th, tw): return mask
-    yi = np.linspace(0, mh - 1, th).astype(np.int32)
-    xi = np.linspace(0, mw - 1, tw).astype(np.int32)
-    return mask[yi][:, xi]
 
 def _blend_with_mask_float(processed: np.ndarray, src: np.ndarray, doc) -> np.ndarray:
     mask, _mid, _mname = _active_mask_layer(doc)
@@ -51,14 +31,6 @@ def _blend_with_mask_float(processed: np.ndarray, src: np.ndarray, doc) -> np.nd
     return np.clip(blended, 0.0, 1.0)
 
 # ---------- I/O helpers ----------
-def _doc_image_float01(doc) -> np.ndarray | None:
-    img = getattr(doc, "image", None)
-    if img is None:
-        return None
-    arr = np.asarray(img)
-    if arr.dtype.kind in "ui":
-        return (arr.astype(np.float32) / np.iinfo(arr.dtype).max).clip(0.0, 1.0)
-    return np.clip(arr.astype(np.float32, copy=False), 0.0, 1.0)
 
 
 # ---------- multiscale preset parsing (lives with the core) ----------
