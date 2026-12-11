@@ -111,6 +111,7 @@ class ToolSpec:
     describe: Callable[[dict, ToolContext, bool], None] | None = None   # console detail
     log_line: Callable[[dict, bool], str] | None = None       # one console line after an apply
     honors_mask: bool = True
+    needs_stars: bool = False     # the core fails ("Too few stars") on an image without real stars
     # What the tool produces. "pixels": a new image for a document (core/run).
     # "file": a file-in/file-out engine. "header": a WCS header plus files.
     # Only "pixels" tools live in TOOLS; the others go to OTHER_TOOLS.

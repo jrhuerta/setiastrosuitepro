@@ -1,0 +1,92 @@
+# src/setiastro/saspro/tool_cores/rgb_align.py
+"""
+RGB Align as a function: RGB image in, image with red and blue registered onto green out.
+
+The core is a plain call: no thread, no event loop, no widget. The maths is
+`_rgb_align_engine.RGBAligner`; the dialog runs the same class on a QThread for its
+progress bar and transform report. An image without stars (for the star-matching
+models) cannot be aligned: that is a `ToolFailed` ("Too few stars ..."), which is why
+the spec says `needs_stars`.
+
+Old behaviour kept: the active mask is ignored (`honors_mask=False`), the result has
+the input's dtype, the undo step is plain "RGB Align".
+`rgbalign.run_rgb_align_headless` (shortcuts, command line) adds the status-bar text,
+the off-GUI-thread run and the optional new "RGB Aligned" document around this core.
+"""
+from __future__ import annotations
+
+import numpy as np
+
+from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolFailed, ToolSpec, register
+
+PARAMS = [
+    Param("model", "choice", "edge", "edge (star matching, homography), homography, affine, poly3, poly4, "
+          "or planet-centroid (translation only, for planetary discs).",
+          choices=["edge", "homography", "affine", "poly3", "poly4", "planet-centroid"]),
+    Param("sep_sigma", "float", 3.0, "Lowest SEP sigma for --model edge. Detection steps down "
+          "100, 50, 20, 10, 5, 3 and stops at 500 green stars or 100 edge matches.",
+          min=0.5, max=50.0),
+]
+
+
+def resolve_params(preset: dict | None) -> dict:
+    p = dict(preset or {})
+    return {
+        "model": str(p.get("model", "edge")).lower(),
+        "sep_sigma": float(p.get("sep_sigma", 3.0)),
+    }
+
+
+def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
+    p = resolve_params(preset)
+    img = np.asarray(image)
+    if img.ndim != 3 or img.shape[2] < 3:
+        raise ToolFailed("Image must be RGB (3 channels).")
+    from setiastro.saspro.tool_cores import _rgb_align_engine as eng
+    if eng.astroalign is None:
+        raise ToolFailed("astroalign is not available.")
+
+    model = "edge-sep" if p["model"] == "edge" else p["model"]
+    aligner = eng.RGBAligner(img, model, sep_sigma=p["sep_sigma"])
+    status = tc.settings.get("status")
+
+    def _report(pct: int, msg: str) -> None:
+        if callable(status):
+            status(msg)
+        if tc.progress(int(pct), 100) is False:
+            aligner.cancel()
+
+    aligner.progress_cb = _report
+    try:
+        return aligner.align()
+    except ToolFailed:
+        raise
+    except eng.RGBAlignCancelled:
+        raise ToolFailed("Cancelled.")
+    except Exception as e:      # e.g. "Too few stars to align Red to Green."
+        raise ToolFailed(str(e))
+
+
+core.resolve_params = resolve_params
+
+
+def step_name(p: dict, masked: bool) -> str:
+    return "RGB Align"
+
+
+def _run(doc, p, ctx) -> None:
+    """Command-line entry: the output file is the aligned image, edited in place."""
+    from setiastro.saspro.process_cli import _need_colour
+    _need_colour(doc, "RGB Align")
+    p = dict(p)
+    p["new_doc"] = False
+    from setiastro.saspro.rgbalign import run_rgb_align_headless
+    run_rgb_align_headless(ctx.main, doc, p)
+
+
+SPEC = register(ToolSpec(
+    "rgb_align", "RGB Align",
+    "register the red and blue channels onto green.",
+    run=_run, params=PARAMS, aliases=["rgbalign", "channel_align"],
+    core=core, step_name=step_name, honors_mask=False, needs_stars=True,
+))
