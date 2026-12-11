@@ -27,6 +27,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import _watchdog  # noqa: E402
+
+_watchdog.start()
 
 # A test run must never touch the real per-user Qt settings (dialogs save geometry).
 if "saspro-char-" not in os.environ.get("HOME", ""):

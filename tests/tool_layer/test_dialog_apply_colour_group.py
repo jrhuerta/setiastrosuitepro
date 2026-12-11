@@ -21,6 +21,9 @@ from pathlib import Path
 
 import numpy as np
 import pytest
+import _watchdog  # noqa: E402
+
+_watchdog.start()
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 REPO = Path(__file__).resolve().parents[2]
