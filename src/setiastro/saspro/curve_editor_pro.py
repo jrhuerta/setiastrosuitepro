@@ -3762,8 +3762,6 @@ def apply_curves_ops(doc, op: dict):
                 out = np.interp(inp, xs, ys)
             return np.clip(out/360.0, 0.0, 1.0).astype(np.float32)
 
-        luts = {k: _lut01_from_ptsN(pts, lut_size) for k,pts in modes.items()}
-
         img = np.asarray(doc.image)
         if img.dtype.kind in "ui":
             img01 = img.astype(np.float32) / np.iinfo(img.dtype).max
@@ -3773,18 +3771,31 @@ def apply_curves_ops(doc, op: dict):
         else:
             img01 = img.astype(np.float32)
 
-        out01 = CurvesDialogPro._apply_all_curves_once(None, img01, luts)
+        # The same compute as every other curves path: the core, on the replay's curve set.
+        from setiastro.saspro.ops.apply_result import apply_result
+        from setiastro.saspro.ops.tool_registry import ToolContext
+        from setiastro.saspro.tool_cores.curves import SPEC, core
+        preset = {"kind": "curves_multi", "version": 2, "modes": modes}
+        is_mono = img01.ndim == 2 or (img01.ndim == 3 and img01.shape[2] == 1)
+        tc = ToolContext(is_mono=is_mono)
+        out01 = core(img01, preset, tc)
+        if out01 is None:               # every curve is a straight line: nothing changes
+            out01 = img01
+        out01 = np.asarray(out01, dtype=np.float32)
 
         dlg_like = CurvesDialogPro.__new__(CurvesDialogPro)
         dlg_like.doc = doc
         dlg_like._full_img = img01
         out01 = CurvesDialogPro._blend_with_mask(dlg_like, out01)
 
-        meta = {"step_name":"Curves (Replay)",
-                "curves":{"modes":list(modes.keys()),"lut_size":lut_size},
-                "masked":bool(op.get("mask",{}).get("id")),
-                "mask_id":op.get("mask",{}).get("id")}
-        doc.apply_edit(out01.copy(), metadata=meta, step_name="Curves (Replay)")
+        _mid = op.get("mask", {}).get("id")
+        tc.info["edit_metadata"] = {"step_name": "Curves (Replay)",
+                                    "curves": {"modes": list(modes.keys()), "lut_size": lut_size},
+                                    "masked": bool(_mid), "mask_id": _mid}
+        tc.info["undo_name"] = "Curves (Replay)"
+        # `out01` already has the mask blended in; the replay does its own console line.
+        apply_result(doc, out01.copy(), spec=SPEC, params=preset, tc=tc,
+                     masked=bool(_mid), describe=False)
         mid = getattr(doc, "active_mask_id", None)        # the mask _blend_with_mask used
         layer = (getattr(doc, "masks", {}) or {}).get(mid) if mid else None
         describe_curves(modes, out01.ndim == 2 or (out01.ndim == 3 and out01.shape[2] == 1),
