@@ -3,7 +3,6 @@ from __future__ import annotations
 from typing import List, Tuple, Dict
 import numpy as np
 import json
-from PyQt6.QtCore import QSettings
 # optional PCHIP (same as editor)
 try:
     from scipy.interpolate import PchipInterpolator as _PCHIP
@@ -256,8 +255,9 @@ def _unwrap_preset_dict(preset: Dict) -> Dict:
 
 _SETTINGS_KEY = "curves/custom_presets_v1"
 
-def _settings() -> QSettings | None:
+def _settings() -> "QSettings | None":
     try:
+        from PyQt6.QtCore import QSettings
         return QSettings()
     except Exception:
         return None

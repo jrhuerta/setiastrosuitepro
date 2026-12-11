@@ -63,7 +63,7 @@ def resolve_params(preset: dict | None) -> dict:
 
 def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray | None:
     from setiastro.saspro import curves_preset as cp
-    from setiastro.saspro.curve_editor_pro import _apply_mode_any
+    from setiastro.saspro.curves_math import _apply_mode_any
 
     shape = (preset or {}).get("shape")
     if shape is not None and str(shape).lower() not in _CURVE_SHAPES:
@@ -114,7 +114,7 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     """Process-console lines for one Apply (multi-curve presets, as before)."""
     modes = tc.info.get("modes")
     if modes is not None:
-        from setiastro.saspro.curve_editor_pro import describe_curves
+        from setiastro.saspro.curves_math import describe_curves
         describe_curves(modes, tc.is_mono)
 
 
