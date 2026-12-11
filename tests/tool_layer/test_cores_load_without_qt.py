@@ -18,10 +18,7 @@ import pytest
 
 SRC = str(Path(__file__).resolve().parents[2] / "src")
 
-STILL_NEEDS_QT: set[str] = {
-    "abe", "white_balance",
-    "wavescale_hdr", "wavescale_dark_enhance",
-}
+STILL_NEEDS_QT: set[str] = set()
 
 SCRIPT = r'''
 import sys, traceback

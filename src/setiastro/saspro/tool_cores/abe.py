@@ -142,7 +142,7 @@ def run_abe(src01: np.ndarray, *, degree: int, num_samples: int, downsample: int
     The background fit shared by the headless run and the dialog: `abe_run` with a
     seeded generator (a negative seed means an unseeded one). Returns (corrected, background).
     """
-    from setiastro.saspro.abe import abe_run
+    from setiastro.saspro.abe_engine import abe_run
     rng = np.random.default_rng(seed if seed >= 0 else None)
     return abe_run(
         src01,
