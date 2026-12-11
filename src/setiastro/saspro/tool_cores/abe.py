@@ -7,12 +7,14 @@ This is the headless ABE the command line, shortcuts and drops run: automatic
 refinement. The fit (`run_abe`), the starless estimate and the gradient stage
 (`gradient_refine`) are shared with the ABE dialog's threaded pipeline, which adds
 exclusion polygons, the preview cache, the structure document and luma refinement
-around them and still commits through its own code (its undo metadata and replay
-record differ from the headless ones).
+around them (all in `abe_compute`, which the dialog's worker calls; the dialog keeps only
+the UI and still commits through its own code, its undo metadata and replay record
+differing from the headless ones).
 
 What the core cannot return as pixels comes back in `tc.info`:
   background  the background model (for the optional extra document)
   pc_info     the numbers the run used (for the process console)
+  structure_map, mad_mask  the dialog's optional troubleshooting maps (None otherwise)
 `run_on_document` is the thin adapter around the core: replay record, active
 mask, the commit through apply_result, and the extra background document.
 """
@@ -201,73 +203,281 @@ def gradient_refine(corrected: np.ndarray, *, estimate_from, mask_from, band_lo:
     )
 
 
-def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
-    p = resolve_params(preset)
-    ms_cfg = p.get("multiscale")
-    seed = p["seed"]
+class ABECancelled(BaseException):
+    """Raised at a checkpoint once `tc.progress` returned False.
 
-    src01 = np.clip(np.asarray(image).astype(np.float32, copy=False), 0.0, 1.0)
-    manual_points = manual_points_for(preset, src01.shape[:2])
+    BaseException on purpose: the multiscale and DarkStar stages have `except Exception`
+    fallbacks that must not swallow a cancel."""
 
-    # No exclusion polygons in headless mode
-    _pc_info: dict = {}   # what the run used, for the process console (abe._describe_abe)
+
+def _tr(text: str) -> str:
+    try:
+        from PyQt6.QtCore import QCoreApplication
+        return QCoreApplication.translate("ABE", text)
+    except Exception:
+        return text
+
+
+def abe_compute(image: np.ndarray, params: dict, tc: ToolContext, *, exclusion_mask=None,
+                want_structure: bool = False, want_debug: bool = False) -> np.ndarray:
+    """
+    The whole ABE run, headless and dialog alike: the background fit, then the optional
+    multiscale gradient stage. `image` is used as given (the caller clips or not).
+
+    params  `resolve_params(preset)` plus "manual_points" (an int array or None). Its
+            "multiscale" dict (or absent) may also carry "protect_grow" (6), "channels"
+            ("rgb"|"luma"), "disable_protect" (False); its "strength" is a fraction.
+    exclusion_mask  True = sample, False = excluded (the dialog's polygons); the excluded
+            region is also composited back from the source after the multiscale stage.
+    want_structure / want_debug  also produce the structure map / the MAD map.
+
+    Through `tc`:
+      tc.progress(0, 0) -> False cancels (ABECancelled is raised at the next checkpoint);
+      tc.settings["status"](msg)  status text, called at each checkpoint (may be absent);
+      tc.settings["dbg_log"](msg) debug lines (absent = silent); tc.log(msg) for the log.
+    Results in tc.info: "background", "pc_info" (an existing dict is filled in place),
+    "structure_map" and "mad_mask" (None unless asked for and produced).
+    """
+    status = tc.settings.get("status")
+    dbg_log = tc.settings.get("dbg_log")
+
+    def _dbg(msg):
+        if dbg_log is not None:
+            dbg_log(msg)
+
+    def _checkpoint(msg):
+        if tc.progress(0, 0) is False:
+            raise ABECancelled()
+        if status is not None:
+            status(str(msg))
+
+    def _say(msg):                      # status text that never cancels
+        if status is not None:
+            try:
+                status(msg)
+            except Exception:
+                pass
+
+    ms_cfg = params.get("multiscale")
+    structure_map = None
+    mad_mask = None
+    excl_mask = exclusion_mask
+    if dbg_log is not None:
+        if excl_mask is None:
+            _dbg("_run_abe: excl_mask=None (polynomial + multiscale will "
+                 "run on the WHOLE frame, no protected zones).")
+        else:
+            _dbg(f"_run_abe: excl_mask received, shape={np.asarray(excl_mask).shape}, "
+                 f"dtype={np.asarray(excl_mask).dtype}, "
+                 f"excluded(False)={int((~np.asarray(excl_mask, dtype=bool)).sum())} px.")
+
+    run_info = tc.info.setdefault("pc_info", {})   # what the run used, for the process console
     corrected, bg = run_abe(
-        src01,
-        degree=p["degree"], num_samples=p["samples"], downsample=p["downsample"],
-        patch_size=p["patch"], use_rbf=p["rbf"], rbf_smooth=p["rbf_smooth"],
-        correction_mode=p["correction_mode"], seed=seed,
-        exclusion_mask=None, manual_points=manual_points, progress_cb=None,
-        info=_pc_info,
+        image,
+        degree=params["degree"], num_samples=params["samples"], downsample=params["downsample"],
+        patch_size=params["patch"], use_rbf=params["rbf"], rbf_smooth=params["rbf_smooth"],
+        correction_mode=params["correction_mode"], seed=int(params["seed"]),
+        exclusion_mask=excl_mask, manual_points=params.get("manual_points"),
+        progress_cb=_checkpoint,
+        info=run_info,
     )
 
-    # --- Optional multiscale multiplicative-gradient refinement (headless) ---
-    # Mirrors ABEDialog._run_abe's Stage 2. Headless has NO exclusion polygon,
-    # so there is no protect_blend_mask here: the galaxy-protection composite
-    # is a dialog-only feature (a dropped preset flattens the whole frame).
+    # --- Stage 2: optional multiscale multiplicative-gradient refinement ---
+    # Runs AFTER the normal (additive/smooth) background removal, on a starless copy
+    # when DarkStar is on; the correction composes with the first stage.
     if ms_cfg is not None and corrected is not None:
         try:
-            # protection mask from the star-inclusive image (see dialog path);
-            # gradient band still estimated on the starless copy below.
+            band_lo = int(ms_cfg["band_lo"])
+            band_hi = int(ms_cfg["band_hi"])
+            if band_hi < band_lo:
+                band_lo, band_hi = band_hi, band_lo
+            strength = float(ms_cfg["strength"])
+
+            # "Disable signal protection" means "no mask at all" (k=inf, no dilation,
+            # no blur): for halo-dominated frames where even k=20 still protects the halos.
+            if bool(ms_cfg.get("disable_protect", False)):
+                protect_k = float("inf")
+                protect_grow = 0
+                sig_blur = 0.0
+            else:
+                protect_k = float(ms_cfg["protect_k"])
+                protect_grow = int(ms_cfg.get("protect_grow", 6))
+                sig_blur = float(ms_cfg["sigblur_px"])
+
+            grad_smooth = float(ms_cfg["smooth_px"])
+            excl_feather_frac = float(ms_cfg["feather_pct"]) / 100.0   # 0 => off
+            include_residual = bool(ms_cfg["include_residual"])
+            use_darkstar = bool(ms_cfg["darkstar"])
+            # "rgb" estimates per channel so a colour-selective gradient is visible to
+            # the band model; "luma" is the single-plane estimate (narrowband data).
+            channels_mode = ms_cfg.get("channels", "rgb")
+
+            # The protection mask is built on the STAR-INCLUSIVE image (post-ADBE,
+            # pre-star-removal); the gradient BAND is estimated on the starless copy.
             mask_from = corrected
             estimate_from = corrected
-            if ms_cfg["darkstar"]:
+            if use_darkstar:
+                _checkpoint(_tr("Multiscale: removing stars (DarkStar)…"))
+
+                def _ds_status(msg):
+                    _say(_tr("Multiscale/DarkStar: {0}").format(msg))
+                    try:
+                        tc.log(f"[Multiscale/DarkStar] {msg}")
+                    except Exception:
+                        pass
+
+                def _ds_prog(done, total, stage=""):
+                    _say(_tr("Multiscale/DarkStar: {0} {1}/{2}").format(stage, done, total))
+                    # False asks DarkStar to stop (cancelled / re-run).
+                    return tc.progress(done, total) is not False
+
                 try:
-                    starless = starless_for_estimate(
-                        corrected, (lambda d, t, s="": True), (lambda m: None))
+                    starless = starless_for_estimate(corrected, _ds_prog, _ds_status)
                     if starless is not None:
                         estimate_from = starless
+                        _say(_tr("Multiscale: DarkStar starless ready."))
+                        tc.log("[Multiscale] DarkStar star removal succeeded; "
+                               "estimating gradient on starless image.")
+                    else:
+                        _say(_tr("Multiscale: DarkStar returned None; "
+                                 "estimating on corrected image."))
                 except Exception as e:
-                    tc.log(f"[ABE/Multiscale] DarkStar unavailable headless ({e}); "
-                           f"estimating on corrected image.")
+                    import traceback
+                    msg = f"Multiscale: DarkStar run FAILED: {e}"
+                    _say(msg)
+                    tc.log(msg + "\n" + traceback.format_exc())
 
-            _est = "starless" if estimate_from is not corrected else "corrected"
-            corrected = gradient_refine(
+            # Exclusion polygons protect their region at APPLY time only: the gradient
+            # runs everywhere, but these pixels are composited straight from the original.
+            # excl_mask is True=sample / False=excluded, so keep-original is ~excl_mask.
+            protect_blend = None
+            if excl_mask is not None:
+                try:
+                    protect_blend = (~np.asarray(excl_mask, dtype=bool)).astype(np.float32)
+                    kept = int(protect_blend.sum())
+                    if not protect_blend.any():
+                        _dbg("_run_abe/multiscale: protect_blend from excl_mask "
+                             "is ALL ZERO (nothing to keep) → setting None.")
+                        protect_blend = None
+                    else:
+                        _dbg(f"_run_abe/multiscale: protect_blend built — "
+                             f"shape={protect_blend.shape}, keep-original px={kept} "
+                             f"({100.0*kept/protect_blend.size:.2f}%).")
+                except Exception as e:
+                    _dbg(f"_run_abe/multiscale: protect_blend build FAILED ({e}) → None.")
+                    protect_blend = None
+            else:
+                _dbg("_run_abe/multiscale: excl_mask is None → "
+                     "protect_blend=None (galaxy will NOT be protected in refinement).")
+
+            _pre = corrected
+            _dbg(f"_run_abe/multiscale: CALLING multiscale_gradient_correct — "
+                 f"protect_blend_mask={'None' if protect_blend is None else f'{int(np.asarray(protect_blend).sum())} keep px'}, "
+                 f"feather_frac={excl_feather_frac:.3f}, channels={channels_mode}, "
+                 f"band={band_lo}-{band_hi}, protect_k={protect_k}.")
+            _ms_result = gradient_refine(
                 corrected,
                 estimate_from=estimate_from,
                 mask_from=mask_from,
-                band_lo=ms_cfg["band_lo"],
-                band_hi=ms_cfg["band_hi"],
-                include_residual=ms_cfg["include_residual"],
-                strength=ms_cfg["strength"],
-                protect_k=ms_cfg["protect_k"],
-                protect_grow=6,
-                smooth_px=ms_cfg["smooth_px"],
-                feather_frac=ms_cfg["feather_pct"] / 100.0,
-                protect_blur_px=ms_cfg["sigblur_px"],
-                progress_cb=None,
-                info=_pc_info.setdefault("ms", {}),
+                band_lo=band_lo,
+                band_hi=band_hi,
+                include_residual=include_residual,
+                strength=strength,
+                protect_k=protect_k,
+                protect_grow=protect_grow,
+                protect_blur_px=sig_blur,
+                protect_blend_mask=protect_blend,
+                smooth_px=grad_smooth,
+                feather_frac=excl_feather_frac,
+                channels=channels_mode,
+                return_extras=want_structure,
+                return_debug=want_debug,
+                progress_cb=(lambda m: _checkpoint(_tr("Multiscale: {0}").format(m))),
+                info=run_info.setdefault("ms", {}),
             )
-            _pc_info["ms"].update(
-                strength=ms_cfg["strength"], protect_k=ms_cfg["protect_k"], protect_grow=6,
-                sig_blur=ms_cfg["sigblur_px"], smooth=ms_cfg["smooth_px"],
-                residual=ms_cfg["include_residual"], estimate=_est)
-        except Exception as e:
-            _pc_info["ms_failed"] = str(e)
-            tc.log(f"[ABE/Multiscale] headless refinement failed ({e}); using base ABE result.")
 
-    tc.info["pc_info"] = _pc_info
+            # Unpack per the (return_extras, return_debug) return shapes:
+            #   extras & debug -> (corr, grad, feather, mad); extras only -> (corr, grad, feather)
+            #   debug only -> (corr, mad); neither -> corr
+            _grad_map = None
+            _feather_m = None
+            if want_structure and want_debug:
+                corrected, _grad_map, _feather_m, mad_mask = _ms_result
+            elif want_structure:
+                corrected, _grad_map, _feather_m = _ms_result
+            elif want_debug:
+                corrected, mad_mask = _ms_result
+            else:
+                corrected = _ms_result
+
+            if want_structure:
+                try:
+                    gm = np.asarray(_grad_map, dtype=np.float32)
+                    # Paint the median of the structure map inside the exclusion
+                    # (feathered), like a mask blend: struct = (1-m)*struct + m*median(struct),
+                    # so the protected region shows flat "nothingness".
+                    if _feather_m is not None:
+                        m = np.asarray(_feather_m, dtype=np.float32)
+                        if m.ndim == 3:
+                            m = m[..., 0]
+                        if m.shape[:2] != gm.shape[:2]:
+                            yi = np.linspace(0, m.shape[0]-1, gm.shape[0]).astype(np.int32)
+                            xi = np.linspace(0, m.shape[1]-1, gm.shape[1]).astype(np.int32)
+                            m = m[yi][:, xi]
+                        m = np.clip(m, 0.0, 1.0)
+                        # A per-channel (H, W, 3) map is painted plane by plane: each channel
+                        # has its own median and the 2D feather would not broadcast.
+                        if gm.ndim == 3:
+                            for c in range(gm.shape[2]):
+                                g_med_c = (float(np.median(gm[..., c]))
+                                           if gm[..., c].size else 1.0)
+                                gm[..., c] = (gm[..., c] * (1.0 - m)
+                                              + g_med_c * m)
+                        else:
+                            g_med = float(np.median(gm)) if gm.size else 1.0
+                            gm = gm * (1.0 - m) + g_med * m
+                    structure_map = gm.astype(np.float32, copy=False)
+                except Exception:
+                    structure_map = None
+            # sanity: how much did the stage actually change the image?
+            try:
+                _diff = float(np.mean(np.abs(corrected.astype(np.float32) - _pre.astype(np.float32))))
+                run_info.setdefault("ms", {}).update(
+                    mean_abs_delta=_diff, strength=strength, protect_k=protect_k,
+                    protect_grow=protect_grow, sig_blur=sig_blur, smooth=grad_smooth,
+                    residual=include_residual, channels_mode=channels_mode,
+                    estimate=("starless" if estimate_from is not _pre else "corrected"))
+                tc.log(
+                    f"[Multiscale] stage applied: band={band_lo}-{band_hi}, "
+                    f"strength={strength:.2f}, protect_k={protect_k:.1f}, "
+                    f"residual={include_residual}, "
+                    f"mean|Δ|={_diff:.6g} "
+                    f"(estimate={'starless' if estimate_from is not _pre else 'corrected'})"
+                )
+            except Exception:
+                pass
+        except Exception as e:
+            import traceback
+            msg = f"Multiscale refinement FAILED: {e}"
+            _say(msg + " — using base ABE result.")
+            tc.log(msg + "\n" + traceback.format_exc())
+            run_info["ms_failed"] = str(e)
+
     tc.info["background"] = bg
+    tc.info["structure_map"] = structure_map
+    tc.info["mad_mask"] = mad_mask
     return corrected
+
+
+def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
+    """Headless ABE: abe_compute with automatic (or given) points and no exclusion polygons."""
+    p = resolve_params(preset)
+    src01 = np.clip(np.asarray(image).astype(np.float32, copy=False), 0.0, 1.0)
+    p["manual_points"] = manual_points_for(preset, src01.shape[:2])
+    ms = p.get("multiscale")
+    if ms is not None:
+        p["multiscale"] = dict(ms, protect_grow=6)
+    return abe_compute(src01, p, tc)
 
 
 core.resolve_params = resolve_params
