@@ -988,24 +988,6 @@ _register(Tool(
           "can be given whole with --preset; --mode/--shape/--points are then ignored."))
 
 
-def _run_pedestal(doc, p, ctx):
-    from setiastro.saspro.pedestal import remove_pedestal
-    remove_pedestal(ctx.main, target_doc=doc, preset=p)
-
-
-_register(Tool(
-    "pedestal", "Remove Pedestal",
-    "subtract each channel's floor so the darkest pixels sit at zero.",
-    _run_pedestal, [
-        Param("mode", "choice", "min", "What to subtract: min (the minimum), percentile (a low "
-              "percentile, ignoring outliers) or first_nonzero (the smallest value above zero).",
-              choices=["min", "percentile", "first_nonzero"]),
-        Param("percentile", "float", 0.1, "For --mode percentile: 0.1 means the 0.1th percentile.",
-              min=0.0, max=50.0),
-        Param("per_channel", "bool", True, "Each channel its own value (true) or one value for all (false)."),
-    ], aliases=["remove_pedestal", "pedestal_removal"]))
-
-
 # ── Background ──────────────────────────────────────────────────────────────
 
 def _run_abe(doc, p, ctx):

@@ -84,7 +84,10 @@ def star_stretch_array(img: np.ndarray, p: dict) -> np.ndarray:
 
 
 def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
-    return star_stretch_array(image, resolve_params(preset))
+    p = resolve_params(preset)
+    out = star_stretch_array(image, p)
+    tc.info["extra_metadata"] = {"star_stretch": dict(p, numba=True)}
+    return out
 
 
 core.resolve_params = resolve_params
