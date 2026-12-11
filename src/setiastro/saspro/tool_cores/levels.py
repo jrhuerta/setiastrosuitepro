@@ -45,7 +45,7 @@ def resolve_params(preset: dict | None) -> dict:
 
 def levels_array(img: np.ndarray, p: dict) -> np.ndarray:
     """Apply a fully resolved parameter dict to a float image."""
-    from setiastro.saspro.histogram_transform_pro import apply_histogram_transform_channel
+    from setiastro.saspro.histogram_transform_math import apply_histogram_transform_channel
     a = np.clip(np.asarray(img, dtype=np.float32), 0.0, 1.0)
     out = apply_histogram_transform_channel(a, p["black"], p["mid"], p["white"], p["channel"])
     return np.clip(out, 0.0, 1.0).astype(np.float32, copy=False)
@@ -68,7 +68,7 @@ def step_name(p: dict, masked: bool) -> str:
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     """Process-console lines for one Apply."""
-    from setiastro.saspro.histogram_transform_pro import describe_levels
+    from setiastro.saspro.histogram_transform_math import describe_levels
     p = resolve_params(p)
     describe_levels(p["black"], p["mid"], p["white"], p["channel"], tc.is_mono)
 
