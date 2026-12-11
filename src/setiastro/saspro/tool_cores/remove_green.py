@@ -153,7 +153,7 @@ def step_name(p: dict, masked: bool) -> str:
     return f"SCNR (Remove {CHANNEL_LABELS[p['channel']]})"
 
 
-def extra_metadata(p: dict, masked: bool, out) -> dict:
+def extra_metadata(p: dict, masked: bool, out, tc=None) -> dict:
     """What the old apply always recorded beside the step name."""
     p = resolve_params(p)
     return {

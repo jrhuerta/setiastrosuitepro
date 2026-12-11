@@ -88,11 +88,11 @@ def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
     step = spec.step_name(params, masked) if spec.step_name else spec.name
     meta = {"step_name": step, "command_id": spec.id, "preset": dict(params)}
     if spec.extra_metadata is not None:
-        meta.update(spec.extra_metadata(params, masked, out))
+        meta.update(spec.extra_metadata(params, masked, out, tc))
     doc.apply_edit(
         out.astype(np.float32, copy=False),
         metadata=meta,
-        step_name=step,
+        step_name=(tc.info.get("undo_name") if tc is not None else None) or step,
     )
     if spec.describe is not None and tc is not None:
         try:
