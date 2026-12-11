@@ -34,6 +34,17 @@ class Param:
     min: float | None = None
     max: float | None = None
     flag: str | None = None       # override the derived --kebab-case flag
+    # Command-line shape, for tools whose parser is derived from the spec
+    # (ops/tool_cli.py). All optional; a pixel tool never sets them.
+    dest: str | None = None       # argparse dest when it differs from the one the flag implies
+    short: str | None = None      # short spelling, e.g. "-i"
+    group: str | None = None      # argument-group title in --help
+    required: bool = False
+    negatable: bool = False       # bool only: --x/--no-x (BooleanOptionalAction) instead of store_true
+    in_preset: bool = True        # False: a CLI-only option (paths) that is not part of the preset
+    setting: str | None = None    # header tools: the settings key this option is written to
+    setting_value: Callable[[Any], Any] | None = None   # transform applied on the way to `setting`
+    setting_when_set: bool = False    # write `setting` only when the option was given
 
     @property
     def option(self) -> str:
@@ -61,6 +72,26 @@ class ToolContext:
     is_mono: bool = False
 
 
+# ── command-line description (file / header tools) ─────────────────────────
+
+@dataclass
+class CliSpec:
+    """
+    How a tool that is not image-in/image-out is run from the command line.
+    The parser, the preset and the settings are all derived from the spec's
+    `params` plus these few rules; see ops/tool_cli.py.
+    """
+    command: str = ""             # sub-command word (cc) or "" for a tool with a parser of its own
+    prog: str = ""
+    description: str = ""
+    epilog: str = ""
+    preset_base: dict = field(default_factory=dict)    # preset keys present even when no option sets them
+    preset_fixed: dict = field(default_factory=dict)   # constants layered on after the options
+    preset_post: Callable[[dict], None] | None = None  # last-step fix-ups of the preset
+    settings_derived: Callable[[dict], dict] | None = None   # settings computed from several options
+    engine: Callable[..., Any] | None = None           # kind "file": engine(inp, out, preset, progress_cb)
+
+
 # ── the spec ────────────────────────────────────────────────────────────────
 
 @dataclass
@@ -80,11 +111,16 @@ class ToolSpec:
     describe: Callable[[dict, ToolContext, bool], None] | None = None   # console detail
     log_line: Callable[[dict, bool], str] | None = None       # one console line after an apply
     honors_mask: bool = True
+    # What the tool produces. "pixels": a new image for a document (core/run).
+    # "file": a file-in/file-out engine. "header": a WCS header plus files.
+    # Only "pixels" tools live in TOOLS; the others go to OTHER_TOOLS.
+    kind: str = "pixels"
+    cli: CliSpec | None = None
 
     def __post_init__(self):
         if self.core is not None and self.run is None:
             self.run = lambda doc, preset, ctx, _s=self: _run_core_on_document(_s, doc, preset, ctx)
-        if self.run is None:
+        if self.run is None and self.kind == "pixels":
             raise ValueError(f"tool {self.id!r} has neither a core nor a run function")
 
     @property
@@ -99,10 +135,14 @@ class ToolSpec:
 Tool = ToolSpec
 
 TOOLS: dict[str, ToolSpec] = {}
+OTHER_TOOLS: dict[str, ToolSpec] = {}     # kind "file" / "header"; kept out of TOOLS on purpose
 _ALIASES: dict[str, str] = {}
 
 
 def register(spec: ToolSpec) -> ToolSpec:
+    if spec.kind != "pixels":
+        OTHER_TOOLS[spec.id] = spec
+        return spec
     TOOLS[spec.id] = spec
     for a in [spec.id, *spec.aliases]:
         _ALIASES[a.lower().replace("-", "_")] = spec.id
