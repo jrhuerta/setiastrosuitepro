@@ -86,9 +86,12 @@ def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
     if masked is None:
         masked = mask is not None
     step = spec.step_name(params, masked) if spec.step_name else spec.name
+    # A tool may leave extra document metadata in tc.info["extra_metadata"] (bit depth,
+    # mask bookkeeping, ...); it never overrides the three standard keys.
+    extra = dict((tc.info.get("extra_metadata") if tc is not None else None) or {})
     doc.apply_edit(
         out.astype(np.float32, copy=False),
-        metadata={"step_name": step, "command_id": spec.id, "preset": dict(params)},
+        metadata={**extra, "step_name": step, "command_id": spec.id, "preset": dict(params)},
         step_name=step,
     )
     if spec.describe is not None and tc is not None:

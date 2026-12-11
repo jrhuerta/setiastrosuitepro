@@ -693,33 +693,22 @@ class RemovePedestalDialog(QDialog):
                     pct=float(self.spin_pct.value()),
                     per_channel=self.chk_per_channel.isChecked(),
                 )
-            meta = {
-                "step_name": "Pedestal Removal",
-                "command_id": "pedestal",
-                "preset": self._pedestal_params(),
-                "bit_depth": "32-bit floating point",
-                "is_mono": (self._preview.ndim == 2),
-                "pedestal": {
-                    "mode": self._current_mode(),
-                    "percentile": float(self.spin_pct.value()),
-                    "per_channel": bool(self.chk_per_channel.isChecked()),
-                    "subtracted": [float(v) for v in vals],
-                },
-                # mask bookkeeping (matches Star Stretch)
-                "masked": bool(mid),
-                "mask_id": mid,
-                "mask_name": mname,
-                "mask_blend": "m*out + (1-m)*src",
-            }
-            self.doc.apply_edit(self._preview.copy(), metadata=meta, step_name="Pedestal Removal")
-            try:
-                if self._preview_vals is not None:
-                    _clip, _tot = getattr(self, "_preview_clipped", None) or (None, 0)
-                    _describe_pedestal(self._current_mode(), float(self.spin_pct.value()),
-                                       self.chk_per_channel.isChecked(), list(self._preview_vals),
-                                       _clip, _tot, mname if mid else None)
-            except Exception:
-                pass
+            from setiastro.saspro.ops.apply_result import apply_result
+            from setiastro.saspro.ops.tool_registry import ToolContext
+            from setiastro.saspro.tool_cores.pedestal import SPEC, metadata_for, resolve_params
+            _params = self._pedestal_params()
+            extra = metadata_for(resolve_params(_params), vals, self._preview.ndim == 2)
+            extra["pedestal"]["percentile"] = float(self.spin_pct.value())
+            extra.update({"masked": bool(mid), "mask_id": mid, "mask_name": mname,
+                          "mask_blend": "m*out + (1-m)*src"})   # mask bookkeeping (matches Star Stretch)
+            info = {"extra_metadata": extra, "mask_name": mname}
+            if self._preview_vals is not None:
+                _clip, _tot = getattr(self, "_preview_clipped", None) or (None, 0)
+                info.update(vals=list(self._preview_vals), clipped=_clip, total=_tot)
+            # The preview already has the mask blended in; main=None: this dialog does its
+            # own log / replay bookkeeping below.
+            apply_result(self.doc, self._preview.copy(), spec=SPEC, params=_params,
+                         tc=ToolContext(info=info), masked=bool(mid))
 
             mw = self._find_main_window()
             if mw and hasattr(mw, "_log"):
@@ -1058,32 +1047,12 @@ def remove_pedestal(main, target_doc=None, preset: dict | None = None):
     if doc is None or getattr(doc, "image", None) is None:
         return
 
-    p = dict(preset or {})
-    mode = str(p.get("mode", "min")).lower()
-    pct = float(p.get("percentile", p.get("pct", 0.1)))
-    per_channel = bool(p.get("per_channel", True))
-
     try:
-        src = np.asarray(doc.image)
-        out, vals, _clip = remove_pedestal_array(src, mode=mode, pct=pct, per_channel=per_channel)
-        _total = int(src.shape[0] * src.shape[1]) if src.ndim >= 2 else int(src.size)
-        meta = {
-            "step_name": "Pedestal Removal",
-            "command_id": "pedestal",
-            "preset": {"mode": mode, "percentile": pct, "per_channel": per_channel},
-            "bit_depth": "32-bit floating point",
-            "is_mono": (out.ndim == 2),
-            "pedestal": {
-                "mode": mode,
-                "percentile": pct,
-                "per_channel": per_channel,
-                "subtracted": [float(v) for v in vals],
-            },
-        }
-        doc.apply_edit(out, metadata=meta, step_name="Pedestal Removal")
-        _describe_pedestal(mode, pct, per_channel, vals, _clip, _total)
-        if hasattr(main, "_log"):
-            main._log(f"Pedestal Removal ({mode})")
+        from setiastro.saspro.ops.apply_result import run_core_on_document
+        from setiastro.saspro.ops.tool_registry import ToolContext
+        from setiastro.saspro.tool_cores.pedestal import SPEC
+        run_core_on_document(SPEC, doc, dict(preset or {}),
+                             ToolContext(log=getattr(main, "_log", None) or (lambda m: None)))
     except Exception as e:
         try:
             from PyQt6.QtWidgets import QMessageBox

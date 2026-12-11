@@ -1433,8 +1433,8 @@ class HistogramTransformDialogPro(QDialog):
         except Exception:
             chan = "L"
 
-        out = apply_histogram_transform_channel(img, b, m_rel, w, chan)
-        out = np.clip(out, 0.0, 1.0)
+        from setiastro.saspro.tool_cores.levels import levels_array
+        out = levels_array(img, dict(black=b, mid=m_rel, white=w, channel=chan))
 
         mask_full = self._active_mask_array()
         if mask_full is not None:
@@ -1481,17 +1481,11 @@ class HistogramTransformDialogPro(QDialog):
 
         try:
             _preset = self._levels_params()
-            _meta = {"step_name": "Levels", "command_id": "levels", "preset": dict(_preset)}
-            if hasattr(self.document, "apply_edit"):
-                self.document.apply_edit(
-                    result.astype(np.float32, copy=False),
-                    metadata=_meta,
-                    step_name="Levels",
-                )
-            elif hasattr(self.document, "set_image"):
-                self.document.set_image(result, metadata=_meta, step_name="Levels")
-            else:
-                self.document.image = result
+            from setiastro.saspro.ops.apply_result import apply_result
+            from setiastro.saspro.tool_cores.levels import SPEC
+            # result already has the mask blended in; the dialog does its own console
+            # description and replay bookkeeping.
+            apply_result(self.document, result, spec=SPEC, params=_preset)
             self._describe_apply(result)
 
             # Keep "Replay last / on base" consistent with the drop path.
