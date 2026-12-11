@@ -595,6 +595,7 @@ class BackgroundNeutralizationDialog(QDialog):
         # ---------- Apply edit (include preset in metadata) ----------
         from setiastro.saspro.ops.apply_result import apply_result
         tc.info["how"] = "Find Background" if getattr(self, "_box_found", False) else "drawn box"
+        tc.info["edit_metadata"] = {"rect": rect}     # the sample box, as the edit has always recorded it
         apply_result(self.doc, out, spec=SPEC, params=preset if preset is not None else {"mode": "rect"},
                      base=img, mask=m, tc=tc)
         # Dialog stays open so user can apply to other images
