@@ -1259,11 +1259,11 @@ class WaveScaleHDRDialogPro(QDialog):
             self.original_rgb, self._full_rgb, self._amount())
         # collapse back to mono (keep original shape: 2D or H×W×1), clip to [0,1]
         out = _apply_output(rgb, self._was_mono, self._mono_shape)
-        _meta = {"step_name": "WaveScale HDR",
-                 "command_id": "wavescale_hdr",
-                 "preset": dict(self.get_preset())}
         try:
-            self._doc.set_image(out, metadata=_meta, step_name="WaveScale HDR")
+            from setiastro.saspro.ops.apply_result import apply_result
+            from setiastro.saspro.tool_cores.wavescale_hdr import SPEC
+            # the mask (L x active mask) is already in `out`; the replay/log below stay the dialog's
+            apply_result(self._doc, out, spec=SPEC, params=dict(self.get_preset()))
         except Exception as e:
             QMessageBox.critical(self, self.tr("WaveScale HDR"), self.tr("Failed to write to document:\n{0}").format(e))
             if self._headless:

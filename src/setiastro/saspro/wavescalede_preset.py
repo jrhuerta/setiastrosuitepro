@@ -114,26 +114,8 @@ def run_wavescalede_via_preset(main, preset: dict | None = None, target_doc=None
     p = dict(preset or {})
 
     # --- sanitize to UI limits so replay is clean ---
-    try:
-        n_scales = int(np.clip(p.get("n_scales", 6), 2, 10))
-        boost    = float(np.clip(p.get("boost_factor", 5.0), 0.10, 10.00))
-        mgamma   = float(np.clip(p.get("mask_gamma", 1.0), 0.10, 10.00))
-        iters    = int(np.clip(p.get("iterations", 2), 1, 10))
-    except Exception:
-        n_scales = int(p.get("n_scales", 6))
-        boost    = float(p.get("boost_factor", 5.0))
-        mgamma   = float(p.get("mask_gamma", 1.0))
-        iters    = int(p.get("iterations", 2))
-    # presets made before Amount existed have no key: full effect, as they ran then
-    amount = clamp_amount(p.get("amount", 1.0))
-
-    params = {
-        "n_scales": n_scales,
-        "boost_factor": boost,
-        "mask_gamma": mgamma,
-        "iterations": iters,
-        "amount": amount,
-    }
+    from setiastro.saspro.tool_cores.wavescale_dark_enhance import SPEC, resolve_params
+    params = resolve_params(p)
 
     # --- store for Replay (prefer unified helper) ---
     try:
@@ -162,89 +144,38 @@ def run_wavescalede_via_preset(main, preset: dict | None = None, target_doc=None
             "then click its window so it is the active image."))
         return
 
-    # pull & normalize image like the dialog
+    # compute like the dialog (the core), then commit through the shared apply step
+    from setiastro.saspro.ops.apply_result import apply_result
+    from setiastro.saspro.ops.tool_registry import ToolContext
+
     base = np.asarray(doc.image, dtype=np.float32)
-    was_mono = False
-    mono_shape = None
-    if base.ndim == 2:
-        was_mono = True
-        mono_shape = base.shape
-        img = np.repeat(base[:, :, None], 3, axis=2)
-    elif base.ndim == 3 and base.shape[2] == 1:
-        was_mono = True
-        mono_shape = base.shape
-        img = np.repeat(base, 3, axis=2)
-    else:
-        img = base[:, :, :3]
-
-    if base.dtype.kind in "ui":
-        mx = float(np.nanmax(img)) or 1.0
-        img = img / max(1.0, mx)
-    img = np.clip(img, 0.0, 1.0).astype(np.float32, copy=False)
-
-    # fetch active doc mask → 2D [0..1], resized to image (same logic as dialog)
-    doc_mask = _get_doc_active_mask_2d(doc, target_hw=img.shape[:2])
-
-    # compute (limit enhancement with external mask, same as UI preview)
-    out, _mask_used = compute_wavescale_dse(
-        img,
-        n_scales=n_scales,
-        boost_factor=boost,
-        mask_gamma=mgamma,
-        iterations=iters,
-        external_mask=doc_mask
-    )
-
-    # if a doc mask exists, blend final result with original (exactly like dialog)
-    if doc_mask is not None:
-        m3 = np.repeat(doc_mask[:, :, None], 3, axis=2).astype(np.float32)
-        blended = img * (1.0 - m3) + out * m3
-    else:
-        blended = out
-    blended = blend_amount(img, np.asarray(blended, dtype=np.float32), amount)
-
-    # collapse back to mono if needed (like dialog apply)
-    result = blended
-    if was_mono:
-        mono = np.mean(result, axis=2, dtype=np.float32)
-        if mono_shape and len(mono_shape) == 3 and mono_shape[2] == 1:
-            mono = mono[:, :, None]
-        result = mono
-
-    result = np.clip(result, 0.0, 1.0).astype(np.float32, copy=False)
-
-    # apply to document (undoable + metadata)
-    meta = {
-        "step_name": "WaveScale Dark Enhance",
-        "wavescale_dark_enhance": dict(params),
-        "masked": bool(doc_mask is not None),
-        "mask_blend": "m*out + (1-m)*src" if doc_mask is not None else "none",
-        "bit_depth": "32-bit floating point",
-        "is_mono": (result.ndim == 2 or (result.ndim == 3 and result.shape[2] == 1)),
-    }
+    # fetch active doc mask -> 2D [0..1], resized to image (same logic as dialog)
+    doc_mask = _get_doc_active_mask_2d(doc, target_hw=base.shape[:2])
+    tc = ToolContext(settings={"mask": doc_mask},
+                     is_mono=base.ndim == 2 or (base.ndim == 3 and base.shape[2] == 1))
+    result = SPEC.core(base, params, tc)
 
     try:
-        if hasattr(doc, "apply_edit"):
-            doc.apply_edit(result, step_name="WaveScale Dark Enhance", metadata=meta)
-        elif hasattr(doc, "set_image"):
-            doc.set_image(result, step_name="WaveScale Dark Enhance")
-        else:
-            doc.image = result
+        apply_result(doc, result, spec=SPEC, params=params, tc=None, masked=doc_mask is not None,
+                     extra_meta={
+                         "wavescale_dark_enhance": dict(params),
+                         "masked": bool(doc_mask is not None),
+                         "mask_blend": "m*out + (1-m)*src" if doc_mask is not None else "none",
+                         "bit_depth": "32-bit floating point",
+                         "is_mono": (result.ndim == 2 or (result.ndim == 3 and result.shape[2] == 1)),
+                     })
     except Exception as e:
         from PyQt6.QtCore import QCoreApplication
         QMessageBox.critical(main, QCoreApplication.translate("WaveScaleDSEPresetDialog", "WaveScale Dark Enhancer"), QCoreApplication.translate("WaveScaleDSEPresetDialog", "Failed to write to document:\n{0}").format(e))
         return
     # process console: the same lines as the dialog's Apply (shortcut drops, bundles)
-    try:
-        from .wavescalede import _describe_dse
-        _describe_dse({"n_scales": n_scales, "boost": boost, "mask_gamma": mgamma,
-                       "iterations": iters, "masked": doc_mask is not None,
-                       "mask_mean": float(np.mean(_mask_used[::4, ::4], dtype=np.float64))},
-                      amount, was_mono)
-    except Exception:
-        pass
+    if SPEC.describe is not None:
+        try:
+            SPEC.describe(params, tc, doc_mask is not None)
+        except Exception:
+            pass
     if mask_out is not None:
-        mask_out.append(np.asarray(_mask_used, dtype=np.float32))
+        mask_out.append(tc.info["mask"])
 
 
 # ─────────────────────────────────────────────────────────────────────────────

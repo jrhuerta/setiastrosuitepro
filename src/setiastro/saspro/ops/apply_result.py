@@ -71,12 +71,14 @@ def blend_with_mask_array(base: np.ndarray, out: np.ndarray, mask: np.ndarray) -
 def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
                  base: np.ndarray | None = None, mask: np.ndarray | None = None,
                  tc: ToolContext | None = None, main=None, masked: bool | None = None,
-                 record_replay: bool = True) -> None:
+                 record_replay: bool = True, step: str | None = None,
+                 extra_meta: dict | None = None) -> None:
     """
     Commit a core's output to `doc` as ONE undo step.
 
     `base` is the unedited float image the mask blends back toward; `mask` is
-    the active mask (None for no mask). A mono document gets a 2-D result even
+    the active mask (None for no mask). `step` overrides the spec's undo label and
+    `extra_meta` adds metadata keys, for a caller whose old edit differed. A mono document gets a 2-D result even
     if the core returned three channels.
     """
     if mask is not None and out is not None and base is not None:
@@ -85,13 +87,19 @@ def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
         out = out[..., 0]
     if masked is None:
         masked = mask is not None
-    step = spec.step_name(params, masked) if spec.step_name else spec.name
-    # A tool may leave extra document metadata in tc.info["extra_metadata"] (bit depth,
-    # mask bookkeeping, ...); it never overrides the three standard keys.
-    extra = dict((tc.info.get("extra_metadata") if tc is not None else None) or {})
+    if step is None:
+        step = spec.step_name(params, masked) if spec.step_name else spec.name
+    # Extra document metadata a tool always recorded (bit depth, mask bookkeeping, ...).
+    # It never overrides the three standard keys.
+    meta = dict((tc.info.get("extra_metadata") if tc is not None else None) or {})
+    if spec.extra_meta is not None:
+        meta.update(spec.extra_meta(params, masked, out))
+    if extra_meta:
+        meta.update(extra_meta)
+    meta.update({"step_name": step, "command_id": spec.id, "preset": dict(params)})
     doc.apply_edit(
         out.astype(np.float32, copy=False),
-        metadata={**extra, "step_name": step, "command_id": spec.id, "preset": dict(params)},
+        metadata=meta,
         step_name=step,
     )
     if spec.describe is not None and tc is not None:

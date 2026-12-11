@@ -1087,79 +1087,9 @@ _register(Tool(
 
 # ── Detail and contrast ─────────────────────────────────────────────────────
 
-def _run_wavescale_hdr(doc, p, ctx):
-    # The app's own runner drives the dialog through a thread and a modal
-    # loop; this is the same computation with neither.
-    from setiastro.saspro.wavescale_hdr_preset import apply_wavescale_hdr_to_doc
-    apply_wavescale_hdr_to_doc(doc, p, mask_out=ctx.masks)
-
-
-_register(Tool(
-    "wavescale_hdr", "WaveScale HDR",
-    "compress bright structure across wavelet scales (HDR).",
-    _run_wavescale_hdr, [
-        Param("n_scales", "int", 5, "Number of wavelet scales.", min=2, max=10),
-        Param("compression_factor", "float", 1.5, "Coarse-scale compression.", min=0.1, max=5.0),
-        Param("mask_gamma", "float", 5.0, "Gamma on the luminance mask; higher confines the effect to the "
-              "brightest areas.", min=0.1, max=10.0),
-        Param("amount", "float", 1.0, "Mix with the original (1 = full effect).", min=0.0, max=1.0),
-    ], aliases=["hdr", "wavescalehdr"],
-    mask="the luminance mask the HDR blend used (the app's HDR Mask window)"))
-
-
-def _run_wavescale_de(doc, p, ctx):
-    from setiastro.saspro.wavescalede_preset import run_wavescalede_via_preset
-    run_wavescalede_via_preset(ctx.main, p, target_doc=doc, mask_out=ctx.masks)
-
-
-_register(Tool(
-    "wavescale_dark_enhance", "WaveScale Dark Enhancer",
-    "bring out dark structure (dust lanes, dark nebulae) across wavelet scales.",
-    _run_wavescale_de, [
-        Param("n_scales", "int", 6, "Number of wavelet scales.", min=2, max=10),
-        Param("boost_factor", "float", 5.0, "Dark-structure boost.", min=0.1, max=10.0),
-        Param("mask_gamma", "float", 1.0, "Gamma on the darkness mask.", min=0.1, max=10.0),
-        Param("iterations", "int", 2, "Enhancement passes.", min=1, max=10),
-        Param("amount", "float", 1.0, "Mix with the original (1 = full effect).", min=0.0, max=1.0),
-    ], aliases=["dark_enhance", "wavescale_de", "wavescalede", "dse", "wavescaledarkenhance"],
-    mask="the darkness mask the enhancement used (the app's mask window; with several "
-         "iterations, the last pass's)"))
-
-
-def _run_halo_b_gon(doc, p, ctx):
-    from setiastro.saspro.halobgon import apply_halo_b_gon_to_doc
-    apply_halo_b_gon_to_doc(None, doc, p)
-
-
-_register(Tool(
-    "halo_b_gon", "Halo-B-Gon",
-    "reduce star halos.",
-    _run_halo_b_gon, [
-        Param("reduction", "int", 0, "Strength: 0 extra low, 1 low, 2 medium, 3 high.", min=0, max=3),
-        Param("linear", "bool", False, "The image is linear (not yet stretched)."),
-    ], aliases=["halobgon", "halo_reduction", "halo"]))
 
 
 # ── Repair ──────────────────────────────────────────────────────────────────
-
-def _run_banding_blaster(doc, p, ctx):
-    from setiastro.saspro.banding_blaster import apply_banding_blaster_preset_to_doc
-    apply_banding_blaster_preset_to_doc(ctx.main, doc, p)
-
-
-_register(Tool(
-    "banding_blaster", "Banding Blaster",
-    "reduce row (horizontal) or column (vertical) banding.",
-    _run_banding_blaster, [
-        Param("direction", "choice", "horizontal", "horizontal: row banding (Canon DSLRs); "
-              "vertical: column banding.", choices=["horizontal", "vertical"]),
-        Param("amount", "float", 1.0, "Strength; 1 brings each row's median to the image median.",
-              min=0.0, max=4.0),
-        Param("protect_highlights", "bool", True, "Leave stars and bright cores out of the row medians."),
-        Param("sigma", "float", 1.0, "With --protect-highlights: how far above the median a pixel is "
-              "left out, in robust sigmas. Lower leaves out more.", min=0.01, max=5.0),
-    ], aliases=["banding", "banding_reduction"]))
-
 
 # ── Examples shown at the foot of each tool's --help ────────────────────────
 _P = "setiastrosuitepro process "

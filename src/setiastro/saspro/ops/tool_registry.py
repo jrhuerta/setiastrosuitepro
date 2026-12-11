@@ -116,6 +116,8 @@ class ToolSpec:
     # Only "pixels" tools live in TOOLS; the others go to OTHER_TOOLS.
     kind: str = "pixels"
     cli: CliSpec | None = None
+    # extra keys for the edit's metadata: (params, masked, result) -> dict
+    extra_meta: Callable[[dict, bool, Any], dict] | None = None
 
     def __post_init__(self):
         if self.core is not None and self.run is None:

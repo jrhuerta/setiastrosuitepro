@@ -960,11 +960,12 @@ class WaveScaleDarkEnhancerDialogPro(QDialog):
             self.original, self._full, self._amount())
         # mono: channel mean (2-D or H×W×1 as the source was); clip to [0,1]
         out = _apply_output(rgb, self._was_mono, self._mono_shape)
-        _meta = {"step_name": "WaveScale Dark Enhancer",
-                 "command_id": "wavescale_dark_enhance",
-                 "preset": dict(self.get_preset())}
         try:
-            self._doc.set_image(out, metadata=_meta, step_name="WaveScale Dark Enhancer")
+            from setiastro.saspro.ops.apply_result import apply_result
+            from setiastro.saspro.tool_cores.wavescale_dark_enhance import SPEC
+            # the mask is already in `out`; the dialog keeps its own undo label, replay and log
+            apply_result(self._doc, out, spec=SPEC, params=dict(self.get_preset()),
+                         step="WaveScale Dark Enhancer")
         except Exception as e:
             QMessageBox.critical(self, self.tr("WaveScale Dark Enhancer"), self.tr("Failed to write to document:\n{0}").format(e))
             return
