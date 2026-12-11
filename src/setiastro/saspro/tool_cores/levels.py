@@ -15,14 +15,7 @@ import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolFailed, ToolSpec, register
 
-PARAMS = [
-    Param("black", "float", 0.0, "Shadows clipping point.", min=0.0, max=1.0),
-    Param("mid", "float", 0.5, "Midtones balance, applied after the black/white rescale. Below 0.5 "
-          "brightens, above darkens.", min=0.0001, max=0.9999),
-    Param("white", "float", 1.0, "Highlights clipping point.", min=0.0, max=1.0),
-    Param("channel", "choice", "L", "L = luminance (keeps colour ratios), K = every channel, or one of "
-          "R, G, B. Ignored for mono.", choices=["L", "K", "R", "G", "B"]),
-]
+from setiastro.saspro.tool_specs.levels import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 def sanitize(black: float, mid: float, white: float) -> tuple[float, float, float]:
@@ -73,9 +66,4 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     describe_levels(p["black"], p["mid"], p["white"], p["channel"], tc.is_mono)
 
 
-SPEC = register(ToolSpec(
-    "levels", "Histogram Transform",
-    "black point, midtone and white point (Histogram Transform Pro).",
-    params=PARAMS, aliases=["histogram_transform", "histogram_transform_pro", "htp", "histogram"],
-    core=core, step_name=step_name, describe=describe, honors_mask=False,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe)

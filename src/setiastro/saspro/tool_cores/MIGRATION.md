@@ -3,8 +3,21 @@
 Pilot to copy: `tool_cores/stat_stretch.py` (core, `resolve_params`, `step_name`,
 `log_line`, `describe`) plus how `stat_stretch.py` (the dialog) calls it.
 
-A migrated tool is one module `tool_cores/<tool_id>.py` that registers a `ToolSpec`
-with a `core(image, preset, tc) -> float32 ndarray`. Rules:
+A migrated tool is two modules: `tool_specs/<tool_id>.py`, the light declaration, and
+`tool_cores/<tool_id>.py`, the code, which has a `core(image, preset, tc) -> float32 ndarray`.
+
+- `tool_specs/<tool_id>.py` holds `PARAMS` and `DECL = declare(id, name, summary, hooks=(...),
+  run="_run" (only if the tool keeps its own run), params=PARAMS, aliases, notes, mask,
+  honors_mask, needs_stars)`. `hooks` names which of core/step_name/describe/log_line/edit_metadata
+  exist. No numpy/cv2/Qt import: importing it registers the tool, and `process --help` must stay cheap.
+- `tool_cores/<tool_id>.py` imports `DECL, PARAMS` from it and ends with
+  `SPEC = DECL.bind(core=core, step_name=step_name, ..., run=_run)`; the spec in `TOOLS` is that
+  same object, whose lazy proxies are replaced by the real functions. The core module is imported
+  the first time something calls `spec.core(...)` etc. (or imports it, as the dialogs do).
+- Add the id to `TOOL_MODULES` in `tool_cores/__init__.py`.
+  `tests/tool_layer/test_lazy_tool_cores.py` checks the declaration equals the loaded spec.
+
+Rules:
 
 1. The core takes and returns arrays. No widget, no dialog, no `QMessageBox`, no
    document, no `QSettings`, no running `QApplication`. Settings arrive in `tc.settings`.
@@ -30,7 +43,7 @@ with a `core(image, preset, tc) -> float32 ndarray`. Rules:
    `describe=False` likewise skips `spec.describe` when the caller writes those
    console lines itself.
 6. In `process_cli.py` delete the tool's `_run_*` function and its `_register(Tool(...))`
-   block; keep its `Param` list by moving it into the core module unchanged (same keys,
+   block; keep its `Param` list by moving it into `tool_specs/<tool>.py` unchanged (same keys,
    types, defaults, min, max, choices, flags, notes, examples, aliases, `mask=` text).
    Output that goes through `ctx.masks` (for `--save-mask`) must still work: see how
    the wavescale tools append to it and keep that contract.

@@ -13,12 +13,7 @@ import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolSpec, register
 
-PARAMS = [
-    Param("operation", "choice", "erosion", "erosion, dilation, opening or closing.",
-          choices=["erosion", "dilation", "opening", "closing"]),
-    Param("kernel", "int", 3, "Kernel diameter in pixels (even sizes round up).", min=1, max=31),
-    Param("iterations", "int", 1, "Times the operation is repeated.", min=1, max=10),
-]
+from setiastro.saspro.tool_specs.morphology import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 # ---------------- Core ----------------
 # The operation runs on the float32 data itself (cv2 erode/dilate/morphologyEx
@@ -125,9 +120,4 @@ def run(doc, preset: dict, ctx) -> None:
     apply_to_document(doc, preset)
 
 
-SPEC = register(ToolSpec(
-    "morphology", "Morphological Operations",
-    "erosion, dilation, opening or closing with an elliptical kernel.",
-    params=PARAMS, aliases=["morph", "morphological"],
-    core=core, step_name=step_name, describe=describe, run=run,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, run=run)

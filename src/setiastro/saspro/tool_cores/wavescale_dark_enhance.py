@@ -16,13 +16,7 @@ import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolSpec, register
 
-PARAMS = [
-    Param("n_scales", "int", 6, "Number of wavelet scales.", min=2, max=10),
-    Param("boost_factor", "float", 5.0, "Dark-structure boost.", min=0.1, max=10.0),
-    Param("mask_gamma", "float", 1.0, "Gamma on the darkness mask.", min=0.1, max=10.0),
-    Param("iterations", "int", 2, "Enhancement passes.", min=1, max=10),
-    Param("amount", "float", 1.0, "Mix with the original (1 = full effect).", min=0.0, max=1.0),
-]
+from setiastro.saspro.tool_specs.wavescale_dark_enhance import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 def resolve_params(preset: dict | None) -> dict:
@@ -257,12 +251,4 @@ def _run(doc, preset, ctx):
                                mask_out=getattr(ctx, "masks", None))
 
 
-SPEC = register(ToolSpec(
-    "wavescale_dark_enhance", "WaveScale Dark Enhancer",
-    "bring out dark structure (dust lanes, dark nebulae) across wavelet scales.",
-    params=PARAMS,
-    aliases=["dark_enhance", "wavescale_de", "wavescalede", "dse", "wavescaledarkenhance"],
-    mask="the darkness mask the enhancement used (the app's mask window; with several "
-         "iterations, the last pass's)",
-    core=core, step_name=step_name, describe=describe, honors_mask=False, run=_run,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, run=_run)

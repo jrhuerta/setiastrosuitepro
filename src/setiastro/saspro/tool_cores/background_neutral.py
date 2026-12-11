@@ -13,12 +13,7 @@ import numpy as np
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolFailed, ToolSpec, register
 from setiastro.saspro.widgets.image_utils import run_row_blocks, rgb_mean_f32
 
-PARAMS = [
-    Param("mode", "choice", "auto", "auto finds a dark background box itself; rect uses --rect.",
-          choices=["auto", "rect"]),
-    Param("rect_norm", "json", "none", "Background-only box for --mode rect: [x, y, width, height] as "
-          "fractions 0..1 of the image.", flag="--rect"),
-]
+from setiastro.saspro.tool_specs.background_neutral import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 # ----------------------------
@@ -379,9 +374,4 @@ def _run(doc, p, ctx) -> None:
     run_core_on_document(SPEC, doc, p, context_from_legacy(ctx), main=getattr(ctx, "main", None))
 
 
-SPEC = register(ToolSpec(
-    "background_neutral", "Background Neutralization",
-    "make the sky background neutral grey.",
-    run=_run, params=PARAMS, aliases=["bn", "background_neutralization", "backgroundneutral"],
-    core=core, step_name=step_name, describe=describe,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, run=_run)

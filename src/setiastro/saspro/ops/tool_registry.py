@@ -128,6 +128,13 @@ class ToolSpec:
         if self.run is None and self.kind == "pixels":
             raise ValueError(f"tool {self.id!r} has neither a core nor a run function")
 
+    def bind(self, **hooks) -> "ToolSpec":
+        """Put the real functions in place of the lazy ones (the heavy module calls this on import)."""
+        for k, v in hooks.items():
+            if v is not None:
+                setattr(self, k, v)
+        return self
+
     @property
     def migrated(self) -> bool:
         return self.core is not None
@@ -181,3 +188,51 @@ def context_from_legacy(ctx, *, is_mono: bool = False) -> ToolContext:
 def _run_core_on_document(spec: ToolSpec, doc, preset: dict, ctx) -> None:
     from setiastro.saspro.ops.apply_result import run_core_on_document
     run_core_on_document(spec, doc, preset, context_from_legacy(ctx), main=getattr(ctx, "main", None))
+
+
+# ── lazy tools ──────────────────────────────────────────────────────────────
+
+class LazyAttr:
+    """
+    Stands in for a function that lives in a heavy module (`tool_cores.<tool>`):
+    the module is imported the first time the function is called or looked into
+    (`spec.core.resolve_params`), not when the registry is filled. Once the module
+    is loaded it replaces these proxies on its spec (`ToolSpec.bind`).
+    """
+    def __init__(self, module: str, attr: str):
+        self._module = module
+        self._attr = attr
+
+    def _target(self):
+        import importlib
+        return getattr(importlib.import_module(self._module), self._attr)
+
+    def __call__(self, *a, **k):
+        return self._target()(*a, **k)
+
+    def __getattr__(self, name):
+        if name.startswith("__"):
+            raise AttributeError(name)
+        return getattr(self._target(), name)
+
+    def __repr__(self):
+        return f"<lazy {self._module}.{self._attr}>"
+
+
+_HOOKS = ("core", "step_name", "describe", "log_line", "edit_metadata")
+
+
+def declare(id: str, name: str, summary: str, *, module: str | None = None, hooks=("core",),
+            run: str | None = None, **meta) -> ToolSpec:
+    """
+    Register a pixel tool WITHOUT importing the code that runs it. `hooks` names
+    which of core/step_name/describe/log_line/edit_metadata the tool has; `run` names
+    its own legacy `run(doc, preset, ctx)` function when it keeps one. Each becomes a
+    `LazyAttr` of `module` (default `tool_cores.<id>`); the heavy module finishes the
+    job with `spec.bind(core=core, ...)` when it is imported.
+    """
+    module = module or f"setiastro.saspro.tool_cores.{id}"
+    kw = {h: LazyAttr(module, h) for h in hooks}
+    if run:
+        kw["run"] = LazyAttr(module, run)
+    return register(ToolSpec(id, name, summary, **kw, **meta))

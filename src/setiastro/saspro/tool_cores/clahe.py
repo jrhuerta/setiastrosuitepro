@@ -16,14 +16,7 @@ from numba import njit
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolSpec, register
 
-PARAMS = [
-    Param("clip_limit", "float", 2.0, "Contrast limit.", min=0.1, max=20.0),
-    Param("tile_px", "int", "not set", "Tile size in pixels; when given, overrides --tile.",
-          min=8, max=4096),
-    Param("tile", "int", 8, "Tiles per side, when --tile-px is not given.", min=2, max=128),
-    Param("blend", "float", 1.0, "Mix with the original (1 = full effect).", min=0.0, max=1.0),
-    Param("precision", "choice", "16", "Working precision in bits: 16 or 8.", choices=["16", "8"]),
-]
+from setiastro.saspro.tool_specs.clahe import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 # 16: the core below -- 8-bit CLAHE with continuous output, so 32-bit float
 # data isn't posterised to 256 levels. 8: cv2's 8-bit CLAHE, which restores the
@@ -376,8 +369,4 @@ def run(doc, preset: dict, ctx) -> None:
     apply_to_document(doc, p)
 
 
-SPEC = register(ToolSpec(
-    "clahe", "CLAHE",
-    "contrast-limited adaptive histogram equalisation.",
-    params=PARAMS, core=core, step_name=step_name, describe=describe, run=run,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, run=run)

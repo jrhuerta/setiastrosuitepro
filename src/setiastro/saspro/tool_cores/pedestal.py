@@ -19,14 +19,7 @@ import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolSpec, register
 
-PARAMS = [
-    Param("mode", "choice", "min", "What to subtract: min (the minimum), percentile (a low "
-          "percentile, ignoring outliers) or first_nonzero (the smallest value above zero).",
-          choices=["min", "percentile", "first_nonzero"]),
-    Param("percentile", "float", 0.1, "For --mode percentile: 0.1 means the 0.1th percentile.",
-          min=0.0, max=50.0),
-    Param("per_channel", "bool", True, "Each channel its own value (true) or one value for all (false)."),
-]
+from setiastro.saspro.tool_specs.pedestal import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 def resolve_params(preset: dict | None) -> dict:
@@ -78,9 +71,4 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     tc.log(f"Pedestal Removal ({p['mode']})")
 
 
-SPEC = register(ToolSpec(
-    "pedestal", "Remove Pedestal",
-    "subtract each channel's floor so the darkest pixels sit at zero.",
-    params=PARAMS, aliases=["remove_pedestal", "pedestal_removal"],
-    core=core, step_name=step_name, describe=describe, honors_mask=False,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe)

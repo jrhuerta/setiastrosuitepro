@@ -19,14 +19,7 @@ import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolFailed, ToolSpec, register
 
-PARAMS = [
-    Param("model", "choice", "edge", "edge (star matching, homography), homography, affine, poly3, poly4, "
-          "or planet-centroid (translation only, for planetary discs).",
-          choices=["edge", "homography", "affine", "poly3", "poly4", "planet-centroid"]),
-    Param("sep_sigma", "float", 3.0, "Lowest SEP sigma for --model edge. Detection steps down "
-          "100, 50, 20, 10, 5, 3 and stops at 500 green stars or 100 edge matches.",
-          min=0.5, max=50.0),
-]
+from setiastro.saspro.tool_specs.rgb_align import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 def resolve_params(preset: dict | None) -> dict:
@@ -106,9 +99,4 @@ def _run(doc, p, ctx) -> None:
     run_rgb_align_headless(ctx.main, doc, p)
 
 
-SPEC = register(ToolSpec(
-    "rgb_align", "RGB Align",
-    "register the red and blue channels onto green.",
-    run=_run, params=PARAMS, aliases=["rgbalign", "channel_align"],
-    core=core, step_name=step_name, honors_mask=False, needs_stars=True,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, run=_run)

@@ -11,14 +11,7 @@ import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolFailed, ToolSpec, register
 
-PARAMS = [
-    Param("amount", "float", 1.0, "How much of the excess to remove.", min=0.0, max=1.0),
-    Param("mode", "choice", "avg", "The neutral level: avg (mean of the other two), max (the larger) or "
-          "min (the smaller).", choices=["avg", "max", "min"]),
-    Param("preserve_lightness", "bool", True, "Rescale so luminance is unchanged."),
-    Param("channel", "choice", "G", "Channel to limit: R, G, B, or C, M, Y.",
-          choices=["R", "G", "B", "C", "M", "Y"]),
-]
+from setiastro.saspro.tool_specs.remove_green import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 # English labels (the dialog keeps the translatable copies).
 MODE_LABELS = {"avg": "Average of other two", "max": "Max of other two", "min": "Min of other two"}
@@ -176,9 +169,4 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
                    tc.info.get("stats", {}), masked)
 
 
-SPEC = register(ToolSpec(
-    "remove_green", "Remove Green (SCNR)",
-    "limit one channel (green by default) to a neutral level set by the other two.",
-    params=PARAMS, aliases=["scnr", "removegreen"],
-    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata)

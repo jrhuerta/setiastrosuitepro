@@ -25,21 +25,7 @@ DEFAULT_AUTO_SIGMA_MIN_STARS = 1200
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolFailed, ToolSpec, register
 from setiastro.saspro.widgets.image_utils import to_float01 as _to_float01
 
-PARAMS = [
-    Param("mode", "choice", "star", "star: make the median star neutral (the background is neutralised "
-          "too); auto: gray world; manual: --r-gain/--g-gain/--b-gain.",
-          choices=["star", "auto", "manual"]),
-    Param("auto_sigma", "bool", True, "Star mode: choose the detection threshold automatically."),
-    Param("threshold", "float", 50.0, "Star mode: detection threshold in sigmas, used when "
-          "--auto-sigma is false.", min=0.5),
-    Param("auto_sigma_min_stars", "int", 1200, "Star mode: stars the automatic threshold aims for.",
-          min=1),
-    Param("use_color_matrix", "bool", False, "Star mode: also fit a 3x3 colour matrix to the stars."),
-    Param("matrix_strength", "float", 0.7, "How much of the colour matrix to apply.", min=0.0, max=1.0),
-    Param("r_gain", "float", 1.0, "Manual mode: red gain.", min=0.0),
-    Param("g_gain", "float", 1.0, "Manual mode: green gain.", min=0.0),
-    Param("b_gain", "float", 1.0, "Manual mode: blue gain.", min=0.0),
-]
+from setiastro.saspro.tool_specs.white_balance import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
 
 def apply_manual_white_balance(img: np.ndarray, r_gain: float, g_gain: float, b_gain: float) -> np.ndarray:
@@ -193,10 +179,4 @@ def _run(doc, p, ctx) -> None:
         ctx.warn(f"White Balance: {note}")
 
 
-SPEC = register(ToolSpec(
-    "white_balance", "White Balance",
-    "star-based (default), gray-world or manual white balance.",
-    run=_run, params=PARAMS, aliases=["wb", "whitebalance", "star_white_balance"],
-    notes="If star detection fails, the tool falls back to gray world and the run reports a warning.",
-    core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata,
-))
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, run=_run)
