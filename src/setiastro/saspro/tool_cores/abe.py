@@ -328,10 +328,11 @@ def abe_compute(image: np.ndarray, params: dict, tc: ToolContext, *, exclusion_m
                         _say(_tr("Multiscale: DarkStar returned None; "
                                  "estimating on corrected image."))
                 except Exception as e:
-                    import traceback
+                    import logging
                     msg = f"Multiscale: DarkStar run FAILED: {e}"
                     _say(msg)
-                    tc.log(msg + "\n" + traceback.format_exc())
+                    tc.log(msg.splitlines()[0] + "; estimating on corrected image.")
+                    logging.getLogger(__name__).debug("DarkStar failure", exc_info=True)
 
             # Exclusion polygons protect their region at APPLY time only: the gradient
             # runs everywhere, but these pixels are composited straight from the original.
