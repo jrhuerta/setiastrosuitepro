@@ -118,6 +118,9 @@ class ToolSpec:
     cli: CliSpec | None = None
     # extra keys for the edit's metadata: (params, masked, result) -> dict
     extra_meta: Callable[[dict, bool, Any], dict] | None = None
+    # extra edit metadata some tools always recorded: (params, masked, out, tc) -> dict.
+    # A core may also set tc.info["undo_name"] to label the undo step differently from step_name.
+    extra_metadata: Callable[[dict, bool, Any, Any], dict] | None = None
 
     def __post_init__(self):
         if self.core is not None and self.run is None:
