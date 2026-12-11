@@ -67,51 +67,12 @@ from setiastro.saspro.tool_cores.banding_blaster import (  # noqa: F401
     _channels, banding_offsets, apply_banding_offsets, reduce_banding, _offsets_for)
 
 
-# ─────────────────────────────────────────────────────────────────────────
-# Headless apply
-# ─────────────────────────────────────────────────────────────────────────
-def banding_blaster_headless(doc, preset: dict | None = None, *,
-                             offsets: np.ndarray | None = None) -> bool:
-    """Correct doc's image with preset, blended through its active mask, as
-    one undo step. offsets: banding_offsets() of this very image with these
-    settings, when the caller already has them (the dialog's preview).
-    Returns False when there was nothing to do."""
-    if doc is None or getattr(doc, "image", None) is None:
-        return False
-    p = normalize_preset(preset)
-    if p["amount"] <= 0.0:
-        return False
-    from setiastro.saspro.ops.apply_result import apply_result
-    from setiastro.saspro.ops.tool_registry import ToolContext
-    from setiastro.saspro.tool_cores.banding_blaster import SPEC
-    src = _to_float01(np.asarray(doc.image))
-    tc = ToolContext(info={} if offsets is None else {"offsets": offsets})
-    out = SPEC.core(src, p, tc)
-    if out is None:
-        return False
-    # This tool's own mask reading (the preview's too): mean of an RGB mask,
-    # normalised, nearest resize, no opacity.
-    mask = _mask_resized(doc, out.shape[0], out.shape[1])
-    if mask is not None:
-        out = _blend_with_mask(src, out, mask).astype(np.float32, copy=False)
-    apply_result(doc, out, spec=SPEC, params=p, tc=tc, masked=mask is not None)
-    return True
+from setiastro.saspro.tool_cores.banding_blaster import (banding_blaster_headless, apply_banding_blaster_preset_to_doc)   # noqa: F401,E402  (Qt-free, shared with the tool core)
 
 
 from setiastro.saspro.console_lines import _describe_banding   # noqa: F401  (Qt-free, shared with the tool core)
 
 
-def apply_banding_blaster_preset_to_doc(main, doc, preset: dict | None = None) -> bool:
-    """Preset drops, replay, Function Bundles, scripts and the CLI."""
-    p = normalize_preset(preset)
-    done = banding_blaster_headless(doc, p)
-    if done and hasattr(main, "_log"):
-        try:
-            name = doc.display_name() if hasattr(doc, "display_name") else "image"
-            main._log(f"Banding Blaster on '{name}': {describe_preset(p)}")
-        except Exception:
-            pass
-    return done
 
 
 # ─────────────────────────────────────────────────────────────────────────
