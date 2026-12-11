@@ -4448,11 +4448,14 @@ class ABEDialog(QDialog):
             }
 
             self._set_status(self.tr("Committing edit…"))
-            doc.apply_edit(
-                out_masked.astype(np.float32, copy=False),
-                step_name=step_name,
-                metadata=meta,
-            )
+            from setiastro.saspro.ops.apply_result import apply_result
+            from setiastro.saspro.tool_cores.abe import SPEC as _ABE_SPEC
+            from setiastro.saspro.ops.tool_registry import ToolContext
+            _tc = ToolContext(info={"undo_name": step_name})
+            # The dialog's edit has always carried its own metadata (no command_id/preset,
+            # its own `abe` dict), and does its own replay, log and describe below.
+            apply_result(doc, out_masked, spec=_ABE_SPEC, params=params, tc=_tc, main=None,
+                         masked=bool(mid), describe=False, metadata=meta)
             try:
                 info = res.get("info")
                 if info is None:        # Apply reused the preview: its numbers

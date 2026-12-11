@@ -71,7 +71,8 @@ def blend_with_mask_array(base: np.ndarray, out: np.ndarray, mask: np.ndarray) -
 def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
                  base: np.ndarray | None = None, mask: np.ndarray | None = None,
                  tc: ToolContext | None = None, main=None, masked: bool | None = None,
-                 record_replay: bool = True, describe: bool = True) -> None:
+                 record_replay: bool = True, describe: bool = True,
+                 metadata: dict | None = None) -> None:
     """
     Commit a core's output to `doc` as ONE undo step.
 
@@ -86,6 +87,10 @@ def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
     The edit's metadata is, in order (later keys win): the standard keys
     `step_name`, `command_id`, `preset`; the dict in `tc.info["edit_metadata"]`
     (notes a core or caller leaves); `spec.edit_metadata(params, masked, out, tc)`.
+    `metadata=` replaces all of that with exactly that dict, for a dialog whose old edit
+    recorded different keys than the core's (ABE's Apply: no `command_id`/`preset`, its own
+    `abe` dict).
+
     The undo label is `tc.info["undo_name"]` if set, else `spec.step_name(params,
     masked)`, else `spec.name`; the `step_name` metadata key is always the latter
     unless `edit_metadata` overrides it.
@@ -98,10 +103,13 @@ def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
         masked = mask is not None
     info = tc.info if tc is not None else {}
     step = spec.step_name(params, masked) if spec.step_name else spec.name
-    meta = {"step_name": step, "command_id": spec.id, "preset": dict(params)}
-    meta.update(info.get("edit_metadata") or {})
-    if spec.edit_metadata is not None:
-        meta.update(spec.edit_metadata(params, masked, out, tc))
+    if metadata is not None:
+        meta = dict(metadata)
+    else:
+        meta = {"step_name": step, "command_id": spec.id, "preset": dict(params)}
+        meta.update(info.get("edit_metadata") or {})
+        if spec.edit_metadata is not None:
+            meta.update(spec.edit_metadata(params, masked, out, tc))
     doc.apply_edit(
         out.astype(np.float32, copy=False),
         metadata=meta,

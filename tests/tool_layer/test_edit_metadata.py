@@ -47,3 +47,21 @@ def test_info_then_hook_merge_and_undo_override():
     assert {"step_name", "command_id", "preset"} <= set(meta)
     assert meta["step_name"] == "T label"      # only the undo label is overridden
     assert step == "Other"
+
+
+def test_exact_metadata_replaces_everything():
+    """ABE's dialog Apply: its own keys, no command_id/preset, tool hook ignored."""
+    doc = _Doc()
+    spec = _spec(edit_metadata=lambda p, masked, out, tc: {"hook": True})
+    apply_result(doc, np.ones((4, 4, 3), np.float32), spec=spec, params={"a": 1},
+                 tc=ToolContext(info={"undo_name": "ABE (deg=2)", "edit_metadata": {"n": 1}}),
+                 metadata={"step_name": "ABE", "abe": {"degree": 2}})
+    meta, step = doc.calls[0]
+    assert meta == {"step_name": "ABE", "abe": {"degree": 2}}
+    assert step == "ABE (deg=2)"
+
+
+def test_abe_dialog_apply_imports_resolve():
+    """_finish_apply imports these at run time; a rename would only fail in the GUI."""
+    from setiastro.saspro.tool_cores.abe import SPEC
+    assert SPEC.id == "abe" and SPEC.migrated
