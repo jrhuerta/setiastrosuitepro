@@ -1035,7 +1035,14 @@ class SatChromaTool(QDialog):
         mode_name = self.combo_mode.currentText().split("(")[0].strip()
         # the dialog has always named its step by the combo text, not the headless label
         spec = dataclasses.replace(SPEC, step_name=lambda p, masked: f"SatChroma \u2014 {mode_name}")
-        tc = ToolContext(info={"mask_name": _mask_name(self.document, mid)})
+        # the keys this dialog's edit has always recorded beyond the standard three
+        extra = {"preset": self.get_preset(),
+                 "mode": self.combo_mode.currentText(),
+                 "strength": self.spin_strength.value(),
+                 "points": self.canvas.get_points(),
+                 "masked": bool(mid),
+                 "mask_id": mid}
+        tc = ToolContext(info={"mask_name": _mask_name(self.document, mid), "edit_metadata": extra})
         params = resolve_params(self.get_preset())
         apply_result(self.document, out, spec=spec, params=params, tc=tc, masked=bool(mid))
 
