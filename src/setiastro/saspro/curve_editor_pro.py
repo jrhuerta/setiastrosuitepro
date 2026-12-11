@@ -1535,7 +1535,7 @@ class _CurvesWorker(QThread):
                 out = self.image01
                 self.done.emit(out)
                 return
-            out = self._invoker._apply_all_curves_once(self.image01, self.luts)
+            out = self._invoker._apply_via_core(self.image01)
             self.done.emit(out)
         finally:
             self.image01 = None  # drop full-frame working copy ASAP
@@ -2958,7 +2958,7 @@ class CurvesDialogPro(QDialog):
         if self._preview_img is None:
             return
         luts = self._build_all_active_luts()
-        proc = self._apply_all_curves_once(self._preview_img, luts)
+        proc = self._apply_via_core(self._preview_img)      # same compute as Apply
         proc = self._blend_with_mask(proc)
         self._preview_proc = proc
         # Full-frame precomputation is opt-in, not part of the preview.
@@ -2967,7 +2967,7 @@ class CurvesDialogPro(QDialog):
         if self._show_proc:
             self._update_preview_pix(self._preview_proc)
         try:
-            hist_proc = self._apply_all_curves_once(self._hist_base, luts)
+            hist_proc = self._apply_via_core(self._hist_base)
             # result_image rather than a LUT: the composite spans several
             # per-channel LUTs plus Lab/HSV round-trips, so there is no single
             # monotone LUT to push the histogram through. The active channel's

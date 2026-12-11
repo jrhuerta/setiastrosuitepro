@@ -12,10 +12,9 @@ run). Per dialog and preset:
     active mask (left half affected, right half protected);
   * the window bookkeeping the old dialog did (console line, replay record).
 
-Curves: Apply commits the core result; only the live preview uses its own cached pipeline
-(`_apply_all_curves_once`) that is allowed to differ numerically from the
-sequential preset path. Measured max abs differences are in the CURVES_BOUND_*
-constants below (see the docstrings of the curves tests).
+Curves: Apply AND the live preview both compute with the shared core (`_apply_via_core`).
+The dialog's old cached pipeline (`_apply_all_curves_once`) remains only as a fallback if the
+core raises; its measured difference from the core is in the CURVES_BOUND_* constants below.
 """
 from __future__ import annotations
 
@@ -49,8 +48,8 @@ import _support  # noqa: E402
 
 GOLDEN = json.loads((_ROOT / "tests/characterization/golden/apply_contract.json").read_text())
 
-# Dialog Apply commits the shared core's pixels (atol below). The live PREVIEW keeps the
-# dialog's cached pipeline; measured max |preview - committed| on the synthetic frame:
+# Dialog Apply and preview use the shared core (atol below). Measured max |old fallback pipeline -
+# core| on the synthetic frame:
 CURVES_APPLY_ATOL = 1e-5
 CURVES_BOUND_SIMPLE = 1e-4   # measured 2.6e-05 (one S-curve on K)
 CURVES_BOUND_MULTI = 5e-4    # measured 9.6e-05 (K + R + B + Saturation)
@@ -439,3 +438,23 @@ def test_curves_dialog_apply(env, name, preset, bound, mask):
     assert meta["masked"] is mask and meta["step_name"] == "Curves"
     assert [c for c, _ in main.remembered] and {c for c, _ in main.remembered} == {"curves"}
     dlg.close()
+
+
+@pytest.mark.parametrize("name,preset", [("simple", CURVES_SIMPLE), ("multi", CURVES_MULTI)])
+def test_curves_live_preview_uses_the_core(env, name, preset):
+    """The live preview is the core's output on the preview image (then the mask blend)."""
+    import numpy as np
+    from setiastro.saspro.curve_editor_pro import CurvesDialogPro
+    _, dm = env
+    main = _make_stub(dm)
+    doc = _new_doc(dm, f"dlg-curves-prev-{name}", False)
+    dlg = CurvesDialogPro(main, doc)
+    try:
+        assert _wait(lambda: getattr(dlg, "_full_img", None) is not None, 10)
+        dlg._apply_preset_dict(preset)
+        dlg._flush_active_into_store()
+        dlg._quick_preview()
+        expect = dlg._apply_via_core(dlg._preview_img)
+        assert np.allclose(dlg._preview_proc, expect, atol=1e-6)
+    finally:
+        dlg.close()
