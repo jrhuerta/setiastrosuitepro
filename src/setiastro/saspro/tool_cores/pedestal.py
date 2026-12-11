@@ -50,7 +50,7 @@ def metadata_for(p: dict, vals, is_mono: bool) -> dict:
 
 
 def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
-    from setiastro.saspro.pedestal import remove_pedestal_array
+    from setiastro.saspro.pedestal_math import remove_pedestal_array
     p = resolve_params(preset)
     out, vals, clipped = remove_pedestal_array(
         image, mode=p["mode"], pct=p["percentile"], per_channel=p["per_channel"])
@@ -71,7 +71,7 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     """Process-console lines for one Apply, then the one-line log."""
     p = resolve_params(p)
     if tc.info.get("vals") is not None:
-        from setiastro.saspro.pedestal import _describe_pedestal
+        from setiastro.saspro.pedestal_math import _describe_pedestal
         _describe_pedestal(p["mode"], p["percentile"], p["per_channel"], list(tc.info["vals"]),
                            tc.info.get("clipped"), tc.info.get("total", 0),
                            tc.info.get("mask_name") if masked else None)
