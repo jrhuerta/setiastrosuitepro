@@ -36,3 +36,32 @@ with a `core(image, preset, tc) -> float32 ndarray`. Rules:
   Same pixels, same undo names, same masked results, same registry table.
 - Your tool is picked up automatically by `tests/tool_layer/test_core_contract.py`.
 - One commit per tool, message `Move <tool> onto the tool layer`.
+
+## Result kinds: tools that are not image-in/image-out
+
+`ToolSpec.kind` says what a tool produces:
+
+| kind     | produces                                   | lives in            | example |
+|----------|--------------------------------------------|---------------------|---------|
+| `pixels` | a new image for a document (`core`/`run`)  | `TOOLS`             | everything above |
+| `file`   | a file written by a file-in/file-out engine | `OTHER_TOOLS`      | `cc` (Cosmic Clarity) |
+| `header` | a WCS header, plus files written around it | `OTHER_TOOLS`       | `solve` (plate solve) |
+
+Only `pixels` tools go in `TOOLS`, so `process list`, `--save-mask` and the core
+contract tests never see the others. They have no `core`/`run`; they are
+described in `tool_specs/<tool>.py` (pure data, no Qt/numpy/engine import, so
+`--help` stays cheap) and their command line is DERIVED by `ops/tool_cli.py`:
+
+- `Param` carries the CLI shape (`short`, `dest`, `group`, `required`,
+  `negatable` for `--x/--no-x`, `flag`) and `in_preset=False` for CLI-only options.
+- `ToolSpec.cli` (a `CliSpec`) holds the per-tool rules: `preset_base` (keys present
+  even when no option sets them), `preset_fixed` (constants layered on after the
+  options), `preset_post`, `settings_derived`, and `engine` (for `file` tools,
+  `engine(inp, out, preset, progress_cb)`, importing the heavy module lazily).
+- `tool_cli.build_command_parser` (sub-commands, cc) / `build_parser` (one tool,
+  solve) build argparse; `preset_from_args` builds the engine preset (a `Param.key`
+  IS the preset key); `apply_settings` writes `Param.setting` options, then the
+  `settings_derived` ones, into a settings store (solve).
+
+A new file/header tool: write `tool_specs/<tool>.py`, `register(ToolSpec(kind=..., cli=CliSpec(...)))`,
+and have the command line call `tool_cli`. Do not hand-write an argparse parser.
