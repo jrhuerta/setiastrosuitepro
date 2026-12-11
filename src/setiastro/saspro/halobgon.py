@@ -28,19 +28,7 @@ from setiastro.saspro.thread_keeper import start_owned_thread, thread_running
 from setiastro.saspro.widgets.factory_reset import snapshot_controls, restore_controls
 from setiastro.saspro.widgets.theme_colors import soft_text
 
-# =============================================================================
-# Helpers
-# =============================================================================
-def _as_rgb(a: np.ndarray) -> np.ndarray:
-    a = np.asarray(a, dtype=np.float32)
-    a = np.clip(a, 0.0, 1.0)
-    if a.ndim == 2:
-        a = np.repeat(a[..., None], 3, axis=2)
-    elif a.ndim == 3 and a.shape[2] == 1:
-        a = np.repeat(a, 3, axis=2)
-    else:
-        a = a[:, :, :3]
-    return a
+from setiastro.saspro.tool_cores.halo_b_gon import (_as_rgb, _doc_active_mask, _maybe_get_mask, apply_halo_b_gon_to_doc)   # noqa: F401,E402  (Qt-free, shared with the tool core)
 
 def _qimage_from_rgb01(a: np.ndarray) -> QImage:
     a = np.clip(a, 0, 1).astype(np.float32)
@@ -65,61 +53,7 @@ def _u8_to_f01(u8: np.ndarray) -> np.ndarray:
     """u8.astype(np.float32) / 255.0, as one table lookup."""
     return cv2.LUT(np.ascontiguousarray(u8), _U8_TO_F01)
 
-def _doc_active_mask(doc, hw) -> Optional[np.ndarray]:
-    """The document's active mask (doc.active_mask_id -> doc.masks[id].data,
-    as the other tools read it): 2-D, resized nearest to hw, or None."""
-    try:
-        mid = getattr(doc, "active_mask_id", None) if doc is not None else None
-        if not mid:
-            return None
-        layer = (getattr(doc, "masks", {}) or {}).get(mid)
-        data = getattr(layer, "data", None) if layer is not None else None
-        if data is None:
-            return None
-        a = np.asarray(data)
-        if a.ndim == 3:
-            a = a[..., 0] if a.shape[2] == 1 else a.mean(axis=2)
-        if a.ndim != 2:
-            return None
-        if a.dtype.kind in "ui":
-            a = a.astype(np.float32) / 255.0
-        a = a.astype(np.float32, copy=False)
-        h, w = int(hw[0]), int(hw[1])
-        if a.shape != (h, w):
-            a = cv2.resize(a, (w, h), interpolation=cv2.INTER_NEAREST)
-        return a
-    except Exception:
-        return None
 
-def _maybe_get_mask(parent, ref_img: np.ndarray, doc=None) -> Optional[np.ndarray]:
-    """Fetch the mask to apply as float [0..1], broadcastable to ref_img: the
-    document's active mask, else the legacy parent.mask_manager applied mask."""
-    try:
-        m = _doc_active_mask(doc, ref_img.shape[:2])
-        if m is None:
-            mm = None
-            if hasattr(parent, "mask_manager"):
-                mm = parent.mask_manager
-            elif hasattr(parent, "image_manager") and getattr(parent.image_manager, "mask_manager", None):
-                mm = parent.image_manager.mask_manager
-            if mm is None:
-                return None
-            m = mm.get_applied_mask()
-            if m is None:
-                return None
-        m = np.asarray(m)
-        if m.dtype.kind in "ui":
-            m = m.astype(np.float32) / 255.0
-        m = np.clip(m, 0.0, 1.0)
-        if ref_img.ndim == 3 and m.ndim == 2:
-            m = m[..., None]
-        if m.shape[:2] != ref_img.shape[:2]:
-            return None
-        if ref_img.ndim == 3 and m.shape[-1] == 1:
-            m = np.repeat(m, ref_img.shape[2], axis=2)
-        return m
-    except Exception:
-        return None
 
 # -------- LUTs (curves) ---------------------------------------------------
 def _curve_lut(reduction_level: int) -> np.ndarray:
@@ -179,72 +113,8 @@ def _halo_u8(work: np.ndarray, inv: np.ndarray, dup: np.ndarray, reduction_level
     u8 = masked.astype(np.uint8)
     return cv2.LUT(u8, lut)
 
-def _describe_halo(level: int, linear: bool, shape, masked: bool) -> None:
-    """Process-console lines for a committed Halo-B-Gon (never the preview).
-    Transcribes _halo_prep / _halo_u8; reads no pixels."""
-    try:
-        from setiastro.saspro.process_console import detail
-        lvl = max(0, min(3, int(level)))
-        s = float(lvl) * 0.33
-        g = [1.2, 1.5, 1.8, 2.2][lvl]
-        name = ["Extra Low", "Low", "Medium", "High"][lvl]
-        mono = len(shape) == 2 or (len(shape) == 3 and shape[2] == 1)
-        w_line = ("w = x^(1/5)   (Linear on; x clipped to [0, 1]; the result stays in this domain)"
-                  if linear else "w = x   (x clipped to [0, 1])")
-        luma = "L = w/255 (SASv2 scale)" if mono else "L = luma(w)/255 (Rec. 601 luma, SASv2 scale)"
-        lines = [
-            w_line,
-            f"{luma},  U = 1.66·L − 0.66·G₂(L),  M = (1 − U) − s·G₂(U)   "
-            f"(G₂: Gaussian σ = 2 px)",
-            "out = clip(w·M, 0, 1)^γ   (32-bit float)",
-            f"level {lvl} ({name}) → s = {s:.2f}, γ = {g:g} · Linear {'on' if linear else 'off'} · "
-            + ("mono" if mono else "RGB: one luma mask M on R, G, B"),
-            f"L ≤ 1/255 bounds the mask to {1.0 - (1.0 + s) * 1.66 / 255.0:.5f} ≤ M ≤ "
-            f"{1.0 + (1.0 + s) * 0.66 / 255.0:.5f}: the γ curve does the darkening",
-        ]
-        if masked:
-            lines.append("active mask m:  out = out·m + x·(1 − m)")
-        detail(*lines)
-    except Exception:
-        pass
+from setiastro.saspro.console_lines import _describe_halo   # noqa: F401  (Qt-free, shared with the tool core)
 
-# =============================================================================
-# Headless apply
-# =============================================================================
-def apply_halo_b_gon_to_doc(parent, doc, preset: dict | None):
-    """
-    preset keys:
-      - reduction: int 0..3 (0=Extra Low, 1=Low, 2=Medium, 3=High)  [default 0]
-      - linear: bool (operate in gamma domain)                       [default False]
-    """
-    if doc is None or getattr(doc, "image", None) is None:
-        raise RuntimeError("Document has no image.")
-
-    from setiastro.saspro.ops.apply_result import apply_result
-    from setiastro.saspro.ops.tool_registry import ToolContext
-    from setiastro.saspro.tool_cores.halo_b_gon import SPEC, resolve_params
-
-    img = np.asarray(doc.image, dtype=np.float32)
-    p = resolve_params(preset)
-    tc = ToolContext()
-    out = SPEC.core(img, p, tc)
-
-    # Blend with the active mask through this tool's own reader (the same as the
-    # dialog's Apply): no opacity, nearest resize, mean of an RGB mask, and the
-    # legacy parent.mask_manager mask.
-    ref = _as_rgb(img)
-    m = _maybe_get_mask(parent, ref, doc)
-    if m is not None:
-        out_rgb = _as_rgb(out)
-        blended = np.clip(out_rgb * m + ref * (1.0 - m), 0.0, 1.0)
-        # restore mono if needed
-        if out.ndim == 2 or (out.ndim == 3 and out.shape[2] == 1):
-            blended = np.mean(blended, axis=2, dtype=np.float32)
-            if out.ndim == 3 and out.shape[2] == 1:
-                blended = blended[:, :, None]
-        out = blended
-    out = np.clip(out, 0.0, 1.0).astype(np.float32, copy=False)
-    apply_result(doc, out, spec=SPEC, params=p, tc=tc, main=parent, masked=m is not None)
 
 # =============================================================================
 # UI: dialog with preview, zoom/pan, fit, overwrite/new view

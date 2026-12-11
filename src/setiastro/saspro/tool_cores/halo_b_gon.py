@@ -7,6 +7,8 @@ here. Needs no widget and no QApplication.
 """
 from __future__ import annotations
 
+from typing import Optional
+
 import cv2
 import numpy as np
 
@@ -114,13 +116,121 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     shape = tc.info.get("shape")
     if shape is None:
         return
-    from setiastro.saspro.halobgon import _describe_halo
+    from setiastro.saspro.console_lines import _describe_halo
     _describe_halo(p["reduction"], p["linear"], shape, masked)
+
+
+# =============================================================================
+# Helpers
+# =============================================================================
+def _as_rgb(a: np.ndarray) -> np.ndarray:
+    a = np.asarray(a, dtype=np.float32)
+    a = np.clip(a, 0.0, 1.0)
+    if a.ndim == 2:
+        a = np.repeat(a[..., None], 3, axis=2)
+    elif a.ndim == 3 and a.shape[2] == 1:
+        a = np.repeat(a, 3, axis=2)
+    else:
+        a = a[:, :, :3]
+    return a
+
+def _doc_active_mask(doc, hw) -> Optional[np.ndarray]:
+    """The document's active mask (doc.active_mask_id -> doc.masks[id].data,
+    as the other tools read it): 2-D, resized nearest to hw, or None."""
+    try:
+        mid = getattr(doc, "active_mask_id", None) if doc is not None else None
+        if not mid:
+            return None
+        layer = (getattr(doc, "masks", {}) or {}).get(mid)
+        data = getattr(layer, "data", None) if layer is not None else None
+        if data is None:
+            return None
+        a = np.asarray(data)
+        if a.ndim == 3:
+            a = a[..., 0] if a.shape[2] == 1 else a.mean(axis=2)
+        if a.ndim != 2:
+            return None
+        if a.dtype.kind in "ui":
+            a = a.astype(np.float32) / 255.0
+        a = a.astype(np.float32, copy=False)
+        h, w = int(hw[0]), int(hw[1])
+        if a.shape != (h, w):
+            a = cv2.resize(a, (w, h), interpolation=cv2.INTER_NEAREST)
+        return a
+    except Exception:
+        return None
+
+def _maybe_get_mask(parent, ref_img: np.ndarray, doc=None) -> Optional[np.ndarray]:
+    """Fetch the mask to apply as float [0..1], broadcastable to ref_img: the
+    document's active mask, else the legacy parent.mask_manager applied mask."""
+    try:
+        m = _doc_active_mask(doc, ref_img.shape[:2])
+        if m is None:
+            mm = None
+            if hasattr(parent, "mask_manager"):
+                mm = parent.mask_manager
+            elif hasattr(parent, "image_manager") and getattr(parent.image_manager, "mask_manager", None):
+                mm = parent.image_manager.mask_manager
+            if mm is None:
+                return None
+            m = mm.get_applied_mask()
+            if m is None:
+                return None
+        m = np.asarray(m)
+        if m.dtype.kind in "ui":
+            m = m.astype(np.float32) / 255.0
+        m = np.clip(m, 0.0, 1.0)
+        if ref_img.ndim == 3 and m.ndim == 2:
+            m = m[..., None]
+        if m.shape[:2] != ref_img.shape[:2]:
+            return None
+        if ref_img.ndim == 3 and m.shape[-1] == 1:
+            m = np.repeat(m, ref_img.shape[2], axis=2)
+        return m
+    except Exception:
+        return None
+
+# =============================================================================
+# Headless apply
+# =============================================================================
+def apply_halo_b_gon_to_doc(parent, doc, preset: dict | None):
+    """
+    preset keys:
+      - reduction: int 0..3 (0=Extra Low, 1=Low, 2=Medium, 3=High)  [default 0]
+      - linear: bool (operate in gamma domain)                       [default False]
+    """
+    if doc is None or getattr(doc, "image", None) is None:
+        raise RuntimeError("Document has no image.")
+
+    from setiastro.saspro.ops.apply_result import apply_result
+    from setiastro.saspro.ops.tool_registry import ToolContext
+    from setiastro.saspro.tool_cores.halo_b_gon import SPEC, resolve_params
+
+    img = np.asarray(doc.image, dtype=np.float32)
+    p = resolve_params(preset)
+    tc = ToolContext()
+    out = SPEC.core(img, p, tc)
+
+    # Blend with the active mask through this tool's own reader (the same as the
+    # dialog's Apply): no opacity, nearest resize, mean of an RGB mask, and the
+    # legacy parent.mask_manager mask.
+    ref = _as_rgb(img)
+    m = _maybe_get_mask(parent, ref, doc)
+    if m is not None:
+        out_rgb = _as_rgb(out)
+        blended = np.clip(out_rgb * m + ref * (1.0 - m), 0.0, 1.0)
+        # restore mono if needed
+        if out.ndim == 2 or (out.ndim == 3 and out.shape[2] == 1):
+            blended = np.mean(blended, axis=2, dtype=np.float32)
+            if out.ndim == 3 and out.shape[2] == 1:
+                blended = blended[:, :, None]
+        out = blended
+    out = np.clip(out, 0.0, 1.0).astype(np.float32, copy=False)
+    apply_result(doc, out, spec=SPEC, params=p, tc=tc, main=parent, masked=m is not None)
 
 
 def _run(doc, preset, ctx):
     """Command line and scripts: the tool's own mask reading, as before (no window)."""
-    from setiastro.saspro.halobgon import apply_halo_b_gon_to_doc
     apply_halo_b_gon_to_doc(None, doc, preset)
 
 

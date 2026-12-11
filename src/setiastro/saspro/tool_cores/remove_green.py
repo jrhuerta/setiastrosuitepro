@@ -170,7 +170,7 @@ def edit_metadata(p: dict, masked: bool, out, tc=None) -> dict:
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     """Process-console lines for one Apply (the console lives with the dialog module)."""
-    from setiastro.saspro.remove_green import _describe_scnr
+    from setiastro.saspro.console_lines import _describe_scnr
     p = resolve_params(p)
     _describe_scnr(p["channel"], p["amount"], p["mode"], p["preserve_lightness"],
                    tc.info.get("stats", {}), masked)

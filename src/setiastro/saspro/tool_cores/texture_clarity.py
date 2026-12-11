@@ -306,7 +306,7 @@ def step_name(p: dict, masked: bool) -> str:
 
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
-    from setiastro.saspro.texture_clarity import _describe_texture_clarity
+    from setiastro.saspro.console_lines import _describe_texture_clarity
     _describe_texture_clarity(resolve_params(p), bool(tc.info.get("is_rgb")),
                               tc.info.get("dehaze"), tc.info.get("mask_name"))
 

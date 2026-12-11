@@ -195,7 +195,7 @@ def step_name(p: dict, masked: bool) -> str:
 
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
-    from setiastro.saspro.satchroma_tool import _describe_satchroma
+    from setiastro.saspro.console_lines import _describe_satchroma
     q = resolve_params(p)
     _describe_satchroma(q["mode"], q["strength"], q["points"],
                         build_lut(q["points"], q["strength"]), tc.info.get("mask_name"))

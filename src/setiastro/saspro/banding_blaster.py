@@ -67,78 +67,12 @@ from setiastro.saspro.tool_cores.banding_blaster import (  # noqa: F401
     _channels, banding_offsets, apply_banding_offsets, reduce_banding, _offsets_for)
 
 
-# ─────────────────────────────────────────────────────────────────────────
-# Headless apply
-# ─────────────────────────────────────────────────────────────────────────
-def banding_blaster_headless(doc, preset: dict | None = None, *,
-                             offsets: np.ndarray | None = None) -> bool:
-    """Correct doc's image with preset, blended through its active mask, as
-    one undo step. offsets: banding_offsets() of this very image with these
-    settings, when the caller already has them (the dialog's preview).
-    Returns False when there was nothing to do."""
-    if doc is None or getattr(doc, "image", None) is None:
-        return False
-    p = normalize_preset(preset)
-    if p["amount"] <= 0.0:
-        return False
-    from setiastro.saspro.ops.apply_result import apply_result
-    from setiastro.saspro.ops.tool_registry import ToolContext
-    from setiastro.saspro.tool_cores.banding_blaster import SPEC
-    src = _to_float01(np.asarray(doc.image))
-    tc = ToolContext(info={} if offsets is None else {"offsets": offsets})
-    out = SPEC.core(src, p, tc)
-    if out is None:
-        return False
-    # This tool's own mask reading (the preview's too): mean of an RGB mask,
-    # normalised, nearest resize, no opacity.
-    mask = _mask_resized(doc, out.shape[0], out.shape[1])
-    if mask is not None:
-        out = _blend_with_mask(src, out, mask).astype(np.float32, copy=False)
-    apply_result(doc, out, spec=SPEC, params=p, tc=tc, masked=mask is not None)
-    return True
+from setiastro.saspro.tool_cores.banding_blaster import (banding_blaster_headless, apply_banding_blaster_preset_to_doc)   # noqa: F401,E402  (Qt-free, shared with the tool core)
 
 
-def _describe_banding(p: dict, offsets: np.ndarray, mono: bool, masked: bool) -> None:
-    """Write the committed correction to the process console: the formula and,
-    per channel, the size of the row (column) offsets it added. Reads only the
-    (C, N) offsets. Never raises."""
-    try:
-        from setiastro.saspro.process_console import detail
-        vert = p["direction"] == "vertical"
-        line = "column" if vert else "row"
-        a = float(p["amount"])
-        lines = [f"x' = clip(x + a·(med_c − med_{line}))   per {line}, per channel"]
-        if p["protect_highlights"]:
-            lines.append(f"med_{line} over pixels ≤ med_c + σ·1.4826·mean|x − med_c|"
-                         f"  (σ = {float(p['sigma']):.2f}; stars and bright nebula left out)")
-        lines.append(f"{p['direction']} · a = {a:.2f} · highlight protection "
-                     f"{'on' if p['protect_highlights'] else 'off'}"
-                     + (" · blended through the active mask" if masked else ""))
-        off = np.asarray(offsets, dtype=np.float64) * a
-        names = ["L"] if mono else list("RGB")[:off.shape[0]]
-        for c, nm in enumerate(names):
-            o = off[c]
-            if o.size == 0:
-                continue
-            rms = float(np.sqrt(np.mean(o * o)))
-            lines.append(f"{nm}: {o.size:,} {line}s   shift RMS {rms:.5f}   "
-                         f"range {float(o.min()):+.5f} … {float(o.max()):+.5f}")
-        detail(*lines)
-    except Exception:
-        pass
+from setiastro.saspro.console_lines import _describe_banding   # noqa: F401  (Qt-free, shared with the tool core)
 
 
-def apply_banding_blaster_preset_to_doc(main, doc, preset: dict | None = None) -> bool:
-    """Preset drops, replay, Function Bundles, scripts and the CLI."""
-    p = normalize_preset(preset)
-    done = banding_blaster_headless(doc, p)
-    if done and hasattr(main, "_log"):
-        try:
-            name = doc.display_name() if hasattr(doc, "display_name") else "image"
-            main._log(f"Banding Blaster on '{name}': {describe_preset(p)}")
-        except Exception:
-            pass
-    return done
 
 
 # ─────────────────────────────────────────────────────────────────────────

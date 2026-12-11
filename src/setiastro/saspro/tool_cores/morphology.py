@@ -84,7 +84,7 @@ def step_name(p: dict, masked: bool) -> str:
 
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
-    from setiastro.saspro.morphology import _describe_morphology
+    from setiastro.saspro.console_lines import _describe_morphology
     q = resolve_params(p)
     _describe_morphology(q["operation"], q["kernel"], q["iterations"], tc.info["shape"], masked)
 

@@ -118,7 +118,7 @@ def step_name(p: dict, masked: bool) -> str:
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     """Process-console lines for one Apply (the console lives with the dialog module)."""
-    from setiastro.saspro.stat_stretch import _describe_stat_stretch
+    from setiastro.saspro.console_lines import _describe_stat_stretch
     _describe_stat_stretch(resolve_params(p), tc.info.get("calls", []), tc.is_mono, masked)
 
 
