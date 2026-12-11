@@ -71,12 +71,14 @@ def blend_with_mask_array(base: np.ndarray, out: np.ndarray, mask: np.ndarray) -
 def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
                  base: np.ndarray | None = None, mask: np.ndarray | None = None,
                  tc: ToolContext | None = None, main=None, masked: bool | None = None,
-                 record_replay: bool = True) -> None:
+                 record_replay: bool = True, step: str | None = None,
+                 extra_meta: dict | None = None) -> None:
     """
     Commit a core's output to `doc` as ONE undo step.
 
     `base` is the unedited float image the mask blends back toward; `mask` is
-    the active mask (None for no mask). A mono document gets a 2-D result even
+    the active mask (None for no mask). `step` overrides the spec's undo label and
+    `extra_meta` adds metadata keys, for a caller whose old edit differed. A mono document gets a 2-D result even
     if the core returned three channels.
     """
     if mask is not None and out is not None and base is not None:
@@ -85,10 +87,13 @@ def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
         out = out[..., 0]
     if masked is None:
         masked = mask is not None
-    step = spec.step_name(params, masked) if spec.step_name else spec.name
+    if step is None:
+        step = spec.step_name(params, masked) if spec.step_name else spec.name
     meta = {"step_name": step, "command_id": spec.id, "preset": dict(params)}
     if spec.extra_meta is not None:
         meta.update(spec.extra_meta(params, masked, out))
+    if extra_meta:
+        meta.update(extra_meta)
     doc.apply_edit(
         out.astype(np.float32, copy=False),
         metadata=meta,
