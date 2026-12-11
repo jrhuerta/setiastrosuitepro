@@ -99,7 +99,7 @@ def step_name(p: dict, masked: bool) -> str:
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     """Process-console lines for one Apply."""
-    from setiastro.saspro.star_stretch import _describe_star_stretch
+    from setiastro.saspro.star_stretch_math import _describe_star_stretch
     p = resolve_params(p)
     _describe_star_stretch(p["stretch_factor"], p["color_boost"], p["scnr_green"],
                            not tc.is_mono, tc.info.get("mask_name") if masked else None)
