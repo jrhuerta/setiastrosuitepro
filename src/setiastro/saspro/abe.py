@@ -1471,14 +1471,14 @@ def _abe_dialog_compute(imgf: np.ndarray, job: dict, progress=None, status=None,
                  f"dtype={np.asarray(excl_mask).dtype}, "
                  f"excluded(False)={int((~np.asarray(excl_mask, dtype=bool)).sum())} px.")
 
+    from setiastro.saspro.tool_cores.abe import run_abe, starless_for_estimate, gradient_refine
+
     p = job["abe"]
-    seed = int(p["seed"])
-    rng = np.random.default_rng(seed if seed >= 0 else None)
 
     # The run's numbers, for the process console on Apply (_finish_apply).
     run_info: dict = {}
     job["_info"] = run_info
-    corrected, bg = abe_run(
+    corrected, bg = run_abe(
         imgf,
         degree=p["degree"],
         num_samples=p["num_samples"],
@@ -1486,12 +1486,11 @@ def _abe_dialog_compute(imgf: np.ndarray, job: dict, progress=None, status=None,
         patch_size=p["patch_size"],
         use_rbf=p["use_rbf"],
         rbf_smooth=p["rbf_smooth"],
-        exclusion_mask=excl_mask,
-        return_background=True,
-        progress_cb=progress,
-        manual_points=p["manual_points"],
         correction_mode=p["correction_mode"],
-        rng=rng,
+        seed=int(p["seed"]),
+        exclusion_mask=excl_mask,
+        manual_points=p["manual_points"],
+        progress_cb=progress,
         info=run_info,
     )
 
@@ -1507,7 +1506,6 @@ def _abe_dialog_compute(imgf: np.ndarray, job: dict, progress=None, status=None,
             band_hi = int(ms["band_hi"])
             if band_hi < band_lo:
                 band_lo, band_hi = band_hi, band_lo
-            layers = max(band_hi + 1, 9)
             strength = float(ms["strength_pct"]) / 100.0
 
             # Signal-protection parameters. The "Disable signal protection"
@@ -1559,8 +1557,6 @@ def _abe_dialog_compute(imgf: np.ndarray, job: dict, progress=None, status=None,
 
                 if darkstar_starless_from_array is not None:
                     try:
-                        est_in = np.clip(np.asarray(corrected, dtype=np.float32), 0.0, 1.0)
-
                         def _ds_status(msg):
                             if status:
                                 try: status(_tr("Multiscale/DarkStar: {0}").format(msg))
@@ -1575,12 +1571,7 @@ def _abe_dialog_compute(imgf: np.ndarray, job: dict, progress=None, status=None,
                             # False asks DarkStar to stop (dialog closed / re-run).
                             return not (cancelled is not None and cancelled())
 
-                        starless, _stars, _mono = darkstar_starless_from_array(
-                            est_in,
-                            use_gpu=True,
-                            progress_cb=_ds_prog,
-                            status_cb=_ds_status,
-                        )
+                        starless = starless_for_estimate(corrected, _ds_prog, _ds_status)
                         if starless is not None:
                             estimate_from = starless
                             if status: status(_tr("Multiscale: DarkStar starless ready."))
@@ -1629,12 +1620,10 @@ def _abe_dialog_compute(imgf: np.ndarray, job: dict, progress=None, status=None,
                  f"protect_blend_mask={'None' if protect_blend is None else f'{int(np.asarray(protect_blend).sum())} keep px'}, "
                  f"feather_frac={excl_feather_frac:.3f}, channels={channels_mode}, "
                  f"band={band_lo}-{band_hi}, protect_k={protect_k}.")
-            _ms_result = multiscale_gradient_correct(
+            _ms_result = gradient_refine(
                 corrected,
                 estimate_from=estimate_from,
                 mask_from=mask_from,
-                layers=layers,
-                base_sigma=1.0,
                 band_lo=band_lo,
                 band_hi=band_hi,
                 include_residual=include_residual,
@@ -1649,8 +1638,8 @@ def _abe_dialog_compute(imgf: np.ndarray, job: dict, progress=None, status=None,
                 protect_grow=protect_grow,
                 protect_blur_px=sig_blur,
                 protect_blend_mask=protect_blend,
-                gradient_smooth_px=grad_smooth,
-                protect_feather_frac=excl_feather_frac,
+                smooth_px=grad_smooth,
+                feather_frac=excl_feather_frac,
                 channels=channels_mode,
                 return_extras=want_structure,
                 return_debug=want_debug,

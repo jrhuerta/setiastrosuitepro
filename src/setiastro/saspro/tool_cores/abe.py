@@ -4,9 +4,11 @@ Automatic Background Extraction as a function: float image in, corrected image o
 
 This is the headless ABE the command line, shortcuts and drops run: automatic
 (or given) sample points, no exclusion polygons, optional multiscale gradient
-refinement. The ABE dialog has its own threaded pipeline (exclusion polygons,
-preview cache, structure document, luma refinement) and still commits through
-its own code.
+refinement. The fit (`run_abe`), the starless estimate and the gradient stage
+(`gradient_refine`) are shared with the ABE dialog's threaded pipeline, which adds
+exclusion polygons, the preview cache, the structure document and luma refinement
+around them and still commits through its own code (its undo metadata and replay
+record differ from the headless ones).
 
 What the core cannot return as pixels comes back in `tc.info`:
   background  the background model (for the optional extra document)
@@ -133,10 +135,73 @@ def replay_params(preset: dict | None, hw: tuple[int, int]) -> dict:
     return params
 
 
-def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
+def run_abe(src01: np.ndarray, *, degree: int, num_samples: int, downsample: int, patch_size: int,
+            use_rbf: bool, rbf_smooth: float, correction_mode: str, seed: int,
+            exclusion_mask=None, manual_points=None, progress_cb=None, info: dict | None = None):
+    """
+    The background fit shared by the headless run and the dialog: `abe_run` with a
+    seeded generator (a negative seed means an unseeded one). Returns (corrected, background).
+    """
     from setiastro.saspro.abe import abe_run
-    from setiastro.saspro.abe_multiscale_gradient import multiscale_gradient_correct
+    rng = np.random.default_rng(seed if seed >= 0 else None)
+    return abe_run(
+        src01,
+        degree=degree, num_samples=num_samples, downsample=downsample,
+        patch_size=patch_size, use_rbf=use_rbf, rbf_smooth=rbf_smooth,
+        exclusion_mask=exclusion_mask,
+        return_background=True,
+        progress_cb=progress_cb,
+        manual_points=manual_points,
+        correction_mode=correction_mode,
+        rng=rng,
+        info=info if info is not None else {},
+    )
 
+
+def starless_for_estimate(corrected: np.ndarray, progress_cb, status_cb):
+    """
+    The star-removed copy the multiscale stage estimates its gradient on (DarkStar), or None
+    when DarkStar returns nothing. Failures raise; each caller words its own message.
+    """
+    from setiastro.saspro.remove_stars import darkstar_starless_from_array
+    est_in = np.clip(np.asarray(corrected, dtype=np.float32), 0.0, 1.0)
+    starless, _stars, _mono = darkstar_starless_from_array(
+        est_in, use_gpu=True, progress_cb=progress_cb, status_cb=status_cb)
+    return starless
+
+
+def gradient_refine(corrected: np.ndarray, *, estimate_from, mask_from, band_lo: int, band_hi: int,
+                    include_residual: bool, strength: float, protect_k: float, protect_grow: int,
+                    protect_blur_px: float, smooth_px: float, feather_frac: float,
+                    progress_cb=None, info: dict | None = None, **extra):
+    """
+    The multiscale multiplicative-gradient stage shared by the headless run and the dialog.
+    `extra` is passed straight to `multiscale_gradient_correct` (the dialog's protect_blend_mask,
+    channels, return_extras, return_debug); the headless run uses none of them.
+    """
+    from setiastro.saspro.abe_multiscale_gradient import multiscale_gradient_correct
+    return multiscale_gradient_correct(
+        corrected,
+        estimate_from=estimate_from,
+        mask_from=mask_from,
+        layers=max(band_hi + 1, 9),
+        base_sigma=1.0,
+        band_lo=band_lo,
+        band_hi=band_hi,
+        include_residual=include_residual,
+        strength=strength,
+        protect_k=protect_k,
+        protect_grow=protect_grow,
+        gradient_smooth_px=smooth_px,
+        protect_feather_frac=feather_frac,
+        protect_blur_px=protect_blur_px,
+        progress_cb=progress_cb,
+        info=info,
+        **extra,
+    )
+
+
+def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
     p = resolve_params(preset)
     ms_cfg = p.get("multiscale")
     seed = p["seed"]
@@ -145,19 +210,13 @@ def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
     manual_points = manual_points_for(preset, src01.shape[:2])
 
     # No exclusion polygons in headless mode
-    rng = np.random.default_rng(seed if seed >= 0 else None)
-
     _pc_info: dict = {}   # what the run used, for the process console (abe._describe_abe)
-    corrected, bg = abe_run(
+    corrected, bg = run_abe(
         src01,
         degree=p["degree"], num_samples=p["samples"], downsample=p["downsample"],
         patch_size=p["patch"], use_rbf=p["rbf"], rbf_smooth=p["rbf_smooth"],
-        exclusion_mask=None,
-        return_background=True,
-        progress_cb=None,
-        manual_points=manual_points,
-        correction_mode=p["correction_mode"],
-        rng=rng,
+        correction_mode=p["correction_mode"], seed=seed,
+        exclusion_mask=None, manual_points=manual_points, progress_cb=None,
         info=_pc_info,
     )
 
@@ -167,22 +226,14 @@ def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
     # is a dialog-only feature (a dropped preset flattens the whole frame).
     if ms_cfg is not None and corrected is not None:
         try:
-            layers = max(ms_cfg["band_hi"] + 1, 9)
-
             # protection mask from the star-inclusive image (see dialog path);
             # gradient band still estimated on the starless copy below.
             mask_from = corrected
             estimate_from = corrected
             if ms_cfg["darkstar"]:
                 try:
-                    from setiastro.saspro.remove_stars import darkstar_starless_from_array
-                    est_in = np.clip(np.asarray(corrected, dtype=np.float32), 0.0, 1.0)
-                    starless, _s, _m = darkstar_starless_from_array(
-                        est_in,
-                        use_gpu=True,
-                        progress_cb=(lambda d, t, s="": True),
-                        status_cb=(lambda m: None),
-                    )
+                    starless = starless_for_estimate(
+                        corrected, (lambda d, t, s="": True), (lambda m: None))
                     if starless is not None:
                         estimate_from = starless
                 except Exception as e:
@@ -190,20 +241,18 @@ def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
                            f"estimating on corrected image.")
 
             _est = "starless" if estimate_from is not corrected else "corrected"
-            corrected = multiscale_gradient_correct(
+            corrected = gradient_refine(
                 corrected,
                 estimate_from=estimate_from,
                 mask_from=mask_from,
-                layers=layers,
-                base_sigma=1.0,
                 band_lo=ms_cfg["band_lo"],
                 band_hi=ms_cfg["band_hi"],
                 include_residual=ms_cfg["include_residual"],
                 strength=ms_cfg["strength"],
                 protect_k=ms_cfg["protect_k"],
                 protect_grow=6,
-                gradient_smooth_px=ms_cfg["smooth_px"],
-                protect_feather_frac=ms_cfg["feather_pct"] / 100.0,
+                smooth_px=ms_cfg["smooth_px"],
+                feather_frac=ms_cfg["feather_pct"] / 100.0,
                 protect_blur_px=ms_cfg["sigblur_px"],
                 progress_cb=None,
                 info=_pc_info.setdefault("ms", {}),
