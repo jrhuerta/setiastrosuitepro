@@ -308,7 +308,7 @@ def edit_metadata(p: dict, masked: bool, out, tc=None) -> dict:
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     """Process-console lines for one Apply (the console lives with the dialog module)."""
-    from setiastro.saspro.abe import _describe_abe
+    from setiastro.saspro.console_lines import _describe_abe
     r = resolve_params(p)
     _describe_abe(tc.info.get("pc_info", {}), tc.info.get("background"),
                   {"abe": {"degree": r["degree"], "use_rbf": r["rbf"]}}, masked)

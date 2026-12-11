@@ -172,7 +172,7 @@ def edit_metadata(p: dict, masked: bool, out, tc=None) -> dict:
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     """Process-console lines for one Apply (the console lives with the dialog module)."""
-    from setiastro.saspro.whitebalance import _describe_wb
+    from setiastro.saspro.console_lines import _describe_wb
     d = dict(tc.info.get("desc", {}))
     _describe_wb(d.pop("mode", p.get("mode", "star")), resolve_params(p), masked=masked,
                  fallback=tc.info.get("fallback"), **d)

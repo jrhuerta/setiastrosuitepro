@@ -112,7 +112,7 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     info = tc.info.get("dse")
     if info is None:
         return
-    from setiastro.saspro.wavescalede import _describe_dse
+    from setiastro.saspro.console_lines import _describe_dse
     _describe_dse(info, resolve_params(p)["amount"], bool(tc.info.get("was_mono")))
 
 

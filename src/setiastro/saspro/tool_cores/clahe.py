@@ -312,7 +312,9 @@ def step_name(p: dict, masked: bool) -> str:
 
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
-    from setiastro.saspro.clahe import _describe_clahe
+    from setiastro.saspro.console_lines import _describe_clahe
+    if "hw" not in tc.info:      # the caller that applied it fills these in; nothing to describe otherwise
+        return
     q = resolve_params(p)
     hw = tc.info["hw"]
     _describe_clahe(hw, bool(tc.info["is_rgb"]), q["clip_limit"], resolve_grid_from_preset(q, hw),

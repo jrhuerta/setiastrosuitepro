@@ -114,7 +114,7 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     shape = tc.info.get("shape")
     if shape is None:
         return
-    from setiastro.saspro.halobgon import _describe_halo
+    from setiastro.saspro.console_lines import _describe_halo
     _describe_halo(p["reduction"], p["linear"], shape, masked)
 
 

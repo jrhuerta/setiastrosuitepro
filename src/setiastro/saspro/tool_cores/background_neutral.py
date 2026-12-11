@@ -354,7 +354,7 @@ def step_name(p: dict, masked: bool) -> str:
 
 def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     """Process-console lines for one Apply (the console lives with the dialog module)."""
-    from setiastro.saspro.backgroundneutral import _describe_bn
+    from setiastro.saspro.console_lines import _describe_bn
     _describe_bn(tc.info.get("bn_info", {}), tc.info.get("how", ""), masked)
 
 

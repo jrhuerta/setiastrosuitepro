@@ -91,38 +91,7 @@ def remove_green_headless(
                                      "channel": channel}, ToolContext())
 
 
-def _describe_scnr(ch: str, amt: float, mode: str, preserve: bool, stats: dict,
-                   masked: bool) -> None:
-    """Write the SCNR that was committed to the process console. Never raises."""
-    try:
-        from setiastro.saspro.process_console import detail
-        inverted = ch in _CMY_TO_RGB
-        eff = _CMY_TO_RGB.get(ch, ch)
-        a, b = [n for n in "RGB" if n != eff]
-        neutral = {"avg": f"({a} + {b})/2", "max": f"max({a}, {b})",
-                   "min": f"min({a}, {b})"}[mode]
-        lines = []
-        if inverted:
-            lines.append(f"{_CHANNEL_LABELS[ch]} = SCNR of {eff} on the inverted image: "
-                         f"x → 1 − x, suppress {eff}, invert back")
-        lines.append(f"{eff}' = {eff} − a·max(0, {eff} − n),   n = {neutral}   "
-                     f"(neutral: {mode})")
-        if preserve:
-            lines.append("then R,G,B × s,  s = min(Y / Y', 1 / max(R', G', B')),  "
-                         "Y = 0.2126 R + 0.7152 G + 0.0722 B   (lightness kept)")
-        lines.append(f"a = {amt:.2f} · preserve lightness {'on' if preserve else 'off'}"
-                     + (" · blended through the active mask" if masked else ""))
-        n_px = int(stats.get("n_px", 0))
-        if n_px > 0 and "n_above" in stats:
-            n = int(stats["n_above"])
-            where = f"{eff} above n" if not inverted else f"inverted {eff} above n"
-            if amt > 0.0:
-                lines.append(f"{n:,} pixels changed ({100.0 * n / n_px:.2f} %): {where}")
-            else:
-                lines.append(f"a = 0: nothing removed ({n:,} pixels had {where})")
-        detail(*lines)
-    except Exception:
-        pass
+from setiastro.saspro.console_lines import _describe_scnr   # noqa: F401  (Qt-free, shared with the tool core)
 
 # ---------- dialog ----------
 class RemoveGreenDialog(QDialog):

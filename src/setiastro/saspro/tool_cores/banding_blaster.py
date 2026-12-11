@@ -226,7 +226,7 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
     offsets = tc.info.get("offsets")
     if offsets is None:
         return
-    from setiastro.saspro.banding_blaster import _describe_banding
+    from setiastro.saspro.console_lines import _describe_banding
     _describe_banding(normalize_preset(p), offsets, bool(tc.info.get("mono")), masked)
 
 
