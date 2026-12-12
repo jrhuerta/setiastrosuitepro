@@ -4,6 +4,26 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-12 (S0) · upstream 853f1484 · S0.1–S0.7
+
+**Done**
+- **S0.7** First real sync: upstream moved 3cd130b1 → 853f1484 (two translation commits; one also changed plate-solve output, F-010). `fork/dev` mirrored. A clean worktree `.worktrees/upstream-dev` (detached at `origin/dev`) is now the default test target.
+- **S0.1** Suites restored into `tests/` (characterization, tool_layer, 3 loose, stacking, siril). The root `conftest.py` points them at `SASPRO_SRC` through a `src` symlink and fails if `setiastro` comes from anywhere else. The Siril tests are collected only when the target has the Siril modules (they are local, not upstream).
+- **S0.2** Green on 853f1484. Goldens re-recorded with a reason per key (`tests/GOLDEN_LOG.md`). ABE goldens now use a 192×256 frame because of S1.3. Stacking fakes now fall back to the real methods (F-012). The satellite test was rewritten for baked-in zeros (F-013). The drizzle identity test was bisected to 1005077d (F-009).
+- **S0.3** New fast tests: defaults parity (clean today, F-017), id-table golden, runtime-coupling ratchet, Qt-free imports with FITS load/save.
+- **S0.4** New stage tests on a shared app harness (`tests/stage/_app_harness.py`): app smoke, path matrix (F-014, F-015), undo/redo + `.sas` round trip, saved shortcuts v1/v2 (F-016), I/O round trips.
+- **S0.5** Branch `refactor/S0.5-test-mode` (3d5fde17, +28 lines, 4 files) pushed to the fork; **no PR** (D5: ask Frank first). `test_test_mode.py` passes on it. A control run on upstream stays stuck on the welcome window.
+- **S0.6** `.github/workflows/tests.yml` runs fast + stage nightly against upstream dev, and on push or on demand for any repo/ref. The fork's default branch is now `refactor-hq`.
+- `make fast`: **315 passed, 3 xfailed in 23.5 s**. `make stage`: **604 passed, 7 skipped, 3 xfailed in 6 min 21 s**.
+
+**To send Frank** (one message):
+1. S0.5: "Would you take a `SASPRO_TEST_MODE=1` switch? It's 28 lines in 4 files: it skips the welcome window, tip of the day and update check, skips the Exit box, and uses its own instance socket. Branch: refactor/S0.5-test-mode."
+2. F-009 (report only, R14): drizzle "exact rotated drop" no longer reproduces the input on an identity transform with a point drop, since 1005077d.
+3. F-016: 139 alias spellings of saved shortcuts are dropped on load and deleted on the next save (S2.2 will fix it on our side, if he agrees).
+4. F-003 / S1.4: `nb_filter_names.classify_filter_name` still labels SII/OIII dual-band filters as Ha/OIII.
+
+---
+
 ## 2026-12-12 (review) · upstream 3cd130b1 · D2, D4, D5, D10, D11
 
 - **Plan approved** on the review page (https://claude.ai/artifact/QaVnwMS7L4Y2x82zreJYZK, now v2).
