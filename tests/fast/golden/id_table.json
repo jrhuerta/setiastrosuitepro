@@ -1,0 +1,1550 @@
+{
+ "abe": {
+  "command_spec": "abe",
+  "history_label": "abe",
+  "normalize": "abe",
+  "tool_spec": "abe"
+ },
+ "aberration": {
+  "command_spec": "aberration_ai",
+  "history_label": "aberrationai",
+  "normalize": "aberrationai",
+  "tool_spec": null
+ },
+ "aberration ai": {
+  "command_spec": null,
+  "history_label": "aberrationai",
+  "normalize": "aberration ai",
+  "tool_spec": null
+ },
+ "aberration correction (ai)": {
+  "command_spec": null,
+  "history_label": "aberrationai",
+  "normalize": "aberrationai",
+  "tool_spec": null
+ },
+ "aberration_ai": {
+  "command_spec": "aberration_ai",
+  "history_label": "aberrationai",
+  "normalize": "aberrationai",
+  "tool_spec": null
+ },
+ "aberrationai": {
+  "command_spec": "aberration_ai",
+  "history_label": "aberrationai",
+  "normalize": "aberrationai",
+  "tool_spec": null
+ },
+ "adbe": {
+  "command_spec": null,
+  "history_label": "abe",
+  "normalize": "adbe",
+  "tool_spec": null
+ },
+ "ai_aberration": {
+  "command_spec": "aberration_ai",
+  "history_label": "aberrationai",
+  "normalize": "aberrationai",
+  "tool_spec": null
+ },
+ "align": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "align",
+  "tool_spec": null
+ },
+ "align_stars": {
+  "command_spec": null,
+  "history_label": "star_align",
+  "normalize": "star_align",
+  "tool_spec": null
+ },
+ "automatic background extraction": {
+  "command_spec": null,
+  "history_label": "abe",
+  "normalize": "automatic background extraction",
+  "tool_spec": null
+ },
+ "automatic_background_extraction": {
+  "command_spec": "abe",
+  "history_label": "abe",
+  "normalize": "abe",
+  "tool_spec": "abe"
+ },
+ "axiom": {
+  "command_spec": "syqon_starless",
+  "history_label": null,
+  "normalize": "axiom",
+  "tool_spec": null
+ },
+ "background neutral": {
+  "command_spec": null,
+  "history_label": "background_neutral",
+  "normalize": "background neutral",
+  "tool_spec": null
+ },
+ "background neutralisation": {
+  "command_spec": null,
+  "history_label": "background_neutral",
+  "normalize": "background_neutral",
+  "tool_spec": "background_neutral"
+ },
+ "background neutralization": {
+  "command_spec": null,
+  "history_label": "background_neutral",
+  "normalize": "background_neutral",
+  "tool_spec": "background_neutral"
+ },
+ "background_extraction": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "background_extraction",
+  "tool_spec": "abe"
+ },
+ "background_neutral": {
+  "command_spec": "background_neutral",
+  "history_label": "background_neutral",
+  "normalize": "background_neutral",
+  "tool_spec": "background_neutral"
+ },
+ "background_neutralization": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "background_neutralization",
+  "tool_spec": "background_neutral"
+ },
+ "backgroundneutral": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "backgroundneutral",
+  "tool_spec": "background_neutral"
+ },
+ "banding": {
+  "command_spec": "banding_blaster",
+  "history_label": "banding_blaster",
+  "normalize": "banding_blaster",
+  "tool_spec": "banding_blaster"
+ },
+ "banding blaster": {
+  "command_spec": "banding_blaster",
+  "history_label": "banding_blaster",
+  "normalize": "banding_blaster",
+  "tool_spec": "banding_blaster"
+ },
+ "banding reduction": {
+  "command_spec": null,
+  "history_label": "banding_blaster",
+  "normalize": "banding_blaster",
+  "tool_spec": "banding_blaster"
+ },
+ "banding_blaster": {
+  "command_spec": "banding_blaster",
+  "history_label": "banding_blaster",
+  "normalize": "banding_blaster",
+  "tool_spec": "banding_blaster"
+ },
+ "banding_reduction": {
+  "command_spec": "banding_blaster",
+  "history_label": "banding_blaster",
+  "normalize": "banding_blaster",
+  "tool_spec": "banding_blaster"
+ },
+ "blurxterminator": {
+  "command_spec": null,
+  "history_label": "rcastro",
+  "normalize": "rcastro",
+  "tool_spec": null
+ },
+ "bn": {
+  "command_spec": null,
+  "history_label": "background_neutral",
+  "normalize": "bn",
+  "tool_spec": "background_neutral"
+ },
+ "bundle": {
+  "command_spec": "bundle",
+  "history_label": null,
+  "normalize": "bundle",
+  "tool_spec": null
+ },
+ "channel_align": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "channel_align",
+  "tool_spec": "rgb_align"
+ },
+ "clahe": {
+  "command_spec": null,
+  "history_label": "clahe",
+  "normalize": "clahe",
+  "tool_spec": "clahe"
+ },
+ "clarity": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "clarity",
+  "tool_spec": "texture_clarity"
+ },
+ "combine_rgb": {
+  "command_spec": null,
+  "history_label": "rgb_combine",
+  "normalize": "rgb_combine",
+  "tool_spec": null
+ },
+ "convert_to_mono": {
+  "command_spec": null,
+  "history_label": "rgb_to_mono",
+  "normalize": "rgb_to_mono",
+  "tool_spec": null
+ },
+ "convert_to_rgb": {
+  "command_spec": null,
+  "history_label": "mono_to_rgb",
+  "normalize": "mono_to_rgb",
+  "tool_spec": null
+ },
+ "convo": {
+  "command_spec": "convo",
+  "history_label": "convo",
+  "normalize": "convo",
+  "tool_spec": null
+ },
+ "convo / deconvo": {
+  "command_spec": null,
+  "history_label": "convo",
+  "normalize": "convo / deconvo",
+  "tool_spec": null
+ },
+ "convo/deconvo": {
+  "command_spec": null,
+  "history_label": "convo",
+  "normalize": "convo/deconvo",
+  "tool_spec": null
+ },
+ "convo_deconvo": {
+  "command_spec": "convo",
+  "history_label": "convo",
+  "normalize": "convo",
+  "tool_spec": null
+ },
+ "convolution": {
+  "command_spec": "convo",
+  "history_label": "convo",
+  "normalize": "convo",
+  "tool_spec": null
+ },
+ "convolution / deconvolution": {
+  "command_spec": null,
+  "history_label": "convo",
+  "normalize": "convolution / deconvolution",
+  "tool_spec": null
+ },
+ "cosmetic": {
+  "command_spec": null,
+  "history_label": "cosmetic_correction",
+  "normalize": "cosmetic_correction",
+  "tool_spec": null
+ },
+ "cosmetic correction": {
+  "command_spec": null,
+  "history_label": "cosmetic_correction",
+  "normalize": "cosmetic_correction",
+  "tool_spec": null
+ },
+ "cosmetic_correction": {
+  "command_spec": null,
+  "history_label": "cosmetic_correction",
+  "normalize": "cosmetic_correction",
+  "tool_spec": null
+ },
+ "cosmic": {
+  "command_spec": "cosmic_clarity",
+  "history_label": "cosmic_clarity",
+  "normalize": "cosmic_clarity",
+  "tool_spec": null
+ },
+ "cosmic clarity": {
+  "command_spec": null,
+  "history_label": "cosmic_clarity",
+  "normalize": "cosmic_clarity",
+  "tool_spec": null
+ },
+ "cosmic clarity - denoise": {
+  "command_spec": null,
+  "history_label": "cosmic_clarity",
+  "normalize": "cosmic_clarity",
+  "tool_spec": null
+ },
+ "cosmic clarity - sharpen": {
+  "command_spec": null,
+  "history_label": "cosmic_clarity",
+  "normalize": "cosmic_clarity",
+  "tool_spec": null
+ },
+ "cosmic clarity \u2013 denoise": {
+  "command_spec": null,
+  "history_label": "cosmic_clarity",
+  "normalize": "cosmic_clarity",
+  "tool_spec": null
+ },
+ "cosmic clarity \u2013 sharpen": {
+  "command_spec": null,
+  "history_label": "cosmic_clarity",
+  "normalize": "cosmic_clarity",
+  "tool_spec": null
+ },
+ "cosmic_clarity": {
+  "command_spec": "cosmic_clarity",
+  "history_label": "cosmic_clarity",
+  "normalize": "cosmic_clarity",
+  "tool_spec": null
+ },
+ "cosmicclarity": {
+  "command_spec": "cosmic_clarity",
+  "history_label": "cosmic_clarity",
+  "normalize": "cosmic_clarity",
+  "tool_spec": null
+ },
+ "cosmicclaritysat": {
+  "command_spec": null,
+  "history_label": "cosmicclaritysat",
+  "normalize": "cosmicclaritysat",
+  "tool_spec": null
+ },
+ "crop": {
+  "command_spec": null,
+  "history_label": "crop",
+  "normalize": "crop",
+  "tool_spec": null
+ },
+ "curve": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "curve",
+  "tool_spec": "curves"
+ },
+ "curves": {
+  "command_spec": "curves",
+  "history_label": "curves",
+  "normalize": "curves",
+  "tool_spec": "curves"
+ },
+ "dark structure enhance": {
+  "command_spec": null,
+  "history_label": "wavescale_dark_enhance",
+  "normalize": "dark structure enhance",
+  "tool_spec": null
+ },
+ "dark_enhance": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "dark_enhance",
+  "tool_spec": "wavescale_dark_enhance"
+ },
+ "dark_enhancer": {
+  "command_spec": "wavescale_dark_enhance",
+  "history_label": "wavescale_dark_enhance",
+  "normalize": "wavescale_dark_enhance",
+  "tool_spec": "wavescale_dark_enhance"
+ },
+ "darkstar": {
+  "command_spec": "remove_stars",
+  "history_label": "remove_stars",
+  "normalize": "remove_stars",
+  "tool_spec": null
+ },
+ "debayer": {
+  "command_spec": "debayer",
+  "history_label": "debayer",
+  "normalize": "debayer",
+  "tool_spec": null
+ },
+ "deconvolution": {
+  "command_spec": "convo",
+  "history_label": "convo",
+  "normalize": "convo",
+  "tool_spec": null
+ },
+ "dse": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "dse",
+  "tool_spec": "wavescale_dark_enhance"
+ },
+ "export fits": {
+  "command_spec": "export_fits",
+  "history_label": "export_fits",
+  "normalize": "export_fits",
+  "tool_spec": null
+ },
+ "export_fits": {
+  "command_spec": "export_fits",
+  "history_label": "export_fits",
+  "normalize": "export_fits",
+  "tool_spec": null
+ },
+ "extract luminance": {
+  "command_spec": null,
+  "history_label": "extract_luminance",
+  "normalize": "extract_luminance",
+  "tool_spec": null
+ },
+ "extract_luma": {
+  "command_spec": null,
+  "history_label": "extract_luminance",
+  "normalize": "extract_luminance",
+  "tool_spec": null
+ },
+ "extract_luminance": {
+  "command_spec": "extract_luminance",
+  "history_label": "extract_luminance",
+  "normalize": "extract_luminance",
+  "tool_spec": null
+ },
+ "extract_narrowband": {
+  "command_spec": "nbextract",
+  "history_label": null,
+  "normalize": "extract_narrowband",
+  "tool_spec": null
+ },
+ "extract_rgb": {
+  "command_spec": null,
+  "history_label": "rgb_extract",
+  "normalize": "rgb_extract",
+  "tool_spec": null
+ },
+ "flip_horizontal": {
+  "command_spec": "geom_flip_horizontal",
+  "history_label": "geom_flip_horizontal",
+  "normalize": "geom_flip_horizontal",
+  "tool_spec": null
+ },
+ "flip_vertical": {
+  "command_spec": "geom_flip_vertical",
+  "history_label": "geom_flip_vertical",
+  "normalize": "geom_flip_vertical",
+  "tool_spec": null
+ },
+ "function_bundle": {
+  "command_spec": "function_bundle",
+  "history_label": null,
+  "normalize": "function_bundle",
+  "tool_spec": null
+ },
+ "fx": {
+  "command_spec": null,
+  "history_label": "fx",
+  "normalize": "fx",
+  "tool_spec": null
+ },
+ "generalized hyperbolic stretch": {
+  "command_spec": null,
+  "history_label": "ghs",
+  "normalize": "ghs",
+  "tool_spec": null
+ },
+ "generalized_hyperbolic_stretch": {
+  "command_spec": null,
+  "history_label": "ghs",
+  "normalize": "ghs",
+  "tool_spec": null
+ },
+ "geom_crop": {
+  "command_spec": null,
+  "history_label": "crop",
+  "normalize": "crop",
+  "tool_spec": null
+ },
+ "geom_flip_h": {
+  "command_spec": "geom_flip_horizontal",
+  "history_label": "geom_flip_horizontal",
+  "normalize": "geom_flip_horizontal",
+  "tool_spec": null
+ },
+ "geom_flip_horizontal": {
+  "command_spec": "geom_flip_horizontal",
+  "history_label": "geom_flip_horizontal",
+  "normalize": "geom_flip_horizontal",
+  "tool_spec": null
+ },
+ "geom_flip_v": {
+  "command_spec": "geom_flip_vertical",
+  "history_label": "geom_flip_vertical",
+  "normalize": "geom_flip_vertical",
+  "tool_spec": null
+ },
+ "geom_flip_vertical": {
+  "command_spec": "geom_flip_vertical",
+  "history_label": "geom_flip_vertical",
+  "normalize": "geom_flip_vertical",
+  "tool_spec": null
+ },
+ "geom_invert": {
+  "command_spec": "geom_invert",
+  "history_label": "geom_invert",
+  "normalize": "geom_invert",
+  "tool_spec": null
+ },
+ "geom_rescale": {
+  "command_spec": "geom_rescale",
+  "history_label": "geom_rescale",
+  "normalize": "geom_rescale",
+  "tool_spec": null
+ },
+ "geom_resize_canvas": {
+  "command_spec": null,
+  "history_label": "geom_resize_canvas",
+  "normalize": "geom_resize_canvas",
+  "tool_spec": null
+ },
+ "geom_rot_180": {
+  "command_spec": null,
+  "history_label": "geom_rotate_180",
+  "normalize": "geom_rotate_180",
+  "tool_spec": null
+ },
+ "geom_rot_ccw": {
+  "command_spec": "geom_rotate_counterclockwise",
+  "history_label": "geom_rotate_counterclockwise",
+  "normalize": "geom_rotate_counterclockwise",
+  "tool_spec": null
+ },
+ "geom_rot_cw": {
+  "command_spec": "geom_rotate_clockwise",
+  "history_label": "geom_rotate_clockwise",
+  "normalize": "geom_rotate_clockwise",
+  "tool_spec": null
+ },
+ "geom_rotate_180": {
+  "command_spec": "geom_rotate_180",
+  "history_label": "geom_rotate_180",
+  "normalize": "geom_rotate_180",
+  "tool_spec": null
+ },
+ "geom_rotate_any": {
+  "command_spec": null,
+  "history_label": "geom_rotate_any",
+  "normalize": "geom_rotate_any",
+  "tool_spec": null
+ },
+ "geom_rotate_clockwise": {
+  "command_spec": "geom_rotate_clockwise",
+  "history_label": "geom_rotate_clockwise",
+  "normalize": "geom_rotate_clockwise",
+  "tool_spec": null
+ },
+ "geom_rotate_counterclockwise": {
+  "command_spec": "geom_rotate_counterclockwise",
+  "history_label": "geom_rotate_counterclockwise",
+  "normalize": "geom_rotate_counterclockwise",
+  "tool_spec": null
+ },
+ "ghs": {
+  "command_spec": "ghs",
+  "history_label": "ghs",
+  "normalize": "ghs",
+  "tool_spec": null
+ },
+ "grax": {
+  "command_spec": "graxpert",
+  "history_label": "graxpert",
+  "normalize": "graxpert",
+  "tool_spec": null
+ },
+ "graxpert": {
+  "command_spec": "graxpert",
+  "history_label": "graxpert",
+  "normalize": "graxpert",
+  "tool_spec": null
+ },
+ "graxpert_background": {
+  "command_spec": null,
+  "history_label": "graxpert",
+  "normalize": "graxpert_background",
+  "tool_spec": null
+ },
+ "graxpert_denoise": {
+  "command_spec": null,
+  "history_label": "graxpert",
+  "normalize": "graxpert_denoise",
+  "tool_spec": null
+ },
+ "green_neutralize": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "green_neutralize",
+  "tool_spec": null
+ },
+ "halo": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "halo",
+  "tool_spec": "halo_b_gon"
+ },
+ "halo b gon": {
+  "command_spec": null,
+  "history_label": "halo_b_gon",
+  "normalize": "halo b gon",
+  "tool_spec": null
+ },
+ "halo-b-gon": {
+  "command_spec": null,
+  "history_label": "halo_b_gon",
+  "normalize": "halo_b_gon",
+  "tool_spec": "halo_b_gon"
+ },
+ "halo_b_gon": {
+  "command_spec": "halo_b_gon",
+  "history_label": "halo_b_gon",
+  "normalize": "halo_b_gon",
+  "tool_spec": "halo_b_gon"
+ },
+ "halo_reduction": {
+  "command_spec": "halo_b_gon",
+  "history_label": null,
+  "normalize": "halo_reduction",
+  "tool_spec": "halo_b_gon"
+ },
+ "halobgon": {
+  "command_spec": "halo_b_gon",
+  "history_label": null,
+  "normalize": "halobgon",
+  "tool_spec": "halo_b_gon"
+ },
+ "hdr": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "hdr",
+  "tool_spec": "wavescale_hdr"
+ },
+ "hdr composition": {
+  "command_spec": null,
+  "history_label": "hdr_composition",
+  "normalize": "hdr_composition",
+  "tool_spec": null
+ },
+ "hdr_composition": {
+  "command_spec": null,
+  "history_label": "hdr_composition",
+  "normalize": "hdr_composition",
+  "tool_spec": null
+ },
+ "hdrcomposition": {
+  "command_spec": null,
+  "history_label": "hdr_composition",
+  "normalize": "hdr_composition",
+  "tool_spec": null
+ },
+ "histogram": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "histogram",
+  "tool_spec": "levels"
+ },
+ "histogram transform": {
+  "command_spec": null,
+  "history_label": "levels",
+  "normalize": "levels",
+  "tool_spec": "levels"
+ },
+ "histogram transformation": {
+  "command_spec": null,
+  "history_label": "levels",
+  "normalize": "levels",
+  "tool_spec": "levels"
+ },
+ "histogram_transform": {
+  "command_spec": null,
+  "history_label": "levels",
+  "normalize": "levels",
+  "tool_spec": "levels"
+ },
+ "histogram_transform_pro": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "histogram_transform_pro",
+  "tool_spec": "levels"
+ },
+ "htp": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "htp",
+  "tool_spec": "levels"
+ },
+ "hyperbolic stretch": {
+  "command_spec": null,
+  "history_label": "ghs",
+  "normalize": "ghs",
+  "tool_spec": null
+ },
+ "hyperbolic_stretch": {
+  "command_spec": "ghs",
+  "history_label": "ghs",
+  "normalize": "ghs",
+  "tool_spec": null
+ },
+ "image combine": {
+  "command_spec": null,
+  "history_label": "image_combine",
+  "normalize": "image_combine",
+  "tool_spec": null
+ },
+ "image_combine": {
+  "command_spec": null,
+  "history_label": "image_combine",
+  "normalize": "image_combine",
+  "tool_spec": null
+ },
+ "invert": {
+  "command_spec": "geom_invert",
+  "history_label": "geom_invert",
+  "normalize": "geom_invert",
+  "tool_spec": null
+ },
+ "levels": {
+  "command_spec": null,
+  "history_label": "levels",
+  "normalize": "levels",
+  "tool_spec": "levels"
+ },
+ "linear fit": {
+  "command_spec": null,
+  "history_label": "linear_fit",
+  "normalize": "linear_fit",
+  "tool_spec": null
+ },
+ "linear_fit": {
+  "command_spec": "linear_fit",
+  "history_label": "linear_fit",
+  "normalize": "linear_fit",
+  "tool_spec": null
+ },
+ "mono to rgb": {
+  "command_spec": null,
+  "history_label": "mono_to_rgb",
+  "normalize": "mono_to_rgb",
+  "tool_spec": null
+ },
+ "mono \u2192 rgb": {
+  "command_spec": null,
+  "history_label": "mono_to_rgb",
+  "normalize": "mono_to_rgb",
+  "tool_spec": null
+ },
+ "mono2rgb": {
+  "command_spec": null,
+  "history_label": "mono_to_rgb",
+  "normalize": "mono_to_rgb",
+  "tool_spec": null
+ },
+ "mono_to_rgb": {
+  "command_spec": null,
+  "history_label": "mono_to_rgb",
+  "normalize": "mono_to_rgb",
+  "tool_spec": null
+ },
+ "morph": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "morph",
+  "tool_spec": "morphology"
+ },
+ "morphological": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "morphological",
+  "tool_spec": "morphology"
+ },
+ "morphology": {
+  "command_spec": "morphology",
+  "history_label": "morphology",
+  "normalize": "morphology",
+  "tool_spec": "morphology"
+ },
+ "multiscale": {
+  "command_spec": null,
+  "history_label": "multiscale_decomp",
+  "normalize": "multiscale_decomp",
+  "tool_spec": null
+ },
+ "multiscale decomposition": {
+  "command_spec": null,
+  "history_label": "multiscale_decomp",
+  "normalize": "multiscale_decomp",
+  "tool_spec": null
+ },
+ "multiscale_decomp": {
+  "command_spec": null,
+  "history_label": "multiscale_decomp",
+  "normalize": "multiscale_decomp",
+  "tool_spec": null
+ },
+ "nadir": {
+  "command_spec": "syqon_starless",
+  "history_label": null,
+  "normalize": "nadir",
+  "tool_spec": null
+ },
+ "narrowband_channel_extractor": {
+  "command_spec": "nbextract",
+  "history_label": null,
+  "normalize": "narrowband_channel_extractor",
+  "tool_spec": null
+ },
+ "narrowband_extract": {
+  "command_spec": "nbextract",
+  "history_label": null,
+  "normalize": "narrowband_extract",
+  "tool_spec": null
+ },
+ "nb_extract": {
+  "command_spec": "nbextract",
+  "history_label": null,
+  "normalize": "nb_extract",
+  "tool_spec": null
+ },
+ "nbextract": {
+  "command_spec": "nbextract",
+  "history_label": null,
+  "normalize": "nbextract",
+  "tool_spec": null
+ },
+ "nbx": {
+  "command_spec": "nbextract",
+  "history_label": null,
+  "normalize": "nbx",
+  "tool_spec": null
+ },
+ "neutralize_background": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "neutralize_background",
+  "tool_spec": null
+ },
+ "noisexterminator": {
+  "command_spec": null,
+  "history_label": "rcastro",
+  "normalize": "rcastro",
+  "tool_spec": null
+ },
+ "pedestal": {
+  "command_spec": null,
+  "history_label": "pedestal",
+  "normalize": "pedestal",
+  "tool_spec": "pedestal"
+ },
+ "pedestal removal": {
+  "command_spec": null,
+  "history_label": "pedestal",
+  "normalize": "pedestal removal",
+  "tool_spec": null
+ },
+ "pedestal_removal": {
+  "command_spec": null,
+  "history_label": "pedestal",
+  "normalize": "pedestal_removal",
+  "tool_spec": "pedestal"
+ },
+ "pixel math": {
+  "command_spec": null,
+  "history_label": "pixel_math",
+  "normalize": "pixel_math",
+  "tool_spec": null
+ },
+ "pixel_math": {
+  "command_spec": null,
+  "history_label": "pixel_math",
+  "normalize": "pixel_math",
+  "tool_spec": null
+ },
+ "pixelmath": {
+  "command_spec": null,
+  "history_label": "pixel_math",
+  "normalize": "pixelmath",
+  "tool_spec": null
+ },
+ "plate solve": {
+  "command_spec": "plate_solve",
+  "history_label": "plate_solve",
+  "normalize": "plate_solve",
+  "tool_spec": null
+ },
+ "plate_solve": {
+  "command_spec": "plate_solve",
+  "history_label": "plate_solve",
+  "normalize": "plate_solve",
+  "tool_spec": null
+ },
+ "platesolve": {
+  "command_spec": "plate_solve",
+  "history_label": "plate_solve",
+  "normalize": "plate_solve",
+  "tool_spec": null
+ },
+ "prism": {
+  "command_spec": "syqon_prism",
+  "history_label": null,
+  "normalize": "prism",
+  "tool_spec": null
+ },
+ "prism_denoise": {
+  "command_spec": "syqon_prism",
+  "history_label": null,
+  "normalize": "prism_denoise",
+  "tool_spec": null
+ },
+ "rc astro": {
+  "command_spec": null,
+  "history_label": "rcastro",
+  "normalize": "rcastro",
+  "tool_spec": null
+ },
+ "rc-astro": {
+  "command_spec": null,
+  "history_label": "rcastro",
+  "normalize": "rcastro",
+  "tool_spec": null
+ },
+ "rc_astro": {
+  "command_spec": null,
+  "history_label": "rcastro",
+  "normalize": "rcastro",
+  "tool_spec": null
+ },
+ "rcastro": {
+  "command_spec": null,
+  "history_label": "rcastro",
+  "normalize": "rcastro",
+  "tool_spec": null
+ },
+ "recombine luminance": {
+  "command_spec": null,
+  "history_label": "recombine_luminance",
+  "normalize": "recombine_luminance",
+  "tool_spec": null
+ },
+ "recombine_luma": {
+  "command_spec": null,
+  "history_label": "recombine_luminance",
+  "normalize": "recombine_luminance",
+  "tool_spec": null
+ },
+ "recombine_luminance": {
+  "command_spec": "recombine_luminance",
+  "history_label": "recombine_luminance",
+  "normalize": "recombine_luminance",
+  "tool_spec": null
+ },
+ "remove green": {
+  "command_spec": null,
+  "history_label": "remove_green",
+  "normalize": "remove_green",
+  "tool_spec": "remove_green"
+ },
+ "remove green (scnr)": {
+  "command_spec": null,
+  "history_label": "remove_green",
+  "normalize": "remove_green",
+  "tool_spec": "remove_green"
+ },
+ "remove sip": {
+  "command_spec": null,
+  "history_label": "unwarp",
+  "normalize": "unwarp",
+  "tool_spec": null
+ },
+ "remove stars": {
+  "command_spec": null,
+  "history_label": "remove_stars",
+  "normalize": "remove stars",
+  "tool_spec": null
+ },
+ "remove_gradient_graxpert": {
+  "command_spec": "graxpert",
+  "history_label": "graxpert",
+  "normalize": "graxpert",
+  "tool_spec": null
+ },
+ "remove_green": {
+  "command_spec": "remove_green",
+  "history_label": "remove_green",
+  "normalize": "remove_green",
+  "tool_spec": "remove_green"
+ },
+ "remove_green_cast": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "remove_green_cast",
+  "tool_spec": null
+ },
+ "remove_pedestal": {
+  "command_spec": null,
+  "history_label": "pedestal",
+  "normalize": "remove_pedestal",
+  "tool_spec": "pedestal"
+ },
+ "remove_sip": {
+  "command_spec": null,
+  "history_label": "unwarp",
+  "normalize": "unwarp",
+  "tool_spec": null
+ },
+ "remove_stars": {
+  "command_spec": "remove_stars",
+  "history_label": "remove_stars",
+  "normalize": "remove_stars",
+  "tool_spec": null
+ },
+ "removegreen": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "removegreen",
+  "tool_spec": "remove_green"
+ },
+ "rescale": {
+  "command_spec": "geom_rescale",
+  "history_label": "geom_rescale",
+  "normalize": "geom_rescale",
+  "tool_spec": null
+ },
+ "resize_canvas": {
+  "command_spec": null,
+  "history_label": "geom_resize_canvas",
+  "normalize": "geom_resize_canvas",
+  "tool_spec": null
+ },
+ "rgb align": {
+  "command_spec": null,
+  "history_label": "rgb_align",
+  "normalize": "rgb_align",
+  "tool_spec": "rgb_align"
+ },
+ "rgb combine": {
+  "command_spec": null,
+  "history_label": "rgb_combine",
+  "normalize": "rgb_combine",
+  "tool_spec": null
+ },
+ "rgb extract": {
+  "command_spec": null,
+  "history_label": "rgb_extract",
+  "normalize": "rgb_extract",
+  "tool_spec": null
+ },
+ "rgb to mono": {
+  "command_spec": null,
+  "history_label": "rgb_to_mono",
+  "normalize": "rgb_to_mono",
+  "tool_spec": null
+ },
+ "rgb \u2192 mono": {
+  "command_spec": null,
+  "history_label": "rgb_to_mono",
+  "normalize": "rgb_to_mono",
+  "tool_spec": null
+ },
+ "rgb2mono": {
+  "command_spec": null,
+  "history_label": "rgb_to_mono",
+  "normalize": "rgb_to_mono",
+  "tool_spec": null
+ },
+ "rgb_align": {
+  "command_spec": null,
+  "history_label": "rgb_align",
+  "normalize": "rgb_align",
+  "tool_spec": "rgb_align"
+ },
+ "rgb_combine": {
+  "command_spec": null,
+  "history_label": "rgb_combine",
+  "normalize": "rgb_combine",
+  "tool_spec": null
+ },
+ "rgb_extract": {
+  "command_spec": null,
+  "history_label": "rgb_extract",
+  "normalize": "rgb_extract",
+  "tool_spec": null
+ },
+ "rgb_to_mono": {
+  "command_spec": null,
+  "history_label": "rgb_to_mono",
+  "normalize": "rgb_to_mono",
+  "tool_spec": null
+ },
+ "rgbalign": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "rgbalign",
+  "tool_spec": "rgb_align"
+ },
+ "rotate_180": {
+  "command_spec": "geom_rotate_180",
+  "history_label": "geom_rotate_180",
+  "normalize": "geom_rotate_180",
+  "tool_spec": null
+ },
+ "rotate_any": {
+  "command_spec": null,
+  "history_label": "geom_rotate_any",
+  "normalize": "geom_rotate_any",
+  "tool_spec": null
+ },
+ "rotate_arbitrary": {
+  "command_spec": null,
+  "history_label": "geom_rotate_any",
+  "normalize": "geom_rotate_any",
+  "tool_spec": null
+ },
+ "rotate_clockwise": {
+  "command_spec": "geom_rotate_clockwise",
+  "history_label": "geom_rotate_clockwise",
+  "normalize": "geom_rotate_clockwise",
+  "tool_spec": null
+ },
+ "rotate_counterclockwise": {
+  "command_spec": "geom_rotate_counterclockwise",
+  "history_label": "geom_rotate_counterclockwise",
+  "normalize": "geom_rotate_counterclockwise",
+  "tool_spec": null
+ },
+ "sat chroma": {
+  "command_spec": null,
+  "history_label": "satchroma",
+  "normalize": "satchroma",
+  "tool_spec": "satchroma"
+ },
+ "sat_chroma": {
+  "command_spec": null,
+  "history_label": "satchroma",
+  "normalize": "satchroma",
+  "tool_spec": "satchroma"
+ },
+ "satchroma": {
+  "command_spec": null,
+  "history_label": "satchroma",
+  "normalize": "satchroma",
+  "tool_spec": "satchroma"
+ },
+ "saturation": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "saturation",
+  "tool_spec": "satchroma"
+ },
+ "saturation_chroma": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "saturation_chroma",
+  "tool_spec": "satchroma"
+ },
+ "save as fits": {
+  "command_spec": null,
+  "history_label": "export_fits",
+  "normalize": "export_fits",
+  "tool_spec": null
+ },
+ "save_fits": {
+  "command_spec": "export_fits",
+  "history_label": "export_fits",
+  "normalize": "export_fits",
+  "tool_spec": null
+ },
+ "scnr": {
+  "command_spec": null,
+  "history_label": "remove_green",
+  "normalize": "remove_green",
+  "tool_spec": "remove_green"
+ },
+ "scnr (remove green)": {
+  "command_spec": null,
+  "history_label": "remove_green",
+  "normalize": "remove_green",
+  "tool_spec": "remove_green"
+ },
+ "sfcc": {
+  "command_spec": "sfcc",
+  "history_label": "sfcc",
+  "normalize": "sfcc",
+  "tool_spec": null
+ },
+ "signature": {
+  "command_spec": null,
+  "history_label": "signature_insert",
+  "normalize": "signature_insert",
+  "tool_spec": null
+ },
+ "signature / insert": {
+  "command_spec": null,
+  "history_label": "signature_insert",
+  "normalize": "signature_insert",
+  "tool_spec": null
+ },
+ "signature_insert": {
+  "command_spec": null,
+  "history_label": "signature_insert",
+  "normalize": "signature_insert",
+  "tool_spec": null
+ },
+ "spcc": {
+  "command_spec": "sfcc",
+  "history_label": "sfcc",
+  "normalize": "sfcc",
+  "tool_spec": null
+ },
+ "srgc": {
+  "command_spec": "srgc",
+  "history_label": "srgc",
+  "normalize": "srgc",
+  "tool_spec": null
+ },
+ "sssc": {
+  "command_spec": "sssc",
+  "history_label": "sssc",
+  "normalize": "sssc",
+  "tool_spec": null
+ },
+ "star align": {
+  "command_spec": null,
+  "history_label": "star_align",
+  "normalize": "star_align",
+  "tool_spec": null
+ },
+ "star registration": {
+  "command_spec": null,
+  "history_label": "star_register",
+  "normalize": "star_register",
+  "tool_spec": null
+ },
+ "star stretch": {
+  "command_spec": null,
+  "history_label": "star_stretch",
+  "normalize": "star_stretch",
+  "tool_spec": "star_stretch"
+ },
+ "star_align": {
+  "command_spec": null,
+  "history_label": "star_align",
+  "normalize": "star_align",
+  "tool_spec": null
+ },
+ "star_alignment": {
+  "command_spec": null,
+  "history_label": "star_align",
+  "normalize": "star_align",
+  "tool_spec": null
+ },
+ "star_register": {
+  "command_spec": null,
+  "history_label": "star_register",
+  "normalize": "star_register",
+  "tool_spec": null
+ },
+ "star_removal": {
+  "command_spec": "remove_stars",
+  "history_label": "remove_stars",
+  "normalize": "remove_stars",
+  "tool_spec": null
+ },
+ "star_stretch": {
+  "command_spec": "star_stretch",
+  "history_label": "star_stretch",
+  "normalize": "star_stretch",
+  "tool_spec": "star_stretch"
+ },
+ "star_white_balance": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "star_white_balance",
+  "tool_spec": "white_balance"
+ },
+ "starless_syqon": {
+  "command_spec": "syqon_starless",
+  "history_label": null,
+  "normalize": "starless_syqon",
+  "tool_spec": null
+ },
+ "starnet": {
+  "command_spec": "remove_stars",
+  "history_label": "remove_stars",
+  "normalize": "remove_stars",
+  "tool_spec": null
+ },
+ "starstretch": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "starstretch",
+  "tool_spec": "star_stretch"
+ },
+ "starxterminator": {
+  "command_spec": null,
+  "history_label": "rcastro",
+  "normalize": "rcastro",
+  "tool_spec": null
+ },
+ "stat stretch": {
+  "command_spec": null,
+  "history_label": "stat_stretch",
+  "normalize": "stat stretch",
+  "tool_spec": null
+ },
+ "stat_stretch": {
+  "command_spec": "stat_stretch",
+  "history_label": "stat_stretch",
+  "normalize": "stat_stretch",
+  "tool_spec": "stat_stretch"
+ },
+ "statistical stretch": {
+  "command_spec": null,
+  "history_label": "stat_stretch",
+  "normalize": "stat_stretch",
+  "tool_spec": "stat_stretch"
+ },
+ "statistical_stretch": {
+  "command_spec": null,
+  "history_label": "stat_stretch",
+  "normalize": "stat_stretch",
+  "tool_spec": "stat_stretch"
+ },
+ "statstretch": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "statstretch",
+  "tool_spec": "stat_stretch"
+ },
+ "stellar_registration": {
+  "command_spec": null,
+  "history_label": "star_register",
+  "normalize": "star_register",
+  "tool_spec": null
+ },
+ "stretch": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "stretch",
+  "tool_spec": "stat_stretch"
+ },
+ "stretch_stars": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "stretch_stars",
+  "tool_spec": null
+ },
+ "survey_gradient": {
+  "command_spec": "srgc",
+  "history_label": "srgc",
+  "normalize": "srgc",
+  "tool_spec": null
+ },
+ "survey_reference_gradient_correction": {
+  "command_spec": null,
+  "history_label": "srgc",
+  "normalize": "srgc",
+  "tool_spec": null
+ },
+ "swap r \u2194 b": {
+  "command_spec": null,
+  "history_label": "swap_rb",
+  "normalize": "swap_rb",
+  "tool_spec": null
+ },
+ "swap r/b": {
+  "command_spec": null,
+  "history_label": "swap_rb",
+  "normalize": "swap_rb",
+  "tool_spec": null
+ },
+ "swap_r_b": {
+  "command_spec": null,
+  "history_label": "swap_rb",
+  "normalize": "swap_rb",
+  "tool_spec": null
+ },
+ "swap_rb": {
+  "command_spec": null,
+  "history_label": "swap_rb",
+  "normalize": "swap_rb",
+  "tool_spec": null
+ },
+ "syqon_axiom": {
+  "command_spec": "syqon_starless",
+  "history_label": null,
+  "normalize": "syqon_axiom",
+  "tool_spec": null
+ },
+ "syqon_denoise": {
+  "command_spec": "syqon_prism",
+  "history_label": null,
+  "normalize": "syqon_denoise",
+  "tool_spec": null
+ },
+ "syqon_prism": {
+  "command_spec": "syqon_prism",
+  "history_label": null,
+  "normalize": "syqon_prism",
+  "tool_spec": null
+ },
+ "syqon_starless": {
+  "command_spec": "syqon_starless",
+  "history_label": null,
+  "normalize": "syqon_starless",
+  "tool_spec": null
+ },
+ "syqontools": {
+  "command_spec": null,
+  "history_label": "syqontools",
+  "normalize": "syqontools",
+  "tool_spec": null
+ },
+ "texture": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "texture",
+  "tool_spec": "texture_clarity"
+ },
+ "texture and clarity": {
+  "command_spec": null,
+  "history_label": "texture_clarity",
+  "normalize": "texture_clarity",
+  "tool_spec": "texture_clarity"
+ },
+ "texture clarity": {
+  "command_spec": null,
+  "history_label": "texture_clarity",
+  "normalize": "texture_clarity",
+  "tool_spec": "texture_clarity"
+ },
+ "texture_clarity": {
+  "command_spec": null,
+  "history_label": "texture_clarity",
+  "normalize": "texture_clarity",
+  "tool_spec": "texture_clarity"
+ },
+ "textureclarity": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "textureclarity",
+  "tool_spec": "texture_clarity"
+ },
+ "uhs": {
+  "command_spec": null,
+  "history_label": "ghs",
+  "normalize": "ghs",
+  "tool_spec": null
+ },
+ "universal_hyperbolic_stretch": {
+  "command_spec": "ghs",
+  "history_label": "ghs",
+  "normalize": "ghs",
+  "tool_spec": null
+ },
+ "unwarp": {
+  "command_spec": null,
+  "history_label": "unwarp",
+  "normalize": "unwarp",
+  "tool_spec": null
+ },
+ "wave scale dark enhancer": {
+  "command_spec": null,
+  "history_label": "wavescale_dark_enhance",
+  "normalize": "wave scale dark enhancer",
+  "tool_spec": null
+ },
+ "wave scale hdr": {
+  "command_spec": null,
+  "history_label": "wavescale_hdr",
+  "normalize": "wave scale hdr",
+  "tool_spec": null
+ },
+ "wavescale": {
+  "command_spec": "wavescale_hdr",
+  "history_label": "wavescale_hdr",
+  "normalize": "wavescale_hdr",
+  "tool_spec": "wavescale_hdr"
+ },
+ "wavescale dark enhancer": {
+  "command_spec": null,
+  "history_label": "wavescale_dark_enhance",
+  "normalize": "wavescale_dark_enhance",
+  "tool_spec": "wavescale_dark_enhance"
+ },
+ "wavescale hdr": {
+  "command_spec": null,
+  "history_label": "wavescale_hdr",
+  "normalize": "wavescale hdr",
+  "tool_spec": null
+ },
+ "wavescale_dark_enhance": {
+  "command_spec": "wavescale_dark_enhance",
+  "history_label": "wavescale_dark_enhance",
+  "normalize": "wavescale_dark_enhance",
+  "tool_spec": "wavescale_dark_enhance"
+ },
+ "wavescale_dark_enhancer": {
+  "command_spec": "wavescale_dark_enhance",
+  "history_label": "wavescale_dark_enhance",
+  "normalize": "wavescale_dark_enhance",
+  "tool_spec": "wavescale_dark_enhance"
+ },
+ "wavescale_de": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "wavescale_de",
+  "tool_spec": "wavescale_dark_enhance"
+ },
+ "wavescale_hdr": {
+  "command_spec": "wavescale_hdr",
+  "history_label": "wavescale_hdr",
+  "normalize": "wavescale_hdr",
+  "tool_spec": "wavescale_hdr"
+ },
+ "wavescaledarkenhance": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "wavescaledarkenhance",
+  "tool_spec": "wavescale_dark_enhance"
+ },
+ "wavescalede": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "wavescalede",
+  "tool_spec": "wavescale_dark_enhance"
+ },
+ "wavescalehdr": {
+  "command_spec": "wavescale_hdr",
+  "history_label": "wavescale_hdr",
+  "normalize": "wavescale_hdr",
+  "tool_spec": "wavescale_hdr"
+ },
+ "wb": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "wb",
+  "tool_spec": "white_balance"
+ },
+ "white balance": {
+  "command_spec": null,
+  "history_label": "white_balance",
+  "normalize": "white_balance",
+  "tool_spec": "white_balance"
+ },
+ "white_balance": {
+  "command_spec": "white_balance",
+  "history_label": "white_balance",
+  "normalize": "white_balance",
+  "tool_spec": "white_balance"
+ },
+ "whitebalance": {
+  "command_spec": null,
+  "history_label": null,
+  "normalize": "whitebalance",
+  "tool_spec": "white_balance"
+ },
+ "wsde": {
+  "command_spec": "wavescale_dark_enhance",
+  "history_label": "wavescale_dark_enhance",
+  "normalize": "wavescale_dark_enhance",
+  "tool_spec": "wavescale_dark_enhance"
+ }
+}

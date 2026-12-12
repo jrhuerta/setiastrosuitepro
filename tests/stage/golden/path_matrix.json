@@ -1,0 +1,222 @@
+{
+ "buckets": {
+  "abe": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "background_neutral": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "banding_blaster": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "clahe": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "error"
+  },
+  "curves": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "halo_b_gon": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "levels": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "error"
+  },
+  "morphology": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "pedestal": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "error"
+  },
+  "remove_green": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "rgb_align": {
+   "cli": "reference",
+   "drop": "no-edit",
+   "replay": "no-edit",
+   "script": "error"
+  },
+  "satchroma": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "error"
+  },
+  "star_stretch": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "stat_stretch": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "texture_clarity": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "error"
+  },
+  "wavescale_dark_enhance": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "wavescale_hdr": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "white_balance": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  }
+ },
+ "detail": {
+  "abe": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "background_neutral": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "banding_blaster": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "clahe": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "error CommandError: Unknown command_id 'clahe' (normalized='clahe')"
+  },
+  "curves": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "halo_b_gon": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "levels": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "error CommandError: Unknown command_id 'levels' (normalized='levels')"
+  },
+  "morphology": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "pedestal": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "error CommandError: Unknown command_id 'pedestal' (normalized='pedestal')"
+  },
+  "remove_green": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "rgb_align": {
+   "cli": "reference",
+   "drop": "no-edit",
+   "replay": "no-edit",
+   "script": "error CommandError: Unknown command_id 'rgb_align' (normalized='rgb_align')"
+  },
+  "satchroma": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "error CommandError: Unknown command_id 'satchroma' (normalized='satchroma')"
+  },
+  "star_stretch": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "stat_stretch": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "texture_clarity": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "error CommandError: Unknown command_id 'texture_clarity' (normalized='texture_clarity')"
+  },
+  "wavescale_dark_enhance": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "wavescale_hdr": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  },
+  "white_balance": {
+   "cli": "reference",
+   "drop": "same",
+   "replay": "same",
+   "script": "same"
+  }
+ }
+}

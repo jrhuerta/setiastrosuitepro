@@ -53,3 +53,25 @@ collect_ignore = [
     ]
     if not (TARGET / "setiastro" / "saspro" / module).exists()
 ]
+
+
+# ── tiers (PLAN.md §4.2) ─────────────────────────────────────────────────────
+# fast  = everything not marked stage or heavy (budget < 60 s): `make fast`
+# stage = the whole suite (budget 5–10 min): `make stage`
+# Whole files that drive real dialogs or the real app, and every rgb_align case (5–16 s each), are stage.
+STAGE_FILES = {
+    "tests/tool_layer/test_dialog_apply_colour_group.py",
+    "tests/tool_layer/test_dialog_apply_detail_group.py",
+    "tests/tool_layer/test_dialog_apply_stretch_group.py",
+    "tests/tool_layer/test_rgb_align_translation_and_metadata.py",
+    "tests/characterization/test_process_tools.py",
+    "tests/characterization/test_apply_contract.py",
+}
+
+
+def pytest_collection_modifyitems(config, items):
+    import pytest
+    for item in items:
+        rel = Path(str(item.fspath)).resolve().relative_to(HQ).as_posix()
+        if rel in STAGE_FILES or "rgb_align" in item.nodeid:
+            item.add_marker(pytest.mark.stage)

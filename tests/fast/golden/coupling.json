@@ -1,0 +1,9 @@
+{
+ "drop_handler_if_cid_branches": 81,
+ "drop_handler_message_boxes": 63,
+ "getattr_on_main_window": 431,
+ "main_window_finders": 25,
+ "qsettings_constructions": 532,
+ "replay_if_branches": 51,
+ "top_level_widgets_calls": 32
+}
