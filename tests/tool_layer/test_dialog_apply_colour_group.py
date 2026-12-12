@@ -186,7 +186,8 @@ def old_module(name):
         return _OLD_CACHE[name]
     try:
         src = subprocess.check_output(
-            ["git", "show", f"{OLD_COMMIT}:src/setiastro/saspro/{name}.py"], cwd=REPO,
+            ["git", "show", f"{OLD_COMMIT}:src/setiastro/saspro/{name}.py"],
+            cwd=os.environ.get("SASPRO_SRC", REPO),   # the SAS Pro checkout holds the history
             stderr=subprocess.DEVNULL).decode("utf-8")
     except Exception as e:      # no git / no history: the old-behaviour comparison cannot run
         pytest.skip(f"pre-migration source unavailable: {e}")

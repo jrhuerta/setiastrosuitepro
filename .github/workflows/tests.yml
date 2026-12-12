@@ -47,6 +47,9 @@ jobs:
           path: saspro
           fetch-depth: 1
 
+      - name: Fetch the pre-migration commit the colour-group dialog tests compare with
+        run: git -C saspro fetch -q --depth=1 https://github.com/setiastro/setiastrosuitepro 18f78bd1f4251bb29aeb9b1fc8f2404aff5b49d6 || true
+
       - name: Qt runtime libraries
         run: |
           sudo apt-get update -q
