@@ -112,11 +112,15 @@ setiastrosuitepro
 | `src/setiastro/saspro/gui/` | Main window, menus, toolbars and docks |
 | `src/setiastro/saspro/widgets/` | Shared widgets and image-display helpers |
 | `src/setiastro/saspro/imageops/` | Lower-level image algorithms |
+| `src/setiastro/saspro/ops/`, `tool_specs/`, `tool_cores/` | Scripting, commands and the tool layer: Qt-free tool cores that the dialogs, shortcuts, scripts and the command line share |
+| `src/setiastro/saspro/legacy/` | Image loading and saving (`load_image`, `save_image`) |
 | `src/setiastro/saspro/cosmicclarity_engines/` | Cosmic Clarity inference engines |
 | `src/setiastro/saspro/docs/` | The built-in help pages |
 | `src/setiastro/saspro/translations/` | Interface translations |
 | `src/setiastro/data/`, `src/setiastro/images/` | Bundled catalogs, icons and images |
 | `ops/` | Build and release tools, run from the repository root |
+
+For a module-by-module map (which file holds which tool, and how a tool runs from a menu, a shortcut, a script or the command line), see [`CLAUDE.md`](CLAUDE.md).
 
 ## Contributing
 
