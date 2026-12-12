@@ -1,0 +1,55 @@
+"""Point every suite at one SAS Pro checkout.
+
+SASPRO_SRC is the checkout under test (default: the clean `upstream-dev` worktree next to this one).
+The suites were written to live inside the repo and find the code at `<repo>/src`, so this file keeps
+a `src` symlink at the root of refactor-hq that points into SASPRO_SRC. It also puts that path first
+on sys.path and PYTHONPATH (for subprocess tests), and fails fast if `setiastro` is imported from
+anywhere else, for example the editable install of the main checkout in .venv.
+"""
+from __future__ import annotations
+
+import os
+import sys
+from pathlib import Path
+
+HQ = Path(__file__).resolve().parents[1]
+SASPRO_SRC = Path(os.environ.get("SASPRO_SRC", HQ.parent / "upstream-dev")).resolve()
+TARGET = SASPRO_SRC / "src"
+if not (TARGET / "setiastro" / "saspro").is_dir():
+    raise RuntimeError(f"SASPRO_SRC={SASPRO_SRC} is not a SAS Pro checkout (no src/setiastro/saspro)")
+
+LINK = HQ / "src"
+if LINK.is_symlink() and LINK.resolve() != TARGET:
+    LINK.unlink()
+if not LINK.exists():
+    LINK.symlink_to(TARGET, target_is_directory=True)
+
+sys.path.insert(0, str(LINK))
+os.environ["PYTHONPATH"] = os.pathsep.join([str(LINK), *filter(None, [os.environ.get("PYTHONPATH")])])
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
+import setiastro  # noqa: E402
+
+_where = Path(setiastro.__file__).resolve()
+if TARGET.resolve() not in _where.parents:
+    raise RuntimeError(f"setiastro imported from {_where}, not from {TARGET}. Check PYTHONPATH / editable installs.")
+
+
+def pytest_report_header(config):
+    import subprocess
+    try:
+        sha = subprocess.run(["git", "-C", str(SASPRO_SRC), "rev-parse", "--short=8", "HEAD"],
+                             capture_output=True, text=True, check=True).stdout.strip()
+    except Exception:
+        sha = "?"
+    return f"SASPRO_SRC: {SASPRO_SRC} @ {sha}"
+
+
+# Suites for code that exists only in some checkouts (the Siril compatibility work is local, not upstream).
+collect_ignore = [
+    name for name, module in [
+        ("test_siril_compat.py", "ops/siril_compat.py"),
+        ("test_siril_environment.py", "ops/siril_environment.py"),
+    ]
+    if not (TARGET / "setiastro" / "saspro" / module).exists()
+]
