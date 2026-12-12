@@ -30,6 +30,8 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 | `QSettings(` sites | 532 |
 | `except Exception` | 9,096 |
 
+- Pushed `refactor-hq` and `refactor/S0.0-code-map` (b6c752de) to the fork; mirrored `fork/dev` to 3cd130b1. The PR to Frank waits on our review of the diff.
+
 **Next:** S0.0 PR to Frank → S0.7 / S0.1 / S0.2 → S1.4, S1.7, S1.3.
 
 ---
