@@ -8,10 +8,10 @@ PYTEST = $(PY) -m pytest -W ignore -p no:randomly
 .PHONY: fast stage heavy golden metrics sync hotzones
 
 fast:            ## every refactor step, before every commit (< 60 s)
-	$(PYTEST) -q -m "not stage and not heavy" --durations=5 tests
+	$(PYTEST) -q -rs -m "not stage and not heavy" --durations=5 tests
 
 stage:           ## before a PR that ends a stage or touches dispatch, apply_edit, I/O, stacking; nightly CI
-	$(PYTEST) -q -m "not heavy" --durations=10 tests
+	$(PYTEST) -q -rs -m "not heavy" --durations=10 tests
 
 heavy:           ## models / GPU (none yet)
 	$(PYTEST) -q -m heavy tests
