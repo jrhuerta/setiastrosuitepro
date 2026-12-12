@@ -32,6 +32,7 @@
     + src/setiastro/saspro/app_context.py          # S5: documents, log, settings, jobs
     ~ src/setiastro/saspro/stacking_suite.py       # S7 only, last, after asking
   </ve-files>
+  <ve-revision v="2"><li>Approved. One PR open upstream at a time, so the three tracks take turns.</li><li>S2, the dispatcher, comes first after S0 and S1.</li><li>New Qt-free files go in a new <code>core/</code> subpackage, proposed to Frank with the S4 plan page.</li><li>Frank approves each pixel-changing kernel PR; we ask him for a test-mode hook.</li></ve-revision>
   <ve-why>
     <ve-quote via="discord" from="you">a clean cut separation between UI, application surface, tools and algorithms.</ve-quote>
     <ve-quote via="discord" from="Frank (setiastro)">yes i'm all for it … just dont break anything lol</ve-quote>
@@ -66,7 +67,7 @@
 
 <ve-plan>
 
-  <ve-claim check="Every PR merges with no conflict on Frank's side, and sync.sh never shows a CONFLICT older than one day.">
+  <ve-claim rev="2" check="Every PR merges with no conflict on Frank's side, and sync.sh never shows a CONFLICT older than one day.">
     <p>Frank never resolves our conflicts or adopts a new pattern.</p>
     <ve-flow label="Frank pushes to origin dev about 6 times a day. sync.sh mirrors origin dev to fork dev. Each item gets a branch refactor/id from origin dev, pushed to the fork, and sent to origin dev as a PR under 500 lines. The private refactor-hq branch holds tests that run against any branch.">
       <ve-node id="frank" at="1 1" sub="~6 commits/day">Frank</ve-node>
@@ -81,8 +82,8 @@
       <ve-edge from="hq" to="br" async label="tests run"/>
     </ve-flow>
     <ve-ask id="openprs" q="How many of our PRs may be open upstream at once?">
-      <ve-opt value="2" default note="at most 1 touching main_window, shortcuts or doc_manager">Two</ve-opt>
-      <ve-opt value="1" note="slower, never two to review">One</ve-opt>
+      <ve-opt value="2" note="at most 1 touching main_window, shortcuts or doc_manager">Two</ve-opt>
+      <ve-opt value="1" default note="slower, never two to review">One</ve-opt>
       <ve-opt value="3" note="faster, more rebases">Three</ve-opt>
     </ve-ask>
 
@@ -123,7 +124,7 @@
           <tr><td>R6</td><td>"What moved where" table in every PR; CODEMAP.md updated after the merge</td><td>his main worry</td></tr>
           <tr><td>R7</td><td>Normalize ids on read, never rewrite stored ids</td><td>saved shortcuts and projects</td></tr>
           <tr><td>R8–R9</td><td>No churn, never touch translations; keep the <code>tr()</code> context class</td><td>bulk translation regeneration (F-007)</td></tr>
-          <tr><td>R10, R15</td><td>Check hot zones; at most 2 PRs open; send PRs in his merge windows</td><td>fewer conflicts on his side</td></tr>
+          <tr><td>R10, R15</td><td>Check hot zones; one PR open at a time; send PRs in his merge windows</td><td>fewer conflicts on his side</td></tr>
           <tr><td>R11–R13</td><td>No scaffolding in code; no tests upstream; a golden re-record needs a reason</td><td>what he cleaned up in dc580287</td></tr>
           <tr><td>R14</td><td>Stacking suite, SFCC and WIMI only in S7</td><td>his condition</td></tr>
         </tbody>
@@ -362,9 +363,9 @@
 
 <section class="roadmap" id="roadmap" aria-label="Stages">
   <p class="ve-label caps">Stages and critical path</p>
-  <h2>S0 and S1 come first; three tracks then run in parallel; S7 comes last</h2>
+  <h2>S0 and S1 come first; three tracks then take turns, one PR at a time; S7 comes last</h2>
   <figure>
-    <ve-flow label="S0 safety net leads to S1 bug fixes and to three tracks. Track A: S2 dispatcher then S3 tools. Track B: S4 document then S5 app surface. Track C: S6 kernels. All three tracks lead to S8 ratchets, then S7 stacking, SFCC and WIMI after asking. Tracks A and B share main_window.py, so only one of their PRs is open at a time.">
+    <ve-flow label="S0 safety net leads to S1 bug fixes and to three tracks. Track A: S2 dispatcher then S3 tools. Track B: S4 document then S5 app surface. Track C: S6 kernels. All three tracks lead to S8 ratchets, then S7 stacking, SFCC and WIMI after asking. Only one PR is open upstream at a time, so the tracks take turns, starting with track A.">
       <ve-node id="s0" at="1 2" sub="tests · map · CI" key>S0 safety net</ve-node>
       <ve-node id="s1" at="2 1" sub="7 bug fixes">S1 bugs</ve-node>
       <ve-node id="s2" at="2 2" sub="track A">S2 dispatcher</ve-node>
@@ -385,7 +386,7 @@
       <ve-edge from="s6" to="s8"/>
       <ve-edge from="s8" to="s7" async label="Frank agrees"/>
     </ve-flow>
-    <figcaption><span class="fig-n">Fig. 2</span>The critical path runs S0 → S2 → S3 → S8. S1 and S6 can land at any time.</figcaption>
+    <figcaption><span class="fig-n">Fig. 2</span>The critical path runs S0 → S2 → S3 → S8. S1 and S6 fit in between, one PR at a time.</figcaption>
   </figure>
 
   <table>

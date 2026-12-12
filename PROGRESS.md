@@ -4,6 +4,15 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-12 (review) · upstream 3cd130b1 · D2, D4, D5, D10, D11
+
+- **Plan approved** on the review page (https://claude.ai/artifact/QaVnwMS7L4Y2x82zreJYZK, now v2).
+- Decisions: **D10** one PR open upstream at a time, so the tracks take turns; **D11** S2 (dispatcher) first after S0/S1; **D2** new Qt-free files go in a new `core/` subpackage, to be proposed to Frank with the S4 plan page; **D4** Frank approves each pixel-changing kernel PR; **D5** ask Frank for `SASPRO_TEST_MODE`.
+- The reply marked D10 "kept as proposed" but picked **One** (the page's default was Two). Applied One.
+- **Next:** S0.7 → S0.1 → S0.2.
+
+---
+
 ## 2026-12-12 (later) · upstream 3cd130b1 · S0.0, D9
 
 - **Decision D9:** the code map stays private. It is for us and guides the refactor, so no upstream PR. Moved to `CODEMAP.md` here. The main checkout loads it through `CLAUDE.local.md`, a symlink excluded in `.git/info/exclude`. The untracked `CLAUDE.md` there was removed. Rule R6 is now: a "What moved where" table in each PR, and `CODEMAP.md` updated here after each merge.

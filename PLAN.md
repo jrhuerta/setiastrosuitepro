@@ -1,6 +1,6 @@
 # SAS Pro architecture plan: separate UI, application surface, tools and algorithms
 
-**Status:** draft 2, 2026-12-12, against upstream `dev` @ 3cd130b1. It replaces draft 1 (faeb859a) after two conversations with Frank (setiastro).
+**Status:** draft 2, approved on the review page 2026-12-12 (decisions D2, D4, D5, D10, D11), against upstream `dev` @ 3cd130b1. It replaces draft 1 (faeb859a) after two conversations with Frank (setiastro).
 
 **Where this lives:** the orphan branch `refactor-hq` on our fork (`jrhuerta/setiastrosuitepro`), checked out at `.worktrees/refactor-hq`. That branch never merges into `dev`, so nothing here can leak into an upstream PR.
 
@@ -81,7 +81,7 @@ Frank commits about 6 times a day, with fast batch merges, and works mostly in `
 | R7 | **Never canonicalize stored ids on write.** Normalize when reading. Every spelling ever saved must keep resolving. | Saved shortcuts, bundles and `.sas` files hold old ids. |
 | R8 | **Byte-minimal diffs.** No formatter, no whitespace churn, LF endings. Never touch `translations/`. | He regenerates translations in bulk (40 files in 3cd130b1), so any PR that touches them conflicts. |
 | R9 | **Keep translation contexts.** A method with `self.tr()` strings stays in a class of the same name. A moved class keeps its name. | The context is the class name, so moving the strings loses their translations. |
-| R10 | **Stay out of hot zones.** Check `hotzones.sh` first. At most 2 of our PRs are open at once, and at most 1 of them touches `main_window.py`, `shortcuts.py` or `doc_manager.py`. | Fewer conflicts on his side. |
+| R10 | **Stay out of hot zones.** Check `hotzones.sh` first. **Only one of our PRs is open upstream at a time** (D10). The next one goes up after it merges or closes. | Fewer conflicts on his side. |
 | R11 | **No scaffolding in code.** No "added in a later PR" comments and no debug prints. Series notes go in the PR description. | He removed exactly these in dc580287. |
 | R12 | **Tests never go upstream** unless he asks for them. | He untracks them on purpose. |
 | R13 | **Re-recording a golden is a decision, not a fix.** Each changed key gets a one-line reason and the commit that caused it. | ABE (S1.3): a re-record can bake in a bug. |
@@ -145,7 +145,7 @@ S0.5 (upstream test mode) runs in parallel; S0.4 needs it.
 S1 items are independent: send them early, they build trust.
 ```
 
-Three tracks can run in parallel after S0: **A** dispatch and tools (S2, S3), **B** document and app surface (S4, S5), **C** kernels (S6). Tracks A and B both touch `main_window.py`, so rule R10 applies: only one of those PRs may be open at a time.
+After S0 there are three tracks: **A** dispatch and tools (S2, S3), **B** document and app surface (S4, S5), **C** kernels (S6). Only one PR is open upstream at a time (D10), so the tracks interleave rather than run in parallel. Track A goes first (D11). Work on the next item, such as its tests and its picture, can be prepared on the fork while a PR waits.
 
 ---
 
@@ -482,14 +482,16 @@ The baseline counts were taken with `metrics.sh`, so later columns are directly 
 | Id | Question | Answer / recommendation | State |
 |---|---|---|---|
 | D1 | Where do tests live? | Private, on `refactor-hq`. Frank untracks tests on purpose. | ☑ decided 2026-12-12 |
-| D2 | Where do **new** Qt-free files go (Document, History, AppContext): next to the code they split from, or a new `core/` subpackage? | **Open, not yet discussed with Frank.** What he declined is narrower: moving the **existing** 5k-line loader into `core.io`, because "that loses history and collides with ongoing work" (his reply to draft 1, under "What I did: step 4, in a smaller form"). New files have no history to lose. Both options are possible: (a) next to the code, as his `image_manager_qt` split did; (b) a `core/` subpackage, like the `tool_cores/` and `tool_specs/` packages he already accepted. Recommendation: (b), since new files lose no history and he accepted `tool_cores/`. Decide on the review page, then propose it to Frank with the S4 plan page. Existing modules never move either way (R5). | open |
+| D2 | Where do **new** Qt-free files go (Document, History, AppContext): next to the code they split from, or a new `core/` subpackage? | **Our choice (review, 2026-12-12): a new `core/` subpackage.** Propose it to Frank with the S4 plan page before the first S4 PR; if he says no, fall back to (a). Background: What he declined is narrower: moving the **existing** 5k-line loader into `core.io`, because "that loses history and collides with ongoing work" (his reply to draft 1, under "What I did: step 4, in a smaller form"). New files have no history to lose. Both options are possible: (a) next to the code, as his `image_manager_qt` split did; (b) a `core/` subpackage, like the `tool_cores/` and `tool_specs/` packages he already accepted. Why (b): new files lose no history, and he accepted `tool_cores/`. Existing modules never move either way (R5). | ◐ ours decided; Frank to confirm |
 | D3 | How do we enforce the layers? | Runtime-coupling ratchets on the fork (S8), not import-linter upstream | ☑ |
-| D4 | Who approves pixel-changing consolidation (S6.8–S6.10) and golden re-records? | Frank, per PR | ask |
-| D5 | Upstream `SASPRO_TEST_MODE` hook? | Recommend yes | ask |
+| D4 | Who approves pixel-changing consolidation (S6.8–S6.10) and golden re-records? | Frank, per PR, with before/after numbers (review, 2026-12-12) | ☑ |
+| D5 | Upstream `SASPRO_TEST_MODE` hook? | Yes: ask Frank (S0.5) (review, 2026-12-12) | ◐ ask him |
 | D6 | Stacking settings with conflicting defaults (S1.10): which value is right? | Frank, per key | ask |
 | D7 | Canonical ids for Aberration AI, SyQon and Cosmic Clarity | `aberration_ai` → `aberrationai` done upstream. For the others, keep the UI's spelling and alias the other. | ◐ |
 | D8 | Where the plan, tests and pages live | Orphan branch `refactor-hq` on the fork | ☑ 2026-12-12 |
 | D9 | Send the code map (`CLAUDE.md` + README rows) upstream? | No. It is for us and guides the refactor. Kept as `CODEMAP.md` on `refactor-hq`. Offer it to Frank later only if he asks where things are. | ☑ 2026-12-12 |
+| D10 | How many of our PRs may be open upstream at once? | One (review, 2026-12-12) | ☑ |
+| D11 | Which stage comes first after S0 and S1? | S2, the dispatcher. `main_window.py` is quiet for Frank right now (F-008). | ☑ |
 
 ---
 
