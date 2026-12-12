@@ -4,6 +4,13 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-12 (later) · upstream 3cd130b1 · S0.0, D9
+
+- **Decision D9:** the code map stays private. It is for us and guides the refactor, so no upstream PR. Moved to `CODEMAP.md` here. The main checkout loads it through `CLAUDE.local.md`, a symlink excluded in `.git/info/exclude`. The untracked `CLAUDE.md` there was removed. Rule R6 is now: a "What moved where" table in each PR, and `CODEMAP.md` updated here after each merge.
+- The branch `refactor/S0.0-code-map` (b6c752de) is still on the fork and won't be sent.
+
+---
+
 ## 2026-12-12 · upstream 3cd130b1 · S0.0, D1, D3, D8
 
 **Agreement.** Frank agreed to incremental work toward a clean separation of UI, application surface, tools and algorithms. His conditions: nothing breaks; no huge PRs; the stacking suite, SFCC and WIMI come last; and he must still know where things are.

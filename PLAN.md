@@ -9,6 +9,7 @@
 | `PLAN.md` (this file) | What we will do, in what order, and how we test it. It is the only place that holds status (the ☐/◐/☑ marks). |
 | `PROGRESS.md` | Dated log, newest first: what landed, upstream syncs, metric snapshots, weekly reports. |
 | `FINDINGS.md` | Everything we learn on the way (bugs, traps, facts that change the plan), each with an id `F-###`. |
+| `CODEMAP.md` | Private code map: where every module lives and how a tool runs. Loaded locally as `CLAUDE.local.md` (symlink). Not sent upstream (D9). |
 | `pages/` | Visual-explainer sources (`*.src.html`) and the rendered pages, with their artifact links (§5). |
 | `scripts/` | `sync.sh` (upstream sync and drift report), `hotzones.sh` (where Frank is working), `metrics.sh` (§9 numbers), `imports.py` and `scc.py` (import graph). |
 | `tests/` | The private test suites (S0). They run against any SAS Pro checkout. |
@@ -24,7 +25,7 @@ Overview page ("why"): https://claude.ai/artifact/Hjjp2AB6L9XuGDuu6ZAWwd
 **Frank's conditions, in his words:**
 - "just don't break anything";
 - "no huge PRs, no massive overhauls";
-- "i won't know where to find things anymore". This is his main worry. We answer it with `CLAUDE.md` (code map) and the README, which are updated in every PR (rule R6).
+- "i won't know where to find things anymore". This is his main worry. Every PR answers it with a "What moved where" table, and old import paths keep working (R5, R6). Our own map, `CODEMAP.md`, stays private (D9).
 
 **End state.** Each layer may import only from the layers below it.
 
@@ -65,7 +66,7 @@ Frank commits about 6 times a day, with fast batch merges, and works mostly in `
 5. **Branch:** create `refactor/<id>-<slug>` from `origin/dev`. Write the smallest diff, then run the fast tier.
 6. **PR:** use the template in §1.4. Run the stage tier if the PR ends a stage or touches dispatch, `apply_edit`, I/O or stacking. Push to `fork` and open the PR into `setiastro:dev`.
 7. **While it is open:** run `sync.sh` daily. If it reports CONFLICT, we rebase that day. If he changed the same function, we close the PR and redo it on top of his version. **Conflicts are always ours to solve.**
-8. **After the merge:** mark the item ☑ with the PR number, add a `PROGRESS.md` entry, and update `CLAUDE.md` §6 if anything moved. At the end of a stage, run `metrics.sh` and make the recap page.
+8. **After the merge:** mark the item ☑ with the PR number, add a `PROGRESS.md` entry, and update `CODEMAP.md` if anything moved. At the end of a stage, run `metrics.sh` and make the recap page.
 
 ### 1.3 Rules (each comes from something that already happened)
 
@@ -76,7 +77,7 @@ Frank commits about 6 times a day, with fast batch merges, and works mostly in `
 | R3 | **One seam per PR.** Under about 500 changed lines, and a move is never in the same PR as a behaviour change. | His median commit is 95 lines, and he merges easy PRs within hours. |
 | R4 | **Behaviour changes get their own PR,** named as such, with before/after numbers. | He has to be able to judge it in one read. |
 | R5 | **No renames.** New code goes in new files. Old import paths keep working through re-exports. | 0 renames in 6 months, and he finds code by memory. |
-| R6 | **Every PR updates `CLAUDE.md`.** That covers the module map (§4), the "Where code moved" table (§6), and the "How a tool runs" table (§1) when dispatch changes. The PR description also has a "What moved where" section. | His main worry. |
+| R6 | **Every PR has a "What moved where" table** in its description. When it merges, `CODEMAP.md` on `refactor-hq` is updated: the module map, the "Where code moved" table, and "How a tool runs" if dispatch changed. | His main worry; and our map must stay true. |
 | R7 | **Never canonicalize stored ids on write.** Normalize when reading. Every spelling ever saved must keep resolving. | Saved shortcuts, bundles and `.sas` files hold old ids. |
 | R8 | **Byte-minimal diffs.** No formatter, no whitespace churn, LF endings. Never touch `translations/`. | He regenerates translations in bulk (40 files in 3cd130b1), so any PR that touches them conflicts. |
 | R9 | **Keep translation contexts.** A method with `self.tr()` strings stays in a class of the same name. A moved class keeps its name. | The context is the class name, so moving the strings loses their translations. |
@@ -122,7 +123,7 @@ goldens changed: none | key: old → new — cause <sha>
 
 | Stage | Name | Depends on | Status | PRs merged / planned |
 |---|---|---|---|---|
-| S0 | Safety net: code map, private tests, test mode, fork CI | — | ◐ (S0.0 drafted) | 0 / 2 upstream |
+| S0 | Safety net: code map, private tests, test mode, fork CI | — | ◐ (S0.0 done, private) | 0 / 1 upstream |
 | S1 | Known bug fixes | S0.2 | ◐ (4 fixed upstream) | 0 / 7 |
 | S2 | One id, one dispatcher | S0 | ☐ | 0 / 7 |
 | S3 | Finish the tool layer (~45 tools) | S2.3 | ☐ | 0 / ~30 |
@@ -201,7 +202,7 @@ In `refactor-hq/tests/`. They run against any checkout given by `SASPRO_SRC` (th
 - [ ] no golden changed, or each change listed with its cause
 - [ ] coupling counts did not grow
 - [ ] old import paths and ids still work
-- [ ] `CLAUDE.md` updated (R6); "What moved where" section filled in
+- [ ] "What moved where" section filled in (R6); `CODEMAP.md` updated on `refactor-hq` after the merge
 - [ ] diff under ~500 lines, no churn, rebased on today's `origin/dev`
 - [ ] the `PLAN.md` row and `PROGRESS.md` updated
 
@@ -226,11 +227,11 @@ Pages make each step easy to see, for us before we change code and for Frank bef
 
 ## S0 · Safety net
 
-Exit criteria: `CLAUDE.md` merged upstream; fast tier < 60 s and green on `origin/dev`; stage tier green on `origin/dev`; fork CI running nightly.
+Exit criteria: `CODEMAP.md` in place; fast tier < 60 s and green on `origin/dev`; stage tier green on `origin/dev`; fork CI running nightly.
 
 | Id | Work | Where | Tests / proof | PR | ☐ |
 |---|---|---|---|---|---|
-| S0.0 | **Code map.** `CLAUDE.md` (how a tool runs, documents and undo, main window mixins, every module by area, "Where code moved", notes for agents) plus a README *Project layout* pointer. Send it to Frank first, so he can correct it. | `CLAUDE.md`, `README.md` | every module is listed once; every path exists (checked by a script) | branch `refactor/S0.0-code-map` (b6c752de), PR not opened | ◐ awaiting review |
+| S0.0 | **Code map**, private: `CODEMAP.md` on `refactor-hq` (how a tool runs, documents and undo, main-window mixins, every module by area, "Where code moved", notes for agents), loaded locally through a `CLAUDE.local.md` symlink. The upstream branch `refactor/S0.0-code-map` (b6c752de) will not be sent (D9). | `refactor-hq/CODEMAP.md` | every top-level module listed once; every path exists (checked by a script) | — | ☑ private |
 | S0.1 | Create `tests/`: restore the suites from `tool-layer/4-tool-migrations` (`git archive … tests`), the 3 loose tests and the local stacking/Siril tests. `conftest` reads `SASPRO_SRC` and asserts the import path. A `Makefile` with `fast`, `stage` and `heavy`. | `refactor-hq/tests` | suites import from the right tree | — | ☐ |
 | S0.2 | Bring the suites up to today's `origin/dev`. The 26 failures at faeb859a are intended dc580287 changes. Re-record the stat_stretch (knee), levels (K), clahe (128 px) and abe (ds 4) goldens, **using a frame of at least 192×256 for ABE** (S1.3). Turn the 6 Curves "differ by > 2e-4" tests into parity tests (the difference is now 0.0). The satchroma mono test patches `information`, not `critical`. Delete `test_core_without_apply_result_gives_a_clear_error`. Remove stat_stretch from `KNOWN_DIFFERENCES`. Add `_afn_models_for_group` and `_drizzle_gauss_sigma` to the stacking fake. Then check again against 3cd130b1. | `refactor-hq/tests` | all green except the S1 xfails | — | ☐ |
 | S0.3 | New fast tests: defaults parity, one-preset dialog-vs-headless parity per migrated tool, id-table golden, coupling-count ratchet, `test_io_loads_without_qt` | `refactor-hq/tests` | fast tier < 60 s | — | ☐ |
@@ -455,7 +456,7 @@ The baseline counts were taken with `metrics.sh`, so later columns are directly 
 | Risk | Mitigation |
 |---|---|
 | We block Frank: he hits a conflict, or has to learn a new pattern | §1.2 loop: we rebase or redo, never him. R2 (the old way keeps working). R10 (hot zones, PR limits). |
-| Frank can't find things | R6: `CLAUDE.md` is updated in every PR. Re-exports keep the old paths. A "What moved where" section in every PR. |
+| Frank can't find things | R5 re-exports keep the old paths; R6 "What moved where" in every PR. Offer him `CODEMAP.md` if he ever wants it (D9). |
 | Our facts go stale under his daily changes | Loop step 3 (check again before starting); `sync.sh` watch list; nightly CI against `origin/dev`; monthly plan-review page |
 | He rewrites or reverts a PR | Small PRs; a before/after page for structural ones; ask before each stage |
 | Saved shortcuts, bundles or histories stop resolving | R7; persisted-format fixtures |
@@ -468,12 +469,11 @@ The baseline counts were taken with `metrics.sh`, so later columns are directly 
 
 ## 11. Next steps
 
-1. **S0.0:** send Frank the `CLAUDE.md` code map as the first PR, so he can correct it. This answers his main worry before any code moves.
-2. **S0.7, S0.1, S0.2:** set up `refactor-hq` (watch list, first sync, restore and update the suites).
-3. **S1.4, S1.7, S1.3:** small user-visible fixes. S1.4 is a classifier that was only half fixed. S1.7 is a one-line change.
-4. **S0.5:** ask Frank about test mode (D5). It is useful to him too: no modal on quit and no network calls in tests.
-5. **S0.3:** defaults-parity and dialog-parity tests for the 20 migrated tools.
-6. **S2 kickoff page** (`generate-visual-plan`), then S2.1.
+1. **S0.7, S0.1, S0.2:** set up `refactor-hq` (watch list, first sync, restore and update the suites).
+2. **S1.4, S1.7, S1.3:** small user-visible fixes. S1.4 is a classifier that was only half fixed. S1.7 is a one-line change.
+3. **S0.5:** ask Frank about test mode (D5). It is useful to him too: no modal on quit and no network calls in tests.
+4. **S0.3:** defaults-parity and dialog-parity tests for the 20 migrated tools.
+5. **S2 kickoff page** (`generate-visual-plan`), then S2.1.
 
 ---
 
@@ -489,6 +489,7 @@ The baseline counts were taken with `metrics.sh`, so later columns are directly 
 | D6 | Stacking settings with conflicting defaults (S1.10): which value is right? | Frank, per key | ask |
 | D7 | Canonical ids for Aberration AI, SyQon and Cosmic Clarity | `aberration_ai` → `aberrationai` done upstream. For the others, keep the UI's spelling and alias the other. | ◐ |
 | D8 | Where the plan, tests and pages live | Orphan branch `refactor-hq` on the fork | ☑ 2026-12-12 |
+| D9 | Send the code map (`CLAUDE.md` + README rows) upstream? | No. It is for us and guides the refactor. Kept as `CODEMAP.md` on `refactor-hq`. Offer it to Frank later only if he asks where things are. | ☑ 2026-12-12 |
 
 ---
 
