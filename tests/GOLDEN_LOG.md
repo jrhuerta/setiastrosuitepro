@@ -2,6 +2,15 @@
 
 Every golden change, newest first: `file:key: old → new — cause <sha>`. A golden changes only when the cause is a named upstream commit or one of our behaviour-change PRs (PLAN.md R13). Re-record with `make golden`, then add the lines here in the same commit.
 
+## 2026-12-12 · first recordings against upstream 853f1484 (S0.3, S0.4)
+
+| Golden | What it holds | Work list it gives |
+|---|---|---|
+| `fast/golden/id_table.json` | 258 command-id spellings → normalize / CommandSpec / ToolSpec / History label | S2.1 must keep or log every row |
+| `fast/golden/coupling.json` | ceilings: 81 drop branches, 51 replay branches, 63 message boxes in the drop handler, 25 finders, 32 `topLevelWidgets()`, 431 `getattr(mw, …)`, 532 `QSettings(` | only fall (S8) |
+| `stage/golden/path_matrix.json` | 18 migrated tools × drop / replay / script vs CLI | 6 script errors (F-015), rgb_align no-edit (F-014) |
+| `stage/golden/persisted_shortcuts.json` | 262 spellings × Shortcuts v1 / v2: kept or dropped | 139 dropped (F-016) |
+
 ## 2026-12-12 · re-recorded against upstream 853f1484 (S0.2)
 
 The suites were last recorded on the `tool-layer/4-tool-migrations` branch, before dc580287.

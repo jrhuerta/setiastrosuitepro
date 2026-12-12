@@ -34,7 +34,8 @@ def test_every_path_gives_what_it_gave(tmp_path):
         (home / d).mkdir(parents=True)
     env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"),
            "XDG_DATA_HOME": str(home / "data"), "XDG_CACHE_HOME": str(home / "cache"),
-           "QT_QPA_PLATFORM": "offscreen", "SASPRO_NEW_INSTANCE": "1"}
+           "QT_QPA_PLATFORM": "offscreen", "SASPRO_NEW_INSTANCE": "1",
+           "SASPRO_INSTANCE": f"test{os.getpid()}"}
     res = tmp_path / "matrix.json"
     proc = subprocess.run([sys.executable, str(HERE / "_path_matrix_app.py"), str(res)],
                           env=env, capture_output=True, text=True, timeout=900)

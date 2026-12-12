@@ -30,7 +30,8 @@ def test_app_starts_opens_a_fits_and_quits(tmp_path):
         (home / d).mkdir(parents=True)
     env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"),
            "XDG_DATA_HOME": str(home / "data"), "XDG_CACHE_HOME": str(home / "cache"),
-           "QT_QPA_PLATFORM": "offscreen", "SASPRO_NEW_INSTANCE": "1"}
+           "QT_QPA_PLATFORM": "offscreen", "SASPRO_NEW_INSTANCE": "1",
+           "SASPRO_INSTANCE": f"test{os.getpid()}"}
     out = tmp_path / "result.json"
     proc = subprocess.run([sys.executable, str(HERE / "_smoke_app.py"), str(frame), str(out)],
                           env=env, capture_output=True, text=True, timeout=200)

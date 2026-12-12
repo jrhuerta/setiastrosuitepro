@@ -1,0 +1,77 @@
+# Private test tiers against SAS Pro (PLAN.md S0.6). Lives only on the fork's refactor-hq branch.
+# - nightly: fast + stage against upstream setiastro/setiastrosuitepro@dev (drift detection, §4.1)
+# - push to refactor-hq: fast + stage against upstream dev (the tests themselves changed)
+# - manual: any repo/ref, e.g. jrhuerta/setiastrosuitepro@refactor/S1.4-classifier before opening a PR
+name: tests
+
+on:
+  schedule:
+    - cron: "17 9 * * *"          # 03:17 CST, before Frank's morning merge window
+  push:
+    branches: [refactor-hq]
+  workflow_dispatch:
+    inputs:
+      repo:
+        description: SAS Pro repository to test
+        default: setiastro/setiastrosuitepro
+      ref:
+        description: branch, tag or sha
+        default: dev
+      tier:
+        description: fast or stage
+        default: stage
+
+concurrency:
+  group: tests-${{ github.event_name }}-${{ inputs.ref || 'dev' }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      QT_QPA_PLATFORM: offscreen
+      SASPRO_SRC: ${{ github.workspace }}/saspro
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Check out the tests (refactor-hq)
+        uses: actions/checkout@v4
+        with:
+          path: hq
+
+      - name: Check out SAS Pro
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ inputs.repo || 'setiastro/setiastrosuitepro' }}
+          ref: ${{ inputs.ref || 'dev' }}
+          path: saspro
+          fetch-depth: 1
+
+      - name: Qt runtime libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 \
+            libfontconfig1 libdbus-1-3 libglib2.0-0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: saspro/requirements.txt
+
+      - name: Install SAS Pro's pinned requirements
+        run: |
+          python -m pip install -q --upgrade pip
+          python -m pip install -q -r saspro/requirements.txt pytest
+
+      - name: Which SAS Pro
+        run: git -C saspro log -1 --format='%H %ad %s' --date=short
+
+      - name: Fast tier
+        working-directory: hq
+        run: make fast PY=python
+
+      - name: Stage tier
+        if: ${{ (inputs.tier || 'stage') == 'stage' }}
+        working-directory: hq
+        run: make stage PY=python

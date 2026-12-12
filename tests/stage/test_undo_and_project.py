@@ -22,7 +22,8 @@ def test_undo_redo_and_project_round_trip(tmp_path):
         (home / d).mkdir(parents=True)
     env = {**os.environ, "HOME": str(home), "XDG_CONFIG_HOME": str(home / "config"),
            "XDG_DATA_HOME": str(home / "data"), "XDG_CACHE_HOME": str(home / "cache"),
-           "QT_QPA_PLATFORM": "offscreen", "SASPRO_NEW_INSTANCE": "1", "SMOKE_TMP": str(tmp_path)}
+           "QT_QPA_PLATFORM": "offscreen", "SASPRO_NEW_INSTANCE": "1",
+           "SASPRO_INSTANCE": f"test{os.getpid()}", "SMOKE_TMP": str(tmp_path)}
     res = tmp_path / "r.json"
     proc = subprocess.run([sys.executable, str(HERE / "_undo_project_app.py"), str(res)],
                           env=env, capture_output=True, text=True, timeout=400)

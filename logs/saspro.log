@@ -247,3 +247,111 @@
 2026-12-12 18:03:45,893 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
 2026-12-12 18:03:45,894 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
 2026-12-12 18:03:49,468 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:00,879 - root - INFO - ============================================================
+2026-12-12 18:05:00,879 - root - INFO - SASpro 2.2.3 starting — logs/saspro.log
+2026-12-12 18:05:00,879 - root - INFO - Logging initialized -> logs/saspro.log
+2026-12-12 18:05:00,879 - root - INFO - Platform: linux
+2026-12-12 18:05:00,879 - root - INFO - PyInstaller bundle: False
+2026-12-12 18:05:00,879 - root - INFO - Open-file limit: 524288 at start, now 524288
+2026-12-12 18:05:00,879 - root - INFO - File dialogs: native dialogs (not macOS)
+2026-12-12 18:05:00,992 - root - INFO - Faulthandler crash log: logs/saspro_crash.log
+2026-12-12 18:05:02,291 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:02,318 - root - INFO - [warmup] numba layer was pre-resolved by main thread: omp
+2026-12-12 18:05:02,627 - root - WARNING - Qt: This plugin does not support raise() (None:0)
+2026-12-12 18:05:03,112 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:03,117 - root - WARNING - Qt: This plugin does not support raise() (None:0)
+2026-12-12 18:05:03,174 - root - INFO - Numba threading layer (as seen from warmup): omp
+2026-12-12 18:05:03,199 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:03,199 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:03,200 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:07,913 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:18,922 - root - INFO - ============================================================
+2026-12-12 18:05:18,922 - root - INFO - SASpro 2.2.3 starting — logs/saspro.log
+2026-12-12 18:05:18,922 - root - INFO - Logging initialized -> logs/saspro.log
+2026-12-12 18:05:18,922 - root - INFO - Platform: linux
+2026-12-12 18:05:18,922 - root - INFO - PyInstaller bundle: False
+2026-12-12 18:05:18,922 - root - INFO - Open-file limit: 524288 at start, now 524288
+2026-12-12 18:05:18,922 - root - INFO - File dialogs: native dialogs (not macOS)
+2026-12-12 18:05:19,035 - root - INFO - Faulthandler crash log: logs/saspro_crash.log
+2026-12-12 18:05:20,348 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:20,374 - root - INFO - [warmup] numba layer was pre-resolved by main thread: omp
+2026-12-12 18:05:20,674 - root - WARNING - Qt: This plugin does not support raise() (None:0)
+2026-12-12 18:05:21,158 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:21,165 - root - WARNING - Qt: This plugin does not support raise() (None:0)
+2026-12-12 18:05:21,227 - root - INFO - Numba threading layer (as seen from warmup): omp
+2026-12-12 18:05:21,244 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:21,244 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:21,246 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:24,940 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:05:50,389 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:06:12,150 - root - INFO - ============================================================
+2026-12-12 18:06:12,150 - root - INFO - SASpro 2.2.3 starting — logs/saspro.log
+2026-12-12 18:06:12,150 - root - INFO - Logging initialized -> logs/saspro.log
+2026-12-12 18:06:12,150 - root - INFO - Platform: linux
+2026-12-12 18:06:12,150 - root - INFO - PyInstaller bundle: False
+2026-12-12 18:06:12,150 - root - INFO - Open-file limit: 524288 at start, now 524288
+2026-12-12 18:06:12,150 - root - INFO - File dialogs: native dialogs (not macOS)
+2026-12-12 18:06:12,266 - root - INFO - Faulthandler crash log: logs/saspro_crash.log
+2026-12-12 18:06:13,937 - root - INFO - [single-instance] primary listening on 'SASpro-v3-jrhuerta-test-638716'
+2026-12-12 18:06:14,471 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:06:14,507 - root - INFO - [warmup] numba layer was pre-resolved by main thread: omp
+2026-12-12 18:06:19,949 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:06:20,732 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:06:34,902 - root - INFO - ============================================================
+2026-12-12 18:06:34,902 - root - INFO - SASpro 2.2.3 starting — logs/saspro.log
+2026-12-12 18:06:34,902 - root - INFO - Logging initialized -> logs/saspro.log
+2026-12-12 18:06:34,903 - root - INFO - Platform: linux
+2026-12-12 18:06:34,903 - root - INFO - PyInstaller bundle: False
+2026-12-12 18:06:34,903 - root - INFO - Open-file limit: 524288 at start, now 524288
+2026-12-12 18:06:34,903 - root - INFO - File dialogs: native dialogs (not macOS)
+2026-12-12 18:06:35,017 - root - INFO - Faulthandler crash log: logs/saspro_crash.log
+2026-12-12 18:06:36,150 - root - INFO - [single-instance] primary listening on 'SASpro-v3-jrhuerta-ctl639079'
+2026-12-12 18:06:36,318 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:06:36,345 - root - INFO - [warmup] numba layer was pre-resolved by main thread: omp
+2026-12-12 18:06:36,665 - root - WARNING - Qt: This plugin does not support raise() (None:0)
+2026-12-12 18:06:37,136 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:06:37,139 - root - WARNING - Qt: This plugin does not support raise() (None:0)
+2026-12-12 18:06:37,201 - root - INFO - Numba threading layer (as seen from warmup): omp
+2026-12-12 18:06:37,223 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:06:37,223 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:06:37,224 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:06:41,932 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:06:43,434 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:01,799 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:02,283 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:02,779 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:22,994 - root - INFO - ============================================================
+2026-12-12 18:07:22,995 - root - INFO - SASpro 2.2.3 starting — logs/saspro.log
+2026-12-12 18:07:22,995 - root - INFO - Logging initialized -> logs/saspro.log
+2026-12-12 18:07:22,995 - root - INFO - Platform: linux
+2026-12-12 18:07:22,995 - root - INFO - PyInstaller bundle: False
+2026-12-12 18:07:22,995 - root - INFO - Open-file limit: 524288 at start, now 524288
+2026-12-12 18:07:22,995 - root - INFO - File dialogs: native dialogs (not macOS)
+2026-12-12 18:07:23,109 - root - INFO - Faulthandler crash log: logs/saspro_crash.log
+2026-12-12 18:07:24,404 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:24,431 - root - INFO - [warmup] numba layer was pre-resolved by main thread: omp
+2026-12-12 18:07:24,740 - root - WARNING - Qt: This plugin does not support raise() (None:0)
+2026-12-12 18:07:25,226 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:25,230 - root - WARNING - Qt: This plugin does not support raise() (None:0)
+2026-12-12 18:07:25,289 - root - INFO - Numba threading layer (as seen from warmup): omp
+2026-12-12 18:07:25,313 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:25,313 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:25,314 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:37,037 - root - INFO - ============================================================
+2026-12-12 18:07:37,037 - root - INFO - SASpro 2.2.3 starting — logs/saspro.log
+2026-12-12 18:07:37,037 - root - INFO - Logging initialized -> logs/saspro.log
+2026-12-12 18:07:37,037 - root - INFO - Platform: linux
+2026-12-12 18:07:37,037 - root - INFO - PyInstaller bundle: False
+2026-12-12 18:07:37,037 - root - INFO - Open-file limit: 524288 at start, now 524288
+2026-12-12 18:07:37,037 - root - INFO - File dialogs: native dialogs (not macOS)
+2026-12-12 18:07:37,154 - root - INFO - Faulthandler crash log: logs/saspro_crash.log
+2026-12-12 18:07:38,464 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:38,490 - root - INFO - [warmup] numba layer was pre-resolved by main thread: omp
+2026-12-12 18:07:38,796 - root - WARNING - Qt: This plugin does not support raise() (None:0)
+2026-12-12 18:07:39,295 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:39,298 - root - WARNING - Qt: This plugin does not support raise() (None:0)
+2026-12-12 18:07:39,361 - root - INFO - Numba threading layer (as seen from warmup): omp
+2026-12-12 18:07:39,382 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:39,382 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:39,383 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 18:07:42,970 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
