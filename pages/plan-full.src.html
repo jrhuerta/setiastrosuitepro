@@ -203,9 +203,9 @@
 +   ctx.log(…) · ctx.history.remember(…)
 </script>
     </ve-calls>
-    <ve-ask id="core" q="Where does new Qt-free code (Document, History, AppContext) live?">
-      <ve-opt value="inplace" default note="his image_manager_qt pattern; no new package">New files next to the code they split from</ve-opt>
-      <ve-opt value="core" note="cleaner layering; he declined core.io, so ask first">A new core/ subpackage</ve-opt>
+    <ve-ask id="core" q="Where should new Qt-free files (Document, History, AppContext) go? Frank has not said.">
+      <ve-opt value="inplace" note="matches his image_manager_qt split; layers stay implicit">Next to the code they split from</ve-opt>
+      <ve-opt value="core" default note="layers visible in the tree; propose it to Frank first">A new core/ subpackage</ve-opt>
     </ve-ask>
 
     <ve-claim check="S4.1 tests pin undo depth, names, metadata and .sas round trip on dev before any change.">
@@ -276,7 +276,7 @@
         <thead><tr><th>Item</th><th>Work</th><th>Pixels</th></tr></thead>
         <tbody>
           <tr><td>S6.1, S6.2′</td><td>I/O goldens; a test that <code>legacy.image_manager</code> stays Qt-free</td><td>no</td></tr>
-          <tr><td>S6.2–S6.4</td><td><span class="chip ok">done upstream</span> his way (image_manager_qt split, lazy astropy.wcs); the move to core.io was declined</td><td>—</td></tr>
+          <tr><td>S6.2–S6.4</td><td><span class="chip ok">done upstream</span> his way (image_manager_qt split, lazy astropy.wcs); he declined moving the existing loader to core.io (history, collisions)</td><td>—</td></tr>
           <tr><td>S6.5–S6.7</td><td>mfdeconv shared defs (~4k lines in 3 copies); sep plumbing; one <code>celestial_wcs(hdr)</code></td><td>no / small</td></tr>
           <tr><td>S6.8–S6.10</td><td>one mask blend; one stretch guard; mfdeconv drift fixes</td><td><b>yes</b></td></tr>
           <tr><td>S6.11–S6.12</td><td>one raw ADU reader; cheap Qt-free modules</td><td>no</td></tr>

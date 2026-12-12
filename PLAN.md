@@ -375,12 +375,12 @@ Why: tools find the app by walking parents and probing attribute names (~32 find
 
 Why: shared helpers exist, but tools keep copies that have drifted apart.
 
-**Update 2026-12-12 (3cd130b1):** Frank did the I/O part his way. The Qt classes went to `legacy/image_manager_qt.py`, and `astropy.wcs` and `color_space_manager` are imported lazily. `legacy.image_manager` now imports without Qt (F-002), and loader import time went from 1,040 ms to 260 ms. He declined moving I/O to `core/io` (D2). So S6.2–S6.4 are replaced by S6.1 (the I/O goldens, still needed) and S6.2′ (keep it Qt-free with a test).
+**Update 2026-12-12 (3cd130b1):** Frank did the I/O part his way. The Qt classes went to `legacy/image_manager_qt.py`, and `astropy.wcs` and `color_space_manager` are imported lazily. `legacy.image_manager` now imports without Qt (F-002), and loader import time went from 1,040 ms to 260 ms. He declined moving the existing loader into `core/io` ("loses history and collides with ongoing work"). So S6.2–S6.4 are replaced by S6.1 (the I/O goldens, still needed) and S6.2′ (keep it Qt-free with a test).
 
 | Id | Work | Tests | Pixel change? | PR | ☐ |
 |---|---|---|---|---|---|
 | S6.1 | I/O goldens in saspro-tests: round trips per format/depth, headers, ROWORDER flip + WCS, BAYERPAT from a secondary HDU, XISF FITSKeywords + SIP, multi-extension bundle, NaN policy, recovery path, min-max i8/i16/i32 normalisation (riskiest) | green on `dev` | no | — | ☐ |
-| S6.2 | ~~Move I/O to `core/io`~~ | — | — | — | ✕ declined (D2); done in place upstream |
+| S6.2 | ~~Move I/O to `core/io`~~ | — | — | — | ✕ declined by Frank (moving existing code); done in place upstream |
 | S6.2′ | `test_io_loads_without_qt` in the fast tier, so `legacy.image_manager` stays Qt-free | fast tier | no | — | ☐ |
 | S6.3 | `ImageManager`/`MaskManager` split out of the loader; colour-space import made lazy | — | no | 3cd130b1 | ☑ upstream |
 | S6.4 | ~~Repoint importers~~: no longer needed, since the old path is Qt-free | — | — | — | ✕ not needed |
@@ -482,7 +482,7 @@ The baseline counts were taken with `metrics.sh`, so later columns are directly 
 | Id | Question | Answer / recommendation | State |
 |---|---|---|---|
 | D1 | Where do tests live? | Private, on `refactor-hq`. Frank untracks tests on purpose. | ☑ decided 2026-12-12 |
-| D2 | May new Qt-free code go in a `core/` subpackage (new files, no renames)? | He declined moving I/O to `core.io` ("loses history, collides with his work"). Default: split in place with re-exports, as he did with `image_manager_qt`. New *additional* files (like `tool_cores/`) are fine. Ask before creating `core/`. | ◐ |
+| D2 | Where do **new** Qt-free files go (Document, History, AppContext): next to the code they split from, or a new `core/` subpackage? | **Open, not yet discussed with Frank.** What he declined is narrower: moving the **existing** 5k-line loader into `core.io`, because "that loses history and collides with ongoing work" (his reply to draft 1, under "What I did: step 4, in a smaller form"). New files have no history to lose. Both options are possible: (a) next to the code, as his `image_manager_qt` split did; (b) a `core/` subpackage, like the `tool_cores/` and `tool_specs/` packages he already accepted. Recommendation: (b), since new files lose no history and he accepted `tool_cores/`. Decide on the review page, then propose it to Frank with the S4 plan page. Existing modules never move either way (R5). | open |
 | D3 | How do we enforce the layers? | Runtime-coupling ratchets on the fork (S8), not import-linter upstream | ☑ |
 | D4 | Who approves pixel-changing consolidation (S6.8–S6.10) and golden re-records? | Frank, per PR | ask |
 | D5 | Upstream `SASPRO_TEST_MODE` hook? | Recommend yes | ask |
