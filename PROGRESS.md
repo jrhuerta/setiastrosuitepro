@@ -15,6 +15,8 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 - **S0.5** Branch `refactor/S0.5-test-mode` (3d5fde17, +28 lines, 4 files) pushed to the fork; **no PR** (D5: ask Frank first). `test_test_mode.py` passes on it. A control run on upstream stays stuck on the welcome window.
 - **S0.6** `.github/workflows/tests.yml` runs fast + stage nightly against upstream dev, and on push or on demand for any repo/ref. The fork's default branch is now `refactor-hq`.
 - `make fast`: **315 passed, 3 xfailed in 23.5 s**. `make stage`: **604 passed, 7 skipped, 3 xfailed in 6 min 21 s**.
+- **CI green on GitHub** (run 49040636201): fast 315 passed in 41 s; stage 604 passed, 8 skipped, 3 xfailed in 7 min 11 s. The first run skipped 45 because the shallow checkout lacked 18f78bd1, which the colour-group dialog tests compare with. They now read history from `SASPRO_SRC`, and CI fetches that commit.
+- **S0 exit criteria met.** S0.5 waits on Frank's answer.
 
 **To send Frank** (one message):
 1. S0.5: "Would you take a `SASPRO_TEST_MODE=1` switch? It's 28 lines in 4 files: it skips the welcome window, tip of the day and update check, skips the Exit box, and uses its own instance socket. Branch: refactor/S0.5-test-mode."
