@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="en" data-register="blueprint">
+<head>
+<title>SAS Pro architecture: the main window is the only API</title>
+<meta name="claude:search" content="An architecture review of a large Python and Qt astrophotography application. Diagrams show its import cycle, how tools reach the main window, duplicated code, and a proposed layered target. It ends with a step-by-step refactor roadmap. A technical audit and refactoring plan in blueprint style.">
+<link rel="stylesheet" href="kit.css" data-ve-kit>
+<style>
+:root { --accent: oklch(0.62 0.13 245); }
+.split { display:grid; grid-template-columns: repeat(12, 1fr); gap: var(--s-5); align-items:start; }
+.split > .wide { grid-column: span 7; }
+.split > .side { grid-column: span 5; }
+@media (max-width: 900px) { .split > .wide, .split > .side { grid-column: span 12; } }
+.road { display:grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: var(--s-4); }
+.road article { border:1px solid var(--border-bright); border-radius: var(--r-2); padding: var(--s-4); }
+.road h3 { margin: var(--s-2) 0; }
+.road dl { display:grid; grid-template-columns: 7.5em 1fr; gap: var(--s-1) var(--s-3); margin:0; font-size: var(--t-small); }
+.road dt { color: var(--text-dim); }
+.road dd { margin:0; }
+.path { overflow-wrap:anywhere; }
+.bars2 { display:grid; grid-template-columns: repeat(auto-fit, minmax(300px,1fr)); gap: var(--s-5); }
+.bars2 > div > p { margin: 0 0 var(--s-2); font-size: var(--t-small); color: var(--text-dim); }
+.ve-svg .lbl { fill: var(--text); font-size: 14px; }
+.ve-svg .dim { fill: var(--text-dim); font-size: 13.5px; }
+.ve-svg .lbl { font-size: 15px; }
+.ve-svg .band { fill: var(--surface); stroke: var(--border-bright); stroke-width: 1.5; }
+.ve-svg .band.core { stroke: var(--accent); stroke-width: 2.5; }
+.ve-svg .scatter-pt { fill: var(--accent); }
+.ve-svg .scatter-pt.big { fill: var(--risk); }
+.ve-svg .tangle { fill: none; stroke: var(--text-dim); stroke-width: 1.25; }
+.layers { display:grid; gap: var(--s-2); }
+.layer { display:grid; grid-template-columns: 12rem 1fr; gap: var(--s-4); border:1px solid var(--border-bright); border-radius: var(--r-2); padding: var(--s-4); background: var(--surface); }
+.layer.core { border: 2.5px solid var(--accent); }
+.layer p { margin:0; max-width: 75ch; }
+.layer .lname small { display:block; color: var(--text-dim); font-size: var(--t-small); }
+.layer .lhead { font-weight: 600; margin-bottom: var(--s-1); }
+.layers .arrow { margin:0; padding-left: var(--s-5); color: var(--text-dim); font-family: var(--mono, monospace); font-size: var(--t-small); }
+@media (max-width: 700px) { .layer { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<nav class="ve-toc" aria-label="Sections"><div>
+<a href="#today">Today</a>
+<a href="#edit">One edit</a>
+<a href="#dispatch">Dispatch</a>
+<a href="#drags">Drags</a>
+<a href="#tools">Tool anatomy</a>
+<a href="#toollayer">Tool layer</a>
+<a href="#target">Target</a>
+<a href="#roadmap">Roadmap</a>
+</div><span class="pos"></span></nav>
+<main>
+<header>
+<p class="eyebrow">Architecture deep dive · branch <code>dev</code> @ 3cd130b1 · 2026-12-12 · corrected after the maintainer's review</p>
+<h1><span class="num">68%</span> of SAS Pro is tied to the main window by imports made at run time</h1>
+<p class="lead">The algorithms are good and often Qt-free, but every route to them runs through Qt. Module-level imports have no cycle: the coupling comes from imports inside functions, parent walks and <code>getattr(mw, …)</code>, so it appears only at run time. <b>Separate the layers in small steps, and track the run-time coupling counts so they only fall.</b></p>
+<p class="meta">584k lines of Python (plus generated translations) · 453 modules · 2,267 maintainer commits in the last 12 months</p>
+</header>
+
+<figure>
+<div class="frame"><svg class="ve-svg" viewBox="0 0 1000 450" aria-label="Left: today the main window, documents, dialogs, presets and the stacking suite all import each other inside one cycle. Right: the target has four layers that only import downward.">
+<text class="ve-tag" x="250" y="28">TODAY</text>
+<rect class="ve-bnd" x="24" y="44" width="452" height="296"/>
+<text class="ve-bnd-t" x="36" y="62">run-time cycle · 172 modules · 399k lines</text>
+<path class="tangle" d="M250 118V160M184 98H105V160M316 98H395V160"/>
+<path class="tangle" d="M171 182H184M316 182H329M171 262H184M316 262H329"/>
+<path class="tangle" d="M105 205V240M250 205V240M395 205V240"/>
+<path class="ve-e" d="M250 285V362"/><text class="ve-el r" x="258" y="330">calls</text>
+<g class="ve-n is-key"><rect class="sh" x="184" y="78" width="132" height="40"/><text x="250" y="103">MainWindow</text></g>
+<g class="ve-n"><rect class="sh" x="39" y="160" width="132" height="45"/><text x="105" y="180">DocManager</text><text class="sub" x="105" y="196">MDI-aware</text></g>
+<g class="ve-n"><rect class="sh" x="184" y="160" width="132" height="45"/><text x="250" y="180">Tool dialogs</text><text class="sub" x="250" y="196">find main win</text></g>
+<g class="ve-n"><rect class="sh" x="329" y="160" width="132" height="45"/><text x="395" y="180">shortcuts.py</text><text class="sub" x="395" y="196">7.5k lines</text></g>
+<g class="ve-n"><rect class="sh" x="39" y="240" width="132" height="45"/><text x="105" y="260">Document</text><text class="sub" x="105" y="276">QObject</text></g>
+<g class="ve-n"><rect class="sh" x="184" y="240" width="132" height="45"/><text x="250" y="260">Presets</text><text class="sub" x="250" y="276">hidden dialog</text></g>
+<g class="ve-n"><rect class="sh" x="329" y="240" width="132" height="45"/><text x="395" y="260">Stacking</text><text class="sub" x="395" y="276">45k lines</text></g>
+<g class="ve-n"><rect class="sh" x="24" y="362" width="452" height="50" stroke-dasharray="5 4"/><text x="250" y="384">Qt-free engines and kernels</text><text class="sub" x="250" y="401">17% of lines</text></g>
+
+<text class="ve-tag key" x="700" y="28">TARGET</text>
+<path class="ve-e" d="M700 110V143"/><text class="ve-el l" x="692" y="132">calls</text>
+<path class="ve-e" d="M700 205V238"/><text class="ve-el l" x="692" y="227">calls</text>
+<path class="ve-e" d="M700 300V333"/><text class="ve-el l" x="692" y="322">calls</text>
+<path class="ve-e is-gone" d="M910 360V80"/><text class="ve-x" x="910" y="226">✕</text>
+<text class="ve-tag risk" x="800" y="438">upward import fails CI</text>
+<g class="ve-n"><rect class="sh" x="540" y="50" width="320" height="60"/><text x="700" y="76">UI</text><text class="sub" x="700" y="94">dialogs · views · shell</text></g>
+<g class="ve-n"><rect class="sh" x="540" y="145" width="320" height="60"/><text x="700" y="171">App services</text><text class="sub" x="700" y="189">documents · jobs · settings</text></g>
+<g class="ve-n"><rect class="sh" x="540" y="240" width="320" height="60"/><text x="700" y="266">Tools</text><text class="sub" x="700" y="284">registry · specs · cores</text></g>
+<g class="ve-n is-key"><rect class="sh" x="540" y="335" width="320" height="77"/><text x="700" y="364">Core</text><text class="sub" x="700" y="382">algorithms · I/O · model</text><text class="sub" x="700" y="399">numpy only, no display</text></g>
+</svg></div>
+<figcaption><span class="fig-n"></span>Today the Qt-free algorithms are only reachable through a cycle of UI modules; the target puts them at the bottom of four layers that import only downward.</figcaption>
+</figure>
+<div class="kpis">
+  <div class="kpi"><span class="ve-label">Lines in modules that import Qt</span><span class="val"><span data-count="83">83</span><span class="unit">%</span></span><ve-waffle value="83" note="17% Qt-free" label="83 of 100 lines are in modules that import PyQt6"></ve-waffle></div>
+  <div class="kpi"><span class="ve-label">Modules in one cycle (function-local imports)</span><span class="val"><span data-count="172">172</span></span><ve-waffle value="68" note="32% outside" label="The cycle holds 399k of 584k lines, about 68%"></ve-waffle></div>
+  <div class="kpi"><span class="ve-label"><code>except Exception</code> handlers</span><span class="val"><span data-count="9104">9,104</span></span><ve-waffle value="43" note="other handlers" label="3,958 of 9,104 handlers only pass, about 43%"></ve-waffle></div>
+  <div class="kpi"><span class="ve-label">Tracked tests on dev</span><span class="val"><span data-count="0">0</span></span><span class="ve-label">39 test files merged in #157–#160, then untracked on purpose in dc580287 (<code>git rm --cached</code>, kept outside git); no CI</span></div>
+</div>
+
+
+<section id="today">
+<p class="ve-label caps">Today</p>
+<h2>Eleven classes carry the app, and the main window holds them together</h2>
+<figure>
+<ve-flow label="Main classes on dev and how they use each other">
+  <ve-node id="mw" at="2 1" key sub="11 mixins" data-ref="mw">MainWindow</ve-node>
+  <ve-node id="sw" at="1 2" sub="5.8k lines">SubWindow</ve-node>
+  <ve-node id="dm" at="2 2" sub="active doc" data-ref="dm">DocManager</ve-node>
+  <ve-node id="io" at="3 2" sub="load_image" data-ref="io">Image I/O</ve-node>
+  <ve-node id="swap" at="1 3" shape="db" sub="undo files">SwapManager</ve-node>
+  <ve-node id="doc" at="2 3" sub="QObject" data-ref="doc">Document</ve-node>
+  <ve-node id="dlg" at="3 3" sub="~110 tools">Tool dialogs</ve-node>
+  <ve-node id="set" at="4 3" shape="db" sub="531 sites">QSettings</ve-node>
+  <ve-node id="pre" at="3 4" sub="*_preset.py">Presets</ve-node>
+  <ve-node id="eng" at="4 4" sub="Qt-free">Engines</ve-node>
+  <ve-edge from="mw" to="dm" label="owns"/>
+  <ve-edge from="dm" to="io" label="loads"/>
+  <ve-edge from="dm" to="sw" label="asks MDI" hot/>
+  <ve-edge from="dm" to="doc" label="creates"/>
+  <ve-edge from="doc" to="swap" label="snapshots"/>
+  <ve-edge from="dlg" to="doc" label="apply_edit"/>
+  <ve-edge from="dlg" to="set" label="reads"/>
+  <ve-edge from="pre" to="dlg" label="builds"/>
+  <ve-edge from="pre" to="eng" label="calls"/>
+</ve-flow>
+<figcaption><span class="fig-n"></span>The model points at the view: <span class="ve-ref" data-ref="dm" tabindex="0">DocManager</span> takes the active document from the MDI area, so no tool can run without windows.</figcaption>
+</figure>
+<div class="ve-table"><table>
+<thead><tr><th>Concept</th><th>Class · file</th><th class="num">Lines</th><th>What it really does</th></tr></thead>
+<tbody>
+<tr><td>Shell</td><td><code>AstroSuiteProMainWindow</code> · gui/main_window.py + 11 mixins</td><td class="num">24k</td><td>Tool launcher, dispatcher, replay store, MDI owner, service locator. 14 methods shadow mixin methods; <code>changeEvent</code> is defined twice.</td></tr>
+<tr><td>Document</td><td><code>ImageDocument(QObject)</code> · doc_manager.py:1046</td><td class="num">1.4k</td><td>Public <code>image</code> and <code>metadata</code> attributes. Undo stack on disk through SwapManager. Three look-alikes (<code>_RoiViewDocument</code>, <code>LiveViewDocument</code> with <code>__getattr__</code>, <code>TableDocument</code>) share no base interface.</td></tr>
+<tr><td>Document set</td><td><code>DocManager(QObject)</code> · doc_manager.py:3029</td><td class="num">2.1k</td><td>File open (<code>_open_path</code>, 690 lines), save, duplicate, and the active document, read from the MDI subwindow.</td></tr>
+<tr><td>View</td><td><code>ImageSubWindow(QWidget)</code> · subwindow.py:752</td><td class="num">5.8k</td><td>Rendering, zoom, preview tabs, drop target for commands, history menu.</td></tr>
+<tr><td>I/O</td><td><code>load_image</code> / <code>save_image</code> · legacy/image_manager.py</td><td class="num">5.6k</td><td>The real I/O layer, imported by 58 files. Since 3cd130b1 it imports without Qt: <code>ImageManager</code> and <code>MaskManager</code> moved to <code>legacy/image_manager_qt.py</code> with a lazy re-export, and <code>astropy.wcs</code> is imported lazily (loader import 1,040 → 260 ms).</td></tr>
+<tr><td>Commands</td><td><code>CommandSpec</code> · ops/commands.py</td><td class="num">2.3k</td><td>Qt-free registry with 39 entries. Only scripts use it; the drop handler does not.</td></tr>
+</tbody></table></div>
+</section>
+
+<section id="edit">
+<p class="ve-label caps">One edit</p>
+<h2>A shortcut drop needs a QApplication, a hidden dialog, and an 82-branch method</h2>
+<figure class="ve-steps">
+<ve-flow label="The path of a shortcut dropped on an image view">
+  <ve-node id="u" at="1 1" data-s="1">Drop shortcut</ve-node>
+  <ve-node id="sw2" at="2 1" sub="dropEvent" data-s="1">SubWindow</ve-node>
+  <ve-node id="h" at="3 1" key sub="82 if-branches" data-s="2">Drop handler</ve-node>
+  <ve-node id="p" at="3 2" sub="*_preset.py" data-s="3">Preset function</ve-node>
+  <ve-node id="d" at="2 2" sub="needs QApp" data-s="4">Hidden dialog</ve-node>
+  <ve-node id="a" at="1 2" sub="numpy" data-s="4">Algorithm</ve-node>
+  <ve-node id="e" at="2 3" sub="doc_manager:1465" data-s="5">apply_edit</ve-node>
+  <ve-node id="s" at="1 3" shape="db" data-s="6">SwapManager</ve-node>
+  <ve-node id="r" at="3 3" data-s="6">View repaints</ve-node>
+  <ve-edge from="u" to="sw2" label="MIME json" data-s="1"/>
+  <ve-edge from="sw2" to="h" label="forwards" data-s="2"/>
+  <ve-edge from="h" to="p" label="if cid ==" hot data-s="3"/>
+  <ve-edge from="p" to="d" label="builds" data-s="4"/>
+  <ve-edge from="d" to="a" label="runs" data-s="4"/>
+  <ve-edge from="d" to="e" label="writes" data-s="5"/>
+  <ve-edge from="e" to="s" label="snapshot" data-s="6"/>
+  <ve-edge from="e" to="r" label="changed" data-s="6"/>
+</ve-flow>
+<div class="ve-player">
+<ol class="ve-cap">
+<li data-n="1/6">The user drops a JSON payload <code>{command_id, preset}</code> on a view (subwindow.py:3587).</li>
+<li data-n="2/6">The view forwards it to <code>MainWindow._handle_command_drop_impl</code> (main_window.py:7756).</li>
+<li data-n="3/6">One of 82 <code>if cid ==</code> branches picks the tool. Unknown ids fall back to <code>getattr(self, f"_apply_{cid}_to_doc")</code> and then to a QAction scan.</li>
+<li data-n="4/6">Many presets build the tool's dialog off screen and call its methods. SFCC sets <code>dlg._headless = True</code> and calls <code>dlg.run_spcc()</code>.</li>
+<li data-n="5/6">The dialog writes the result with <code>doc.apply_edit</code>, one of about 70 call sites in 45 files. The 18 migrated tools now share one mask blend in <code>apply_result</code>; the rest keep their own.</li>
+<li data-n="6/6">apply_edit saves an undo snapshot to disk and emits <code>changed</code>; the view repaints.</li>
+</ol>
+<button data-go="-1" aria-label="Back">‹</button><button data-play aria-label="Play">▶</button><input type="range" aria-label="Step"><button data-go="1" aria-label="Next">›</button>
+</div>
+<figcaption><span class="fig-n"></span>The algorithm is one step out of six; everything around it is Qt, so even the command line creates an offscreen QApplication and a stub QWidget (process_cli.py:255).</figcaption>
+</figure>
+</section>
+
+<section id="dispatch">
+<p class="ve-label caps">Dispatch</p>
+<h2>Eight entry points, four dispatchers, and nine tables that name tools</h2>
+<figure>
+<ve-flow label="Eight ways to run a tool, routed through four dispatchers into apply_edit">
+  <ve-node id="m1" at="1 1">Menu · toolbar</ve-node>
+  <ve-node id="m2" at="1 2">Palette</ve-node>
+  <ve-node id="m3" at="1 3">Workflows</ve-node>
+  <ve-node id="m4" at="1 4">Shortcut drop</ve-node>
+  <ve-node id="m5" at="1 5">Replay last</ve-node>
+  <ve-node id="m6" at="1 6">Bundles</ve-node>
+  <ve-node id="m7" at="1 7">Scripts</ve-node>
+  <ve-node id="m8" at="1 8">CLI process</ve-node>
+  <ve-node id="x1" at="2 2" sub="widget params">Tool dialog</ve-node>
+  <ve-node id="x2" at="2 5" key sub="82 branches">Drop handler</ve-node>
+  <ve-node id="x3" at="2 7" sub="guesses args">Cmd runner</ve-node>
+  <ve-node id="x4" at="2 8" sub="stub QWidget">process_cli</ve-node>
+  <ve-node id="z" at="3 5" sub="~70 call sites">apply_edit</ve-node>
+  <ve-edge from="m1" to="x1" label="QAction"/>
+  <ve-edge from="m2" to="x1" label="trigger()"/>
+  <ve-edge from="m3" to="x1" label="opens only"/>
+  <ve-edge from="m4" to="x2" label="cid+preset" hot/>
+  <ve-edge from="m5" to="x2" label="cid+preset" hot/>
+  <ve-edge from="m6" to="x2" label="step list" hot/>
+  <ve-edge from="m7" to="x3" label="CommandSpec"/>
+  <ve-edge from="m8" to="x4" label="TOOLS"/>
+  <ve-edge from="x1" to="z" label="writes"/>
+  <ve-edge from="x2" to="z" label="writes"/>
+  <ve-edge from="x3" to="z" label="writes"/>
+  <ve-edge from="x4" to="z" label="writes"/>
+</ve-flow>
+<figcaption><span class="fig-n"></span>Each entry point names tools with its own table, so a new tool needs about six hand edits, and the tables already disagree.</figcaption>
+</figure>
+<div class="bars2">
+<div><p>Size of each table or switch that names tools</p>
+<ve-bars max="182" label="Tool id tables: 182 alias keys, 168 act names, 121 reg ids, 83 ops aliases, 82 drop branches, 47 editor branches, 39 CommandSpecs, 39 opener branches, 29 replay branches, 18 CLI tools">
+<ve-bar value="182">cid alias</ve-bar><ve-bar value="168">act_*</ve-bar><ve-bar value="121">reg()</ve-bar><ve-bar value="83">ops alias</ve-bar><ve-bar value="82" hot>drop if</ve-bar><ve-bar value="47">editor</ve-bar><ve-bar value="39">CmdSpec</ve-bar><ve-bar value="39">opener</ve-bar><ve-bar value="29">replay</ve-bar><ve-bar value="18">CLI</ve-bar>
+</ve-bars></div>
+<div><p>Defects that the duplication caused (found on faeb859a; the first three were fixed upstream in 3cd130b1)</p>
+<div class="ve-table"><table><tbody>
+<tr><td><span class="chip ok">fixed</span></td><td><code>shortcuts.py:3180</code> passes <code>cfg=</code> to <code>run_function_bundle_command</code>, which has no such parameter; the <code>TypeError</code> retry then passes the main window as the context.</td></tr>
+<tr><td><span class="chip ok">fixed</span></td><td><code>history_explorer.py</code> defines <code>_NAME_TO_COMMAND_ID</code> at :25 and again at :229; the second drops 12 aliases, including “levels”.</td></tr>
+<tr><td><span class="chip ok">fixed</span></td><td>Aberration AI is <code>aberrationai</code> in command_ids.py and <code>aberration_ai</code> in ops/commands.py.</td></tr>
+<tr><td><span class="chip warn">gap</span></td><td>31 tools in the drop handler have no CommandSpec, so scripts cannot run them (levels, crop, clahe, pixel_math …).</td></tr>
+<tr><td><span class="chip warn">gap</span></td><td>The drop handler shows a QMessageBox directly in 63 places, so a headless bundle can stop on a modal box.</td></tr>
+</tbody></table></div></div>
+</div>
+</section>
+
+<section id="drags">
+<p class="ve-label caps">Drags</p>
+<h2>Six structural problems slow every change; two of them block the separation</h2>
+<div class="bars2">
+<figure><ve-bars max="417" label="Ways tools reach the app: 417 active-document lookups, 288 parent() calls, 148 docman probes, 95 calls to 31 main-window finders, 32 topLevelWidgets calls">
+<ve-bar value="417">activedoc</ve-bar><ve-bar value="288">parent()</ve-bar><ve-bar value="148" hot>docman?</ve-bar><ve-bar value="95">finder()</ve-bar><ve-bar value="32">top-level</ve-bar>
+</ve-bars><figcaption><span class="fig-n"></span>Tools find the app by walking widget parents and probing attribute names; 31 separate “find main window” functions check different attributes.</figcaption></figure>
+<figure><ve-bars max="78" label="Metadata keys read for the same header: original_header 78, wcs_header 31, header 26, fits_header 25, wcs 20, image_meta 14, xisf_meta 8, FITSKeywords 7">
+<ve-bar value="78">original</ve-bar><ve-bar value="31">wcs_hdr</ve-bar><ve-bar value="26">header</ve-bar><ve-bar value="25" hot>fits_hdr</ve-bar><ve-bar value="20">wcs</ve-bar><ve-bar value="14">imagemeta</ve-bar><ve-bar value="8">xisf_meta</ve-bar><ve-bar value="7">FITSKeys</ve-bar>
+</ve-bars><figcaption><span class="fig-n"></span>Image metadata is a plain dict, and the header lives under eight different keys; <code>apply_edit</code> needs a special merge rule just to keep them.</figcaption></figure>
+</div>
+<div class="ve-table"><table>
+<thead><tr><th>Problem</th><th>Evidence on dev</th><th>What it costs</th><th>Effect on separation</th></tr></thead>
+<tbody>
+<tr><td>Main window as service locator</td><td class="num">31 finders · ~126 MainWindow names used outside gui/, most private</td><td>Renaming any MainWindow attribute can break a tool with no error.</td><td><span class="chip risk">blocks</span></td></tr>
+<tr><td>Document model needs Qt and windows</td><td><code>ImageDocument(QObject)</code>; active doc read from MDI; metadata is an untyped dict</td><td>No tool runs, and no test exercises an edit, without a QApplication.</td><td><span class="chip risk">blocks</span></td></tr>
+<tr><td>I/O sits in “legacy” and imports Qt</td><td class="num">58 importers · 101 <code>fits.open</code> calls in 33 files</td><td>A headless loader pulls in PyQt6; stacking and mfdeconv keep their own loaders.</td><td><span class="chip warn">drags</span></td></tr>
+<tr><td>Settings with no schema</td><td class="num">531 <code>QSettings(</code> · ~769 keys · 5 org/app stores</td><td>Algorithm helpers read QSettings directly; process-pool workers rebuild it.</td><td><span class="chip warn">drags</span></td></tr>
+<tr><td>Failures are silent</td><td class="num">9,104 <code>except Exception</code> · 3,958 only <code>pass</code> · 7,392 <code>hasattr/getattr</code></td><td>A broken contract shows as “nothing happened”, not as an error.</td><td><span class="chip warn">drags</span></td></tr>
+<tr><td>No safety net</td><td class="num">0 tracked tests (the merged suites were untracked a day later, by choice) · no CI · deps pinned to “*”</td><td>Every refactor depends on manual checks, and nothing stops a later commit from breaking a migrated tool.</td><td><span class="chip warn">drags</span></td></tr>
+</tbody></table></div>
+
+<h3>Monoliths are where the work happens</h3>
+<div class="bars2">
+<div><p>Largest files, thousands of lines</p>
+<ve-bars unit="k" max="46" label="Largest files: stacking_suite 45.4k lines, wimi 12.4k, main_window 11.8k, star_alignment 9.9k, mosaic 9.2k, subwindow 8.8k">
+<ve-bar value="45.4" hot>stacking</ve-bar><ve-bar value="12.4">wimi</ve-bar><ve-bar value="11.8">main_win</ve-bar><ve-bar value="9.9">staralign</ve-bar><ve-bar value="9.2">mosaic</ve-bar><ve-bar value="8.8">subwindow</ve-bar>
+</ve-bars></div>
+<div><p>Commits that touched each file in the last 6 months</p>
+<ve-bars max="174" label="Commits in 6 months: stacking_suite 174, main_window 76, shortcuts 53, star_alignment 51, plate_solver 48, toolbar_mixin 40">
+<ve-bar value="174" hot>stacking</ve-bar><ve-bar value="76">main_win</ve-bar><ve-bar value="53">shortcuts</ve-bar><ve-bar value="51">staralign</ve-bar><ve-bar value="48">platesolv</ve-bar><ve-bar value="40">toolbar</ve-bar>
+</ve-bars></div>
+</div>
+<p><code>StackingSuiteDialog</code> is one class with 584 methods; <code>register_images</code> alone is 2,667 lines. It gets about one commit a day, so contributors to it get merge conflicts often, and it cannot be tested apart from its widgets.</p>
+
+<h3>Shared helpers exist, but tools keep their own copies</h3>
+<ve-bars max="64" label="Copies: 64 identical definitions across the three mfdeconv files, 29 files call sep.extract, 27 mask-blend functions, 26 star detectors, 21 FWHM functions, 8 header-to-WCS helpers">
+<ve-bar value="64" hot>mfdeconv</ve-bar><ve-bar value="29">sep calls</ve-bar><ve-bar value="27">maskblend</ve-bar><ve-bar value="26">starfind</ve-bar><ve-bar value="21">FWHM</ve-bar><ve-bar value="8">hdr→WCS</ve-bar>
+</ve-bars>
+<p>The copies drift apart. <code>remove_gradient_stack_abe</code> exists in gradient_abe.py and stacking_suite.py and the two versions are already different. Also: 169 stretch functions in 51 files, although <code>imageops/stretch.py</code> is shared.</p>
+</section>
+
+<section id="tools">
+<p class="ve-label caps">Tool anatomy</p>
+<h2>Most tools can be split; three large ones hide the algorithm inside dialog methods</h2>
+<div class="cases">
+<div class="case" data-st="ok"><span class="chip ok">A · separate</span><h3>Core module, thin UI</h3>
+<svg class="ve-mini" viewBox="0 0 240 128" aria-label="Dialog box above a separate core box, one arrow down">
+<g class="ve-n"><rect class="sh" x="40" y="10" width="160" height="34"/><text x="120" y="32">Dialog</text></g>
+<path class="ve-e" d="M120 44V80"/>
+<g class="ve-n is-st"><rect class="sh" x="40" y="82" width="160" height="34"/><text x="120" y="104">Engine</text></g>
+</svg>
+<p class="path">Cosmic Clarity engines · mfdeconv (×3 copies)</p></div>
+<div class="case" data-st="warn"><span class="chip warn">B · separable</span><h3>Functions beside the dialog</h3>
+<svg class="ve-mini" viewBox="0 0 240 128" aria-label="One file box holding a dialog and functions, with QSettings leaking in">
+<rect class="ve-bnd" x="20" y="6" width="200" height="116"/>
+<g class="ve-n"><rect class="sh" x="40" y="16" width="160" height="34"/><text x="120" y="38">Dialog</text></g>
+<path class="ve-e" d="M120 50V78"/>
+<g class="ve-n is-st"><rect class="sh" x="40" y="80" width="160" height="34" stroke-dasharray="5 4"/><text x="120" y="102">functions + QSettings</text></g>
+</svg>
+<p class="path">abe · curves · ghs · mask_creation · pixelmath · remove_stars · plate_solver · star_alignment · continuum_subtract</p></div>
+<div class="case" data-st="risk"><span class="chip risk">C · entangled</span><h3>Algorithm in widget methods</h3>
+<svg class="ve-mini" viewBox="0 0 240 128" aria-label="Algorithm boxes inside the dialog box, reading widgets">
+<g class="ve-n"><rect class="sh" x="20" y="6" width="200" height="94"/><text x="120" y="26">Dialog</text></g>
+<g class="ve-n is-st"><rect class="sh" x="32" y="44" width="84" height="40"/><text x="74" y="69">run_spcc</text></g>
+<g class="ve-n is-st"><rect class="sh" x="124" y="44" width="84" height="40"/><text x="166" y="69">integrate</text></g>
+<text class="ve-tag risk" x="120" y="120">reads widgets</text>
+</svg>
+<p class="path">stacking_suite (45k) · sfcc (5.4k) · wimi (12.4k): about 63k lines</p></div>
+</div>
+<p>Type C tools also call <code>processEvents</code> inside the algorithm (145 times in stacking_suite, 41 in sfcc) and read <code>self.settings</code> mid-integration (356 times in stacking_suite).</p>
+</section>
+
+<section id="toollayer">
+<p class="ve-label caps">Merged</p>
+<h2>The tool layer is on dev, but cores still import upward and its tests are gone</h2>
+<figure>
+<ve-flow label="Tool layer: specs declare, cores compute, apply_result commits; some cores still import app modules">
+  <ve-node id="ts" at="1 1" sub="no numpy, no Qt">tool_specs</ve-node>
+  <ve-node id="tr" at="2 1" sub="specs">registry</ve-node>
+  <ve-node id="dl" at="1 2" sub="widgets only">Dialog</ve-node>
+  <ve-node id="tc" at="2 2" key sub="core()">tool_cores</ve-node>
+  <ve-node id="ar" at="3 2" sub="blend · undo">apply_result</ve-node>
+  <ve-node id="cl" at="1 3" sub="process CLI">CLI · shortcuts</ve-node>
+  <ve-node id="up" at="2 3" sub="widgets · CLI">App modules</ve-node>
+  <ve-node id="dc" at="3 3" sub="QObject">ImageDocument</ve-node>
+  <ve-edge from="ts" to="tr" label="declare"/>
+  <ve-edge from="dl" to="tc" label="calls"/>
+  <ve-edge from="cl" to="tc" label="calls"/>
+  <ve-edge from="tc" to="ar" label="returns"/>
+  <ve-edge from="ar" to="dc" label="apply_edit"/>
+  <ve-edge from="tc" to="up" label="imports up" gone/>
+</ve-flow>
+<figcaption><span class="fig-n"></span>The core/spec split is the correct seam; the red edge is what still holds the cores inside the cycle (it grew from 163 to 172 modules with the merge; 5 cores and the cc spec are inside it).</figcaption>
+</figure>
+<div class="split"><div class="side">
+<div class="kpi"><span class="ve-label">Replayable tools migrated</span><span class="val"><span data-count="18">18</span><span class="unit"> of ~66</span></span><ve-waffle value="27" note="still in the drop handler" label="18 of about 66 replayable command ids use the tool layer, about 27%"></ve-waffle></div>
+</div>
+<div class="wide"><ul>
+<li><span class="chip ok">right</span> One Qt-free declaration per tool, lazy cores, and one calculation shared by preview, Apply, replay and scripts (TOOL_LAYER.md).</li>
+<li><span class="chip warn">untracked</span> The 39 test files (characterization goldens and tests/tool_layer) were untracked in dc580287 with <code>git rm --cached</code>. That is the maintainer's choice: tests live outside his repo, and MIGRATION.md says the suites “are kept locally”.</li>
+<li><span class="chip ok">right</span> <code>apply_result</code> replaces per-dialog mask blends and undo naming.</li>
+<li><span class="chip warn">gap</span> <code>ops/commands.py</code> and <code>command_ids.py</code> stay, so the tool layer adds another name table until they are removed.</li>
+<li><span class="chip warn">gap</span> No import rule is enforced; cores import <code>widgets.image_utils</code>, <code>console_lines</code> and <code>process_cli</code>, and three (abe, rgb_align, wavescale_dark_enhance) still import PyQt6 inside functions.</li>
+<li><span class="chip warn">gap</span> <code>apply_result</code> still writes to <code>ImageDocument(QObject)</code>, so the CLI still needs Qt.</li>
+</ul>
+</div>
+</div>
+</section>
+
+<section id="target">
+<p class="ve-label caps">Target</p>
+<h2>Four packages, each importing only the ones below it</h2>
+<figure>
+<div class="layers" role="img" aria-label="Four packages; each imports only the ones below it">
+<div class="layer"><p class="lname"><code>setiastro.ui</code><small>PyQt6 allowed</small></p><div><p class="lhead">MainWindow becomes a shell: menus and docks only</p><p>Dialogs keep their widgets and call <code>tools.run()</code>. Shortcut, opener and palette tables come from the registry. Subwindow, layers, blink and the stacking tabs live here.</p></div></div>
+<p class="arrow">↓ imports</p>
+<div class="layer"><p class="lname"><code>setiastro.app</code><small>Qt adapters, no widgets</small></p><div><p class="lhead">AppContext: documents · selection · jobs · settings · log</p><p><code>DocumentStore(QObject)</code> wraps core documents and emits signals. Selection replaces the 31 finders. <code>JobRunner</code> runs a core on a QThread with progress and cancel. One typed Settings over one store.</p></div></div>
+<p class="arrow">↓ imports</p>
+<div class="layer"><p class="lname"><code>setiastro.tools</code><small>no Qt</small></p><div><p class="lhead">The registry is the only dispatcher: drop, replay, bundles, scripts, CLI</p><p><code>tool_specs</code>, <code>tool_cores</code>, <code>ToolContext</code>, <code>apply_result</code> on the core document. Replaces <code>command_ids</code>, <code>ops/commands</code>, <code>process_cli.TOOLS</code> and the drop-handler branches.</p></div></div>
+<p class="arrow">↓ imports</p>
+<div class="layer core"><p class="lname"><code>setiastro.core</code><small>numpy, astropy, torch</small></p><div><p class="lhead">model · io · kernels · engines</p><p><b>model:</b> Document, Metadata with one header accessor, History. <b>io:</b> load and save from <code>legacy/image_manager</code> and xisf. <b>kernels:</b> one copy each of stretch, masks, stars, WCS, sigma clip, PSF. <b>engines:</b> Cosmic Clarity, one mfdeconv, the stacking stages.</p></div></div>
+</div>
+<figcaption><span class="fig-n"></span>Each layer imports only the layers below it; an <code>import-linter</code> contract in CI makes that a test, not a convention.</figcaption>
+</figure>
+<p>The core is where most of the value is. With it, a tool runs from a test, the CLI, a script or an MCP bridge with no display, and the stacking pipeline can have regression tests.</p>
+</section>
+
+<section id="roadmap">
+<p class="ve-label caps">Roadmap</p>
+<h2>Eight refactors, ordered so each one makes the next one safe</h2>
+<figure>
+<ve-flow label="Refactor order: safety net first; registry, document model and app services unlock the rest">
+  <ve-node id="r0" at="2 1" key sub="CI · tests">0 Safety net</ve-node>
+  <ve-node id="r1" at="1 2" sub="registry">1 Dispatcher</ve-node>
+  <ve-node id="r2" at="2 2" sub="Qt-free">2 Document</ve-node>
+  <ve-node id="r3" at="3 2" sub="AppContext">3 Services</ve-node>
+  <ve-node id="r5" at="1 3" sub="one copy">5 Kernels</ve-node>
+  <ve-node id="r4" at="2 3" sub="core.io">4 I/O</ve-node>
+  <ve-node id="r7" at="3 3" sub="JobRunner">7 Workers</ve-node>
+  <ve-node id="r6" at="2 4" sub="stacking first">6 Monoliths</ve-node>
+  <ve-edge from="r0" to="r1"/>
+  <ve-edge from="r0" to="r2"/>
+  <ve-edge from="r0" to="r3"/>
+  <ve-edge from="r1" to="r5"/>
+  <ve-edge from="r2" to="r4"/>
+  <ve-edge from="r3" to="r7"/>
+  <ve-edge from="r5" to="r6" hot/>
+  <ve-edge from="r4" to="r6" hot/>
+</ve-flow>
+<figcaption><span class="fig-n"></span>Each arrow means “unblocks”. The stacking suite gives the biggest return, but it is safe to split only after the document model, I/O and shared kernels exist.</figcaption>
+</figure>
+
+<div class="road">
+<article><span class="chip ok">S · start now</span><h3>0 · Safety net</h3><dl>
+<dt>Do</dt><dd>Agree with the maintainer to track <code>tests/</code> again and restore the suites removed in dc580287. Add CI (pytest, offscreen). Add an <code>import-linter</code> contract in report mode. Fail CI when the count of bare <code>except … pass</code> goes up.</dd>
+<dt>Step change</dt><dd>Changes get checked by a machine. Today nothing checks them.</dd>
+<dt>Risk</dt><dd>Low. No code moves.</dd></dl></article>
+<article><span class="chip warn">M</span><h3>1 · One dispatcher</h3><dl>
+<dt>Do</dt><dd>Finish the tool layer; replace the 82 drop branches, the 29 replay branches, <code>command_ids</code> and <code>ops/commands</code> with <code>registry.run(cid, doc, preset)</code>. Generate the shortcut and opener tables.</dd>
+<dt>Step change</dt><dd>A new tool takes 2 files, not about 6 hand edits. Removes ~2.5k lines of switches.</dd>
+<dt>Risk</dt><dd>Medium. Golden tests per tool cover it.</dd></dl></article>
+<article><span class="chip warn">M</span><h3>2 · Qt-free document model</h3><dl>
+<dt>Do</dt><dd><code>core.Document</code>: image, typed <code>Metadata</code> with one <code>header</code> accessor, <code>History</code> over SwapManager. <code>ImageDocument(QObject)</code> becomes a thin adapter with the same API. The active document moves out of DocManager.</dd>
+<dt>Step change</dt><dd>Edits, undo and replay run in tests and in the CLI with no QApplication.</dd>
+<dt>Risk</dt><dd>Medium. Keep the old attribute names as properties.</dd></dl></article>
+<article><span class="chip warn">M</span><h3>3 · App services</h3><dl>
+<dt>Do</dt><dd>One <code>AppContext</code> (documents, selection, log, jobs, settings) passed to dialogs; one typed <code>Settings</code> over one QSettings store. Replace the 31 finders with it.</dd>
+<dt>Step change</dt><dd>The ~126 private MainWindow names become a small, named API.</dd>
+<dt>Risk</dt><dd>Low per file; can go one tool at a time.</dd></dl></article>
+<article><span class="chip ok">S</span><h3>4 · I/O out of legacy</h3><dl>
+<dt>Do</dt><dd>Move <code>load_image</code>, <code>save_image</code> and xisf to <code>core.io</code> without Qt; leave a re-export in <code>legacy</code>. Point stacking and mfdeconv loaders at it.</dd>
+<dt>Step change</dt><dd>One way to read a FITS file instead of 101 <code>fits.open</code> calls.</dd>
+<dt>Risk</dt><dd>Low. Mostly a move.</dd></dl></article>
+<article><span class="chip ok">S–M</span><h3>5 · Shared kernels</h3><dl>
+<dt>Do</dt><dd>One copy each of stretch, mask blend, star detection, header→WCS, sigma clip, FWHM. Merge the three mfdeconv files (64 identical definitions).</dd>
+<dt>Step change</dt><dd>A fix lands once; copies stop drifting.</dd>
+<dt>Risk</dt><dd>Medium: copies differ slightly. Check pixels against the golden tests.</dd></dl></article>
+<article><span class="chip risk">L</span><h3>6 · Split the monoliths</h3><dl>
+<dt>Do</dt><dd>Turn the stacking suite into <code>core.stacking</code> (session model, calibrate, register, integrate as functions) plus UI tabs. Then sfcc and wimi.</dd>
+<dt>Step change</dt><dd>Fewer merge conflicts on the busiest file; stacking gets regression tests; headless stacking becomes possible.</dd>
+<dt>Risk</dt><dd>High. Do it one stage at a time, behind <code>test_stacking_regression</code>.</dd></dl></article>
+<article><span class="chip warn">M</span><h3>7 · Workers</h3><dl>
+<dt>Do</dt><dd>One <code>JobRunner</code> that runs a core with <code>ToolContext</code> progress and cancel on a QThread. Replace the 109 QThread subclasses as tools move.</dd>
+<dt>Step change</dt><dd>Cancel, progress and errors behave the same in every tool.</dd>
+<dt>Risk</dt><dd>Low per tool.</dd></dl></article>
+</div>
+
+<h3>How to land it</h3>
+<ul>
+<li>The maintainer makes about 6 commits a day, and stacking_suite.py changes about once a day. Use small, mechanical PRs that keep old names as re-exports, so they merge without blocking that work.</li>
+<li>Do not rewrite. Move one tool, one kernel or one stage per PR, each with a golden-pixel test.</li>
+<li>Agree on the import contract with the maintainer before step 1. The layers only hold if new code follows them.</li>
+<li>Not worth doing now: splitting the MainWindow mixins further, restyling translations, or renaming modules without moving responsibilities.</li>
+</ul>
+
+<ve-ask id="first" q="Which step should I turn into a detailed implementation plan first?">
+<ve-opt value="r0" default>0 · Safety net (CI, import contract, tests)</ve-opt>
+<ve-opt value="r1">1 · One dispatcher (finish the tool layer)</ve-opt>
+<ve-opt value="r2">2 · Qt-free document model</ve-opt>
+<ve-opt value="r6">6 · Stacking suite split</ve-opt>
+</ve-ask>
+</section>
+
+<section class="sources" aria-label="Sources">
+<p class="ve-label caps">Sources</p>
+<p>Static analysis of <code>src/setiastro/saspro</code> on <code>dev</code> @ faeb859a (2026-12-12, after PRs #157–#162), translations excluded. The import graph was built with <code>ast</code>; it counts module-level and function-local imports. The cycle is the largest strongly connected component. Git churn: <code>git log --since=2026-06-12</code>. The first version of this page used dev @ 18f78bd1, before the tool layer was merged. Corrected on 2026-12-12 after the maintainer's review. Module-level imports alone form no cycle (largest component: 1 module), so the cycle shown here is run-time coupling. The tests were untracked, not deleted. The I/O and fixed-bug notes reflect 3cd130b1; the other counts are from faeb859a.</p>
+<p class="path"><code>doc_manager.py:1046</code> ImageDocument · <code>:1465</code> apply_edit · <code>:3029</code> DocManager · <code>:4813</code> _find_main_window · <code>gui/main_window.py:473</code> MainWindow · <code>:6710</code> replay_last_action_on_base · <code>:7756</code> _handle_command_drop_impl · <code>shortcuts.py:1150</code> _preset_opener_for_command · <code>:3180</code> bad cfg= call · <code>process_cli.py:255</code> _make_main_stub · <code>spectral_calibration_preset.py:415</code> hidden SFCC dialog · <code>history_explorer.py:25,229</code> · <code>legacy/image_manager.py:2312</code> load_image · <code>stacking_suite.py:9279</code> StackingSuiteDialog · <code>ops/commands.py</code> · <code>command_ids.py</code></p>
+</section>
+</main>
+</body>
+</html>

@@ -1,0 +1,21 @@
+# Files that open plan items depend on. sync.sh reports upstream changes to these.
+# Keep it to the items that are next or in progress.
+CLAUDE.md
+README.md
+src/setiastro/saspro/gui/main_window.py
+src/setiastro/saspro/shortcuts.py
+src/setiastro/saspro/command_ids.py
+src/setiastro/saspro/history_explorer.py
+src/setiastro/saspro/function_bundle.py
+src/setiastro/saspro/doc_manager.py
+src/setiastro/saspro/swap_manager.py
+src/setiastro/saspro/project_io.py
+src/setiastro/saspro/nb_filter_names.py
+src/setiastro/saspro/imageops/serloader.py
+src/setiastro/saspro/abe.py
+src/setiastro/saspro/gradient_abe.py
+src/setiastro/saspro/legacy/image_manager.py
+src/setiastro/saspro/ops/
+src/setiastro/saspro/tool_specs/
+src/setiastro/saspro/tool_cores/
+src/setiastro/saspro/process_cli.py
