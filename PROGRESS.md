@@ -21,6 +21,7 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 - Added `scripts/sync.sh`, `scripts/hotzones.sh` and `scripts/metrics.sh`, and copied `imports.py` and `scc.py` from the scratchpad.
 - **S0.0 drafted:** `CLAUDE.md` code map plus a README pointer, in the main checkout (not committed). A script checked that every top-level module appears in the map and that every path in it exists.
 - Recorded findings F-001 to F-008.
+- Plan review page: `pages/plan-full.src.html` → https://claude.ai/artifact/QaVnwMS7L4Y2x82zreJYZK (private). Waiting for the review answers before S0 work starts.
 - Corrected the overview page (F-006): tests "untracked" instead of "deleted"; the headline now names the coupling as run-time; I/O is Qt-free since 3cd130b1; three defects are marked fixed. Republished as version 1797106715-ea18. The page is **public**. Source copy: `pages/overview-architecture.src.html`.
 
 **Baseline metrics** (`scripts/metrics.sh origin/dev`)

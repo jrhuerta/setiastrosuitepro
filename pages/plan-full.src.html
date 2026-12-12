@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>SAS Pro separation plan: stages S0–S8</title>
+<meta name="claude:search" content="A staged plan to separate a large Python and Qt astrophotography application into UI, application surface, tools and algorithms, done in small pull requests from a fork without blocking an active maintainer. Covers the per-item workflow, nine stages, tests, metrics, risks and open decisions.">
+<style>
+.c-body table, .roadmap table { width: 100%; border-collapse: collapse; font-size: var(--t-small); }
+.c-body th, .roadmap th { text-align: left; font: 600 var(--t-label) var(--font-mono); color: var(--text-dim); text-transform: uppercase; letter-spacing: .08em; padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border-bright); }
+.c-body td, .roadmap td { padding: var(--s-2) var(--s-3); border-bottom: 1px solid var(--border); vertical-align: top; }
+.c-body td.num, .roadmap td.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.c-body td:first-child, .roadmap td:first-child { font: 600 var(--t-label) var(--font-mono); white-space: nowrap; }
+.c-body > table, .roadmap table { display: block; overflow-x: auto; }
+.roadmap { display: grid; gap: var(--s-5); margin-top: var(--s-8); }
+.roadmap h2 { margin: 0; }
+.roadmap > p { max-width: 65ch; margin: 0; }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Plan · SAS Pro · refactor-hq @ f60b4431 · upstream dev @ 3cd130b1 · 2026-12-12</p>
+  <h1>UI and tool separation for SAS Pro</h1>
+  <p class="lead">Nine stages of small PRs, all sent from our fork. Each PR keeps old paths and ids working. <b>Bugs first, the dispatcher next, and the stacking suite, SFCC and WIMI last.</b></p>
+  <ve-files>
+    + .worktrees/refactor-hq/                       # private: plan, progress, findings, tests, scripts, pages, CODEMAP
+    ~ src/setiastro/saspro/nb_filter_names.py      # S1: bug fixes first (also abe, serloader, load_image, undo)
+    ~ src/setiastro/saspro/command_ids.py          # S2: one canonical id table
+    ~ src/setiastro/saspro/gui/main_window.py      # S2–S3: drop and replay call the registry
+    + src/setiastro/saspro/tool_specs/             # S3: about 45 more tools
+    + src/setiastro/saspro/tool_cores/             # S3: Qt-free cores
+    ~ src/setiastro/saspro/doc_manager.py          # S4: ImageDocument wraps a Qt-free Document
+    + src/setiastro/saspro/app_context.py          # S5: documents, log, settings, jobs
+    ~ src/setiastro/saspro/stacking_suite.py       # S7 only, last, after asking
+  </ve-files>
+  <ve-why>
+    <ve-quote via="discord" from="you">a clean cut separation between UI, application surface, tools and algorithms.</ve-quote>
+    <ve-quote via="discord" from="Frank (setiastro)">yes i'm all for it … just dont break anything lol</ve-quote>
+    <ve-quote via="discord" from="Frank (setiastro)">i guess my biggest worry is i wont know where to find things anymore</ve-quote>
+    <ve-quote via="prompt" from="you">Frank is very active in this code base and this refactor should not block him in anyway</ve-quote>
+  </ve-why>
+</header>
+
+<figure class="hero">
+  <ve-flow label="Entry points (menus, drops, scripts, the CLI) go through one new dispatcher (claim 2), which resolves tools in the registry. Tools apply their result to a new Qt-free document (claim 3) and call shared kernels and I/O (claim 4). The main window keeps only menus and docks and registers an app context. Ratchets count runtime coupling (claim 5). The 81 per-tool branches from the main window to the kernels are removed. The stacking suite, SFCC and WIMI move last.">
+    <ve-node id="entry" at="1 1" sub="old way still works" claim="1">Entry points</ve-node>
+    <ve-node id="mw" at="2 1" sub="menus + docks only">MainWindow</ve-node>
+    <ve-node id="big" at="3 1" sub="S7 · last">Stacking·SFCC·WIMI</ve-node>
+    <ve-node id="disp" at="1 2" sub="one id table · S2" new key claim="2">Dispatcher</ve-node>
+    <ve-node id="ctx" at="2 2" sub="docs·log·jobs · S5" new claim="3">AppContext</ve-node>
+    <ve-node id="ratchet" at="3 2" sub="counts only fall · S8" new claim="5">Ratchets</ve-node>
+    <ve-node id="reg" at="1 3" sub="specs + cores · S3" claim="2">Tool registry</ve-node>
+    <ve-node id="doc" at="2 3" sub="Qt-free · S4" new claim="3">Document</ve-node>
+    <ve-node id="kern" at="3 3" sub="one copy · S1 S6" claim="4">Kernels + I/O</ve-node>
+    <ve-edge from="entry" to="disp" hot claim="2" label="command id"/>
+    <ve-edge from="entry" to="mw" gone label="if cid ×81"/>
+    <ve-edge from="disp" to="reg" claim="2" label="resolve"/>
+    <ve-edge from="mw" to="ctx" new claim="3" label="registers"/>
+    <ve-edge from="reg" to="doc" claim="3" label="apply_result"/>
+    <ve-edge from="ctx" to="doc" new claim="3" label="owns"/>
+    <ve-edge from="doc" to="kern" claim="4" label="load·save"/>
+    <ve-edge from="big" to="kern" async label="later"/>
+    <ve-edge from="ratchet" to="kern" async claim="5" label="measures"/>
+  </ve-flow>
+  <figcaption><span class="fig-n">Fig. 1</span>Every entry point reaches a tool through one dispatcher. Tools edit a document that needs no main window.</figcaption>
+</figure>
+
+<ve-plan>
+
+  <ve-claim check="Every PR merges with no conflict on Frank's side, and sync.sh never shows a CONFLICT older than one day.">
+    <p>Frank never resolves our conflicts or adopts a new pattern.</p>
+    <ve-flow label="Frank pushes to origin dev about 6 times a day. sync.sh mirrors origin dev to fork dev. Each item gets a branch refactor/id from origin dev, pushed to the fork, and sent to origin dev as a PR under 500 lines. The private refactor-hq branch holds tests that run against any branch.">
+      <ve-node id="frank" at="1 1" sub="~6 commits/day">Frank</ve-node>
+      <ve-node id="odev" at="2 1" sub="setiastro" key>origin/dev</ve-node>
+      <ve-node id="fdev" at="3 1" sub="exact mirror">fork/dev</ve-node>
+      <ve-node id="hq" at="1 2" sub="orphan, private" new>refactor-hq</ve-node>
+      <ve-node id="br" at="2 2" sub="≤ 3 days" new>refactor/&lt;id&gt;</ve-node>
+      <ve-edge from="frank" to="odev" label="pushes"/>
+      <ve-edge from="odev" to="fdev" label="sync.sh"/>
+      <ve-edge from="odev" to="br" label="branch from"/>
+      <ve-edge from="br" to="odev" hot label="PR ≤ 500"/>
+      <ve-edge from="hq" to="br" async label="tests run"/>
+    </ve-flow>
+    <ve-ask id="openprs" q="How many of our PRs may be open upstream at once?">
+      <ve-opt value="2" default note="at most 1 touching main_window, shortcuts or doc_manager">Two</ve-opt>
+      <ve-opt value="1" note="slower, never two to review">One</ve-opt>
+      <ve-opt value="3" note="faster, more rebases">Three</ve-opt>
+    </ve-ask>
+
+    <ve-claim>
+      <p>Every item follows one eight-step loop that starts from today's upstream.</p>
+      <table>
+        <thead><tr><th>Step</th><th>What</th><th>Why</th></tr></thead>
+        <tbody>
+          <tr><td>1 sync</td><td><code>scripts/sync.sh</code>: mirror upstream to fork/dev; list his commits, watched files and our conflicts</td><td>see his changes before we touch anything</td></tr>
+          <tr><td>2 hot zones</td><td><code>scripts/hotzones.sh</code>: skip an item if its files have about 200+ of his lines in 14 days, or any change in 72 h</td><td>no head-on conflicts</td></tr>
+          <tr><td>3 re-verify</td><td>check the item's facts on today's <code>origin/dev</code></td><td>he fixed S1.1, S1.2 and an alias before we started</td></tr>
+          <tr><td>4 picture</td><td>before/after page for a structural item</td><td>Frank reviews a drawing, not 400 lines</td></tr>
+          <tr><td>5 branch</td><td><code>refactor/&lt;id&gt;-&lt;slug&gt;</code> from <code>origin/dev</code>; smallest diff; fast tier</td><td>one seam per PR</td></tr>
+          <tr><td>6 PR</td><td>template with "What moved where"; stage tier if it touches dispatch, <code>apply_edit</code>, I/O or stacking</td><td>he can judge it in one read</td></tr>
+          <tr><td>7 keep fresh</td><td>daily sync; rebase on CONFLICT the same day; redo if he changed the same function</td><td>conflicts are ours</td></tr>
+          <tr><td>8 record</td><td>☑ in PLAN.md, a PROGRESS.md entry, CODEMAP.md updated, metrics at a stage end</td><td>trackable and reportable</td></tr>
+        </tbody>
+      </table>
+    </ve-claim>
+
+    <ve-claim check="NO_PUSH=1 scripts/sync.sh prints his commits, the watched-file diffstat and our branch states.">
+      <p>sync.sh reports Frank's changes and our conflicts before work starts.</p>
+      <ve-code src=".worktrees/refactor-hq/scripts/sync.sh" lines="20-38" hl="36">
+        <ve-pin line="25">Only files that open plan items depend on (<code>scripts/watch.txt</code>).</ve-pin>
+        <ve-pin line="36">A conflict is ours to fix the same day, never Frank's.</ve-pin>
+      </ve-code>
+    </ve-claim>
+
+    <ve-claim>
+      <p>Fifteen rules apply, and each one comes from something that already happened.</p>
+      <table>
+        <thead><tr><th>Rule</th><th>Says</th><th>Because</th></tr></thead>
+        <tbody>
+          <tr><td>R1</td><td>The dialog's Apply is the truth; headless paths change to match</td><td>dc580287 fixed 5 defaults this way</td></tr>
+          <tr><td>R2</td><td>The old way keeps working; the new layer is never mandatory</td><td>not blocking him is the deal</td></tr>
+          <tr><td>R3–R4</td><td>One seam per PR, under about 500 lines; behaviour changes get their own PR</td><td>his median commit is 95 lines</td></tr>
+          <tr><td>R5</td><td>No renames; re-export from the old path</td><td>he finds code from memory</td></tr>
+          <tr><td>R6</td><td>"What moved where" table in every PR; CODEMAP.md updated after the merge</td><td>his main worry</td></tr>
+          <tr><td>R7</td><td>Normalize ids on read, never rewrite stored ids</td><td>saved shortcuts and projects</td></tr>
+          <tr><td>R8–R9</td><td>No churn, never touch translations; keep the <code>tr()</code> context class</td><td>bulk translation regeneration (F-007)</td></tr>
+          <tr><td>R10, R15</td><td>Check hot zones; at most 2 PRs open; send PRs in his merge windows</td><td>fewer conflicts on his side</td></tr>
+          <tr><td>R11–R13</td><td>No scaffolding in code; no tests upstream; a golden re-record needs a reason</td><td>what he cleaned up in dc580287</td></tr>
+          <tr><td>R14</td><td>Stacking suite, SFCC and WIMI only in S7</td><td>his condition</td></tr>
+        </tbody>
+      </table>
+    </ve-claim>
+  </ve-claim>
+
+  <ve-claim check="The path-matrix test gives one fingerprint per migrated tool across drop, ROI drop, replay, bundle, script and CLI.">
+    <p>A tool behaves the same from every place it can start.</p>
+    <ve-calls title="Shortcut drop on a view, after S2.3 (sketch)">
+<script type="text/plain">
+~ _handle_command_drop_impl(payload, target_sw)        @ src/setiastro/saspro/gui/main_window.py:7710
++   cid = **canonical_command_id**(payload)             -- S2.1: one table, all old spellings
+    open_tool / script: / bundle branches stay first
++   spec = tool_registry.resolve(cid)                   -- allowlist: migrated tools only
++   run_core_on_document(spec, doc, preset, tc)        @ src/setiastro/saspro/ops/apply_result.py:193
+-   if cid == "stat_stretch": … (81 branches)          @ src/setiastro/saspro/gui/main_window.py:8042
+~ replay_last_action_on_base(target_sw)                @ src/setiastro/saspro/gui/main_window.py:6664   -- same registry call
+</script>
+    </ve-calls>
+    <ve-ask id="order" q="Which stage comes first after S0 and the S1 bug fixes?">
+      <ve-opt value="s2" default note="main_window.py is quiet for Frank right now (F-008)">S2 dispatcher</ve-opt>
+      <ve-opt value="s4" note="document model first; dispatcher waits">S4 document</ve-opt>
+      <ve-opt value="s6" note="kernels first; least visible to users">S6 kernels</ve-opt>
+    </ve-ask>
+
+    <ve-claim check="The id-table golden is unchanged, and the persisted-format fixtures drop nothing.">
+      <p>S2 makes one id table and one dispatcher, in seven PRs.</p>
+      <table>
+        <thead><tr><th>Item</th><th>Work</th><th>Risk</th></tr></thead>
+        <tbody>
+          <tr><td>S2.1</td><td>One <code>canonical_command_id()</code> from all 9 tables; resolve the conflicts (<code>histogram</code> ≠ Levels; SyQon and Cosmic Clarity spellings)</td><td>low</td></tr>
+          <tr><td>S2.2</td><td>Normalize on read everywhere: <code>add_shortcut</code> (a miss deletes the shortcut today), keybinds, toolbar, bundles</td><td>medium (shortcuts.py)</td></tr>
+          <tr><td>S2.3</td><td>Registry-first in drop and replay, for an allowlist of migrated tools; delete their branches</td><td>medium (main_window.py)</td></tr>
+          <tr><td>S2.4</td><td>Headless contract: no QMessageBox in drop or replay (63 + 33 sites); a failing bundle step reports</td><td>medium</td></tr>
+          <tr><td>S2.5</td><td>Scripts reach every registry tool (levels, clahe and 4 more fail today)</td><td>low</td></tr>
+          <tr><td>S2.6–S2.7</td><td>Generate the opener, replay, History and palette tables from ToolSpec; shrink <code>ops/commands.py</code></td><td>low</td></tr>
+        </tbody>
+      </table>
+    </ve-claim>
+
+    <ve-claim>
+      <p>S3 moves about 45 tools in eight batches, and a parity fix opens each batch.</p>
+      <table>
+        <thead><tr><th>Batch</th><th>Tools</th><th>First PR: parity fix found</th></tr></thead>
+        <tbody>
+          <tr><td>S3.0</td><td>layer shapes: status/cancel, geometry result + WCS, secondary inputs, multi-output, external engines, cores without upward imports</td><td>—</td></tr>
+          <tr><td>S3.1</td><td>ghs, fx, rgb↔mono, swap_rb, extract_luminance, invert</td><td>GHS PIP 5.0 in the editor vs 1.0 in the dialog</td></tr>
+          <tr><td>S3.2</td><td>flips, rotations, rescale, canvas, crop, unwarp</td><td>crop Lanczos4 vs bilinear; rescale WCS on one path only</td></tr>
+          <tr><td>S3.3</td><td>cosmetic, multiscale, convo, debayer, selective colour/lum</td><td>convo headless builds a dialog and ignores the mask</td></tr>
+          <tr><td>S3.4</td><td>linear_fit, recombine, image_combine, pixel_math, rgb_combine, hdr</td><td>image_combine headless ignores the mask</td></tr>
+          <tr><td>S3.5–S3.7</td><td>multi-output; srgc, sssc, plate solve; graxpert, rcastro, starnet, cosmic clarity, aberration, syqon</td><td>srgc headless ignores 3 options; DarkStar default</td></tr>
+          <tr><td>S3.8</td><td>interactive tools stay UI-only (<code>ui_only=True</code>)</td><td>—</td></tr>
+        </tbody>
+      </table>
+    </ve-claim>
+
+    <ve-claim>
+      <p>Today the drop handler holds one branch per tool.</p>
+      <ve-code src="src/setiastro/saspro/gui/main_window.py" lines="8040-8064" hl="8042">
+        <ve-pin line="8042">The first of 81 <code>if cid</code> branches (metrics.sh on 3cd130b1). Migrated tools already call cores; S2.3 removes their branches.</ve-pin>
+      </ve-code>
+    </ve-claim>
+  </ve-claim>
+
+  <ve-claim check="core Document imports and applies an edit with PyQt6 blocked; the S4.1 characterization suite passes on both classes.">
+    <p>An edit, its undo and its log work without a main window.</p>
+    <ve-calls title="Apply a tool result, after S4–S5 (sketch)">
+<script type="text/plain">
+~ run_core_on_document(spec, doc, preset, tc, ctx)    @ src/setiastro/saspro/ops/apply_result.py:193
++   ctx = **get_app_context**(widget)                  -- S5.1: registered context, then the old parent walk
+~   doc.apply_edit(out, meta, step_name)               @ src/setiastro/saspro/doc_manager.py:1465
++     **Document.apply_edit**  (Qt-free)               -- S4.5: image, metadata, masks, History
++       **History.push**(state)                        -- S4.3: swap files via HistoryStore
+~     ImageDocument emits changed                      -- still a QObject; isinstance holds
+-   find_main_window(widget)  (25 finders)             -- S5.3: one module per PR
++   ctx.log(…) · ctx.history.remember(…)
+</script>
+    </ve-calls>
+    <ve-ask id="core" q="Where does new Qt-free code (Document, History, AppContext) live?">
+      <ve-opt value="inplace" default note="his image_manager_qt pattern; no new package">New files next to the code they split from</ve-opt>
+      <ve-opt value="core" note="cleaner layering; he declined core.io, so ask first">A new core/ subpackage</ve-opt>
+    </ve-ask>
+
+    <ve-claim check="S4.1 tests pin undo depth, names, metadata and .sas round trip on dev before any change.">
+      <p>S4 makes the document model Qt-free, in eight PRs.</p>
+      <table>
+        <thead><tr><th>Item</th><th>Work</th></tr></thead>
+        <tbody>
+          <tr><td>S4.1</td><td>Characterization only: apply_edit, undo/redo, protected keys, ROI docs, <code>.sas</code> round trip, process-console edit count</td></tr>
+          <tr><td>S4.2–S4.3</td><td><code>HistoryStore</code> (SwapManager lazy, no import side effects); <code>History</code> accepts ndarray and swap-id entries</td></tr>
+          <tr><td>S4.4</td><td>Metadata: one merge and one header/WCS accessor with a documented priority</td></tr>
+          <tr><td>S4.5–S4.6</td><td>Qt-free <code>Document</code>; <code>ImageDocument</code> wraps it; <code>ActiveDocumentService</code></td></tr>
+          <tr><td>S4.7–S4.8</td><td><code>apply_result</code> targets Document; CLI without a stub widget; dead ROI code removed</td></tr>
+        </tbody>
+      </table>
+    </ve-claim>
+
+    <ve-claim>
+      <p>S5 gives tools an app context instead of parent walks.</p>
+      <table>
+        <thead><tr><th>Item</th><th>Work</th></tr></thead>
+        <tbody>
+          <tr><td>S5.1–S5.2</td><td><code>AppContext</code> protocol and <code>MainWindowAdapter</code> (late-binds; DocManager is rebuilt 6 times); <code>apply_result</code> takes ctx</td></tr>
+          <tr><td>S5.3…</td><td>One module per PR, worst first: function_bundle, view_bundle, star_alignment, shortcuts, then 51 <code>_log</code> files</td></tr>
+          <tr><td>S5.8–S5.9</td><td>Settings facade for the 6 QSettings stores; key ratchet</td></tr>
+          <tr><td>S5.10–S5.11</td><td><code>JobRunner</code> (thread/process, cancel, shutdown); rename private MainWindow names only at 0 outside uses</td></tr>
+        </tbody>
+      </table>
+    </ve-claim>
+
+    <ve-claim evidence="inferred">
+      <p>The edit entry point already concentrates every change in one method.</p>
+      <ve-code src="src/setiastro/saspro/doc_manager.py" lines="1465-1480" hl="1465">
+        <ve-pin line="1465">About 70 call sites in 45 files reach this. Keep a delegating method here: <code>process_console</code> patches it only when it is in the class's own <code>__dict__</code>.</ve-pin>
+      </ve-code>
+    </ve-claim>
+  </ve-claim>
+
+  <ve-claim check="Each S1 fix ships with a regression test in refactor-hq/tests; each S6 kernel has one definition (grep finds one def).">
+    <p>A fix lands once, because each calculation exists once.</p>
+    <ve-code src="src/setiastro/saspro/nb_filter_names.py" lines="132-143" hl="139">
+      <ve-pin line="139">"SII/OIII Dual Band": SII and OIII are found, then the generic "dual" marker adds Ha, so line 141 wins. f5539547 fixed only the stacking suite's own copy (F-003).</ve-pin>
+    </ve-code>
+    <ve-ask id="pixels" q="Who approves kernel consolidations that change pixels (S6.8–S6.10)?">
+      <ve-opt value="frank" default note="one PR each, with before/after numbers">Frank, per PR</ve-opt>
+      <ve-opt value="skip" removes="4.2" note="keep drifted copies; fewer pixel risks">Skip pixel-changing items</ve-opt>
+    </ve-ask>
+
+    <ve-claim check="Each fix has before/after numbers in the PR and a test that failed before it.">
+      <p>S1 sends seven user-visible bug fixes first.</p>
+      <table>
+        <thead><tr><th>Item</th><th>Bug</th><th>State</th></tr></thead>
+        <tbody>
+          <tr><td>S1.1, S1.2</td><td>bundle drop failed silently; duplicate History table dropped 12 labels</td><td><span class="chip ok">fixed upstream</span></td></tr>
+          <tr><td>S1.3</td><td>ABE on 96×128 at ds 4 gives values up to 773</td><td><span class="chip risk">open</span></td></tr>
+          <tr><td>S1.4</td><td>classifier labels SII/OIII filters as Ha/OIII (6 tools use it)</td><td><span class="chip risk">open</span></td></tr>
+          <tr><td>S1.5</td><td><code>load_image</code> returns 4 values, not 5, for RAW and table-only FITS</td><td><span class="chip risk">open</span></td></tr>
+          <tr><td>S1.6</td><td>undo raises after commit-to-parent or an SASv2 project load</td><td><span class="chip risk">open</span></td></tr>
+          <tr><td>S1.7</td><td>unused <code>sip</code> import ties the SER stacker to Qt</td><td><span class="chip risk">open</span></td></tr>
+          <tr><td>S1.8, S1.9</td><td>16 script aliases never resolve; <code>.sas</code> save may skip hidden shortcuts</td><td><span class="chip warn">check first</span></td></tr>
+          <tr><td>S1.10</td><td>stacking settings read with conflicting defaults</td><td><span class="chip info">report only</span></td></tr>
+        </tbody>
+      </table>
+    </ve-claim>
+
+    <ve-claim>
+      <p>S6 shares kernels; Frank already made I/O Qt-free in place.</p>
+      <table>
+        <thead><tr><th>Item</th><th>Work</th><th>Pixels</th></tr></thead>
+        <tbody>
+          <tr><td>S6.1, S6.2′</td><td>I/O goldens; a test that <code>legacy.image_manager</code> stays Qt-free</td><td>no</td></tr>
+          <tr><td>S6.2–S6.4</td><td><span class="chip ok">done upstream</span> his way (image_manager_qt split, lazy astropy.wcs); the move to core.io was declined</td><td>—</td></tr>
+          <tr><td>S6.5–S6.7</td><td>mfdeconv shared defs (~4k lines in 3 copies); sep plumbing; one <code>celestial_wcs(hdr)</code></td><td>no / small</td></tr>
+          <tr><td>S6.8–S6.10</td><td>one mask blend; one stretch guard; mfdeconv drift fixes</td><td><b>yes</b></td></tr>
+          <tr><td>S6.11–S6.12</td><td>one raw ADU reader; cheap Qt-free modules</td><td>no</td></tr>
+        </tbody>
+      </table>
+    </ve-claim>
+  </ve-claim>
+
+  <ve-claim check="metrics.sh adds a column at each stage end, and the fast-tier ratchet fails when any count grows.">
+    <p>Separation is measured, and the counts only fall.</p>
+    <table>
+      <thead><tr><th>Metric (metrics.sh)</th><th class="num">3cd130b1</th><th class="num">Target</th><th>Falls in</th></tr></thead>
+      <tbody>
+        <tr><td><code>if cid</code> drop branches</td><td class="num">81</td><td class="num">≤ 5</td><td>S2, S3</td></tr>
+        <tr><td>replay <code>if</code> branches</td><td class="num">51</td><td class="num">1 call</td><td>S2</td></tr>
+        <tr><td>tools with a ToolSpec</td><td class="num">20</td><td class="num">~65</td><td>S3</td></tr>
+        <tr><td>main-window finders</td><td class="num">25</td><td class="num">1</td><td>S5</td></tr>
+        <tr><td><code>topLevelWidgets()</code></td><td class="num">32</td><td class="num">0 in tools</td><td>S5</td></tr>
+        <tr><td><code>getattr(mw, …)</code></td><td class="num">431</td><td class="num">falling</td><td>S5</td></tr>
+        <tr><td><code>QSettings(</code> sites</td><td class="num">532</td><td class="num">1 facade</td><td>S5.8</td></tr>
+        <tr><td>Qt-free lines</td><td class="num">105k · 18%</td><td class="num">&gt; 50%</td><td>S3–S6</td></tr>
+      </tbody>
+    </table>
+
+    <ve-claim>
+      <p>S8 turns the counts into ratchets, not an import contract.</p>
+      <table>
+        <thead><tr><th>Item</th><th>Work</th></tr></thead>
+        <tbody>
+          <tr><td>S8.1</td><td>Fast-tier ratchet: finders, <code>topLevelWidgets()</code>, <code>getattr(mw, …)</code>, QMessageBox in headless paths, undeclared settings keys</td></tr>
+          <tr><td>S8.2</td><td>Every Core and Tools module imports in a subprocess with PyQt6 blocked</td></tr>
+          <tr><td>S8.3</td><td>Remove the legacy tables that are now generated</td></tr>
+        </tbody>
+      </table>
+    </ve-claim>
+  </ve-claim>
+
+  <ve-claim aux="shared" check="make fast finishes in under 60 s and is green on origin/dev.">
+    <p>Shared: private tests in three tiers, run against any checkout.</p>
+    <table>
+      <thead><tr><th>Tier</th><th>When</th><th>Contents</th><th class="num">Budget</th></tr></thead>
+      <tbody>
+        <tr><td>fast</td><td>every step, before every commit</td><td>Qt-blocked imports, core contract and dtype matrix, defaults parity, dialog-vs-headless parity, id table, coupling counts</td><td class="num">&lt; 60 s</td></tr>
+        <tr><td>stage</td><td>PRs that end a stage or touch dispatch, apply_edit, I/O or stacking; nightly CI</td><td>characterization goldens, tool_layer suite, app smoke, path matrix, undo and .sas, persisted formats, I/O round trips</td><td class="num">5–10 min</td></tr>
+        <tr><td>heavy</td><td>before a release-sized merge</td><td>models and GPU engines</td><td class="num">open</td></tr>
+      </tbody>
+    </table>
+    <ve-ask id="testmode" q="Ask Frank for an upstream SASPRO_TEST_MODE hook (S0.5)?">
+      <ve-opt value="ask" default note="no modal on quit, no network in tests; useful to him">Yes, ask him</ve-opt>
+      <ve-opt value="patch" note="keep 4 monkeypatches in our smoke test">No, patch in our tests</ve-opt>
+    </ve-ask>
+  </ve-claim>
+
+  <ve-claim aux="shared">
+    <p>Shared: tracking files and a page at each checkpoint.</p>
+    <table>
+      <thead><tr><th>When</th><th>Output</th><th>For</th></tr></thead>
+      <tbody>
+        <tr><td>always</td><td><code>PLAN.md</code> status · <code>PROGRESS.md</code> log · <code>FINDINGS.md</code> F-### · <code>CODEMAP.md</code></td><td>us</td></tr>
+        <tr><td>stage start</td><td><code>generate-visual-plan</code> → <code>pages/S&lt;n&gt;-plan</code></td><td>us, then Frank</td></tr>
+        <tr><td>structural PR</td><td>before/after page; <code>diff-review</code> before pushing</td><td>Frank, linked in the PR</td></tr>
+        <tr><td>weekly / stage end</td><td><code>project-recap</code> + metrics column + overview page refresh</td><td>Frank (the report)</td></tr>
+        <tr><td>monthly</td><td><code>plan-review</code> against today's code; <code>fact-check</code> before sharing</td><td>us</td></tr>
+      </tbody>
+    </table>
+  </ve-claim>
+
+  <ve-claim aux="scope">
+    <p>Not changing: the big three until S7, and some things never.</p>
+    <table>
+      <thead><tr><th>What</th><th>Until</th></tr></thead>
+      <tbody>
+        <tr><td>stacking_suite.py (45k lines), sfcc.py, wimi.py</td><td>S7, after S2–S5 merge cleanly and Frank agrees; until then findings are only reported (S1.10)</td></tr>
+        <tr><td>register_images, calibrate_lights, integrate_registered_images, open_stacking_settings</td><td>not in this plan (49–56% of their lines changed since August)</td></tr>
+        <tr><td>translations, stored ids and preset keys, module and class names</td><td>never</td></tr>
+        <tr><td>tests, CI and CODEMAP.md in Frank's repo</td><td>never, unless he asks (D1, D9)</td></tr>
+        <tr><td>the old way to add a tool</td><td>never removed (R2)</td></tr>
+      </tbody>
+    </table>
+  </ve-claim>
+
+</ve-plan>
+
+<section class="roadmap" id="roadmap" aria-label="Stages">
+  <p class="ve-label caps">Stages and critical path</p>
+  <h2>S0 and S1 come first; three tracks then run in parallel; S7 comes last</h2>
+  <figure>
+    <ve-flow label="S0 safety net leads to S1 bug fixes and to three tracks. Track A: S2 dispatcher then S3 tools. Track B: S4 document then S5 app surface. Track C: S6 kernels. All three tracks lead to S8 ratchets, then S7 stacking, SFCC and WIMI after asking. Tracks A and B share main_window.py, so only one of their PRs is open at a time.">
+      <ve-node id="s0" at="1 2" sub="tests · map · CI" key>S0 safety net</ve-node>
+      <ve-node id="s1" at="2 1" sub="7 bug fixes">S1 bugs</ve-node>
+      <ve-node id="s2" at="2 2" sub="track A">S2 dispatcher</ve-node>
+      <ve-node id="s3" at="3 2" sub="~45 tools">S3 tools</ve-node>
+      <ve-node id="s4" at="2 3" sub="track B">S4 document</ve-node>
+      <ve-node id="s5" at="3 3" sub="context·settings">S5 app surface</ve-node>
+      <ve-node id="s6" at="3 1" sub="track C">S6 kernels</ve-node>
+      <ve-node id="s8" at="4 2" sub="counts fall">S8 ratchets</ve-node>
+      <ve-node id="s7" at="5 2" sub="ask first">S7 big three</ve-node>
+      <ve-edge from="s0" to="s1" label="S0.2"/>
+      <ve-edge from="s0" to="s2" hot label="S0.3"/>
+      <ve-edge from="s2" to="s3" hot label="S2.3"/>
+      <ve-edge from="s0" to="s4" label="S4.1"/>
+      <ve-edge from="s4" to="s5" label="S4.5"/>
+      <ve-edge from="s1" to="s6" label="any time"/>
+      <ve-edge from="s3" to="s8" hot/>
+      <ve-edge from="s5" to="s8"/>
+      <ve-edge from="s6" to="s8"/>
+      <ve-edge from="s8" to="s7" async label="Frank agrees"/>
+    </ve-flow>
+    <figcaption><span class="fig-n">Fig. 2</span>The critical path runs S0 → S2 → S3 → S8. S1 and S6 can land at any time.</figcaption>
+  </figure>
+
+  <table>
+    <thead><tr><th>Stage</th><th>Name</th><th>Depends on</th><th>Status</th><th class="num">PRs</th><th>Exit when</th></tr></thead>
+    <tbody>
+      <tr><td>S0</td><td>Safety net</td><td>—</td><td><span class="chip warn">in progress</span> S0.0 done (private)</td><td class="num">0 / 1 up</td><td>fast &lt; 60 s and stage tier green on origin/dev; nightly CI</td></tr>
+      <tr><td>S1</td><td>Bug fixes</td><td>S0.2</td><td><span class="chip warn">in progress</span> 2 fixed upstream</td><td class="num">0 / 7</td><td>every open bug fixed or reported</td></tr>
+      <tr><td>S2</td><td>One id, one dispatcher</td><td>S0</td><td>not started</td><td class="num">0 / 7</td><td>migrated tools have no drop or replay branch; path matrix green</td></tr>
+      <tr><td>S3</td><td>Finish the tool layer</td><td>S2.3</td><td>not started</td><td class="num">0 / ~30</td><td>drop handler keeps only open_tool, script, bundle, UI-only</td></tr>
+      <tr><td>S4</td><td>Qt-free document</td><td>S0</td><td>not started</td><td class="num">0 / 8</td><td>Document imports with PyQt6 blocked; S4.1 green on both classes</td></tr>
+      <tr><td>S5</td><td>App surface</td><td>S4.5</td><td>not started</td><td class="num">0 / ~12</td><td>finders at 1; settings through one facade</td></tr>
+      <tr><td>S6</td><td>Kernels and I/O</td><td>S0</td><td><span class="chip warn">in progress</span> I/O done upstream</td><td class="num">0 / ~8</td><td>one definition per shared kernel</td></tr>
+      <tr><td>S7</td><td>Stacking, SFCC, WIMI</td><td>S2–S5 proven</td><td>not started</td><td class="num">0 / ?</td><td>decided with Frank</td></tr>
+      <tr><td>S8</td><td>Ratchets</td><td>S3, S5</td><td>not started</td><td class="num">0 / 3</td><td>every count in the ratchet</td></tr>
+    </tbody>
+  </table>
+
+  <p class="ve-label caps">Risks</p>
+  <table>
+    <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+    <tbody>
+      <tr><td>We block Frank</td><td>the loop: we rebase or redo, never him; R2 old way works; R10 hot zones and PR limit</td></tr>
+      <tr><td>He can't find things</td><td>re-exports at old paths; "What moved where" in every PR; CODEMAP offered only if he asks</td></tr>
+      <tr><td>Facts go stale</td><td>re-verify step; sync.sh watch list; nightly CI against origin/dev; monthly plan-review page</td></tr>
+      <tr><td>Saved shortcuts stop resolving</td><td>R7; persisted-format fixtures</td></tr>
+      <tr><td>A golden hides a bug</td><td>R13; the ABE frame-size case</td></tr>
+      <tr><td>Translations lost by moving code</td><td>R9: keep the class name</td></tr>
+      <tr><td>History deadlocks</td><td><code>weakref.finalize</code>, idempotent close, re-entrancy test</td></tr>
+    </tbody>
+  </table>
+
+  <p class="ve-label caps">Next five</p>
+  <ol>
+    <li>S0.7, S0.1, S0.2: first sync, restore the suites from <code>tool-layer/4-tool-migrations</code>, bring them to 3cd130b1.</li>
+    <li>S1.4, S1.7, S1.3: the classifier, the <code>sip</code> import, the ABE guard.</li>
+    <li>S0.5: ask Frank about test mode.</li>
+    <li>S0.3: defaults-parity and dialog-parity tests for the 20 migrated tools.</li>
+    <li>S2 plan page, then S2.1.</li>
+  </ol>
+</section>
+
+</body>
+</html>
