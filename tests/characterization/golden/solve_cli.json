@@ -1,15 +1,16 @@
 {
  "json_summary": {
+  "crota2_deg": 0.0,
   "dec_deg": 2.0,
   "distortion": "linear TAN",
   "fov_h_deg": 0.02667,
   "fov_w_deg": 0.03556,
   "n_stars": 150,
   "ok": true,
-  "parity": "normal",
+  "parity": "flipped",
   "ra_deg": 150.0,
   "rms_arcsec": 0.42,
-  "rotation_deg": 0.0,
+  "rotation_deg": 180.0,
   "scale_arcsec_px": 1.0,
   "seed_grade": false
  },

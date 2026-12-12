@@ -851,7 +851,7 @@
     },
     {
      "choices": null,
-     "default": 6,
+     "default": 4,
      "key": "downsample",
      "max": 64,
      "min": 1,
@@ -1014,7 +1014,7 @@
     },
     {
      "choices": null,
-     "default": "not set",
+     "default": 128,
      "key": "tile_px",
      "max": 4096,
      "min": 8,
@@ -1023,7 +1023,7 @@
     },
     {
      "choices": null,
-     "default": 8,
+     "default": "not set",
      "key": "tile",
      "max": 128,
      "min": 2,
@@ -1080,7 +1080,7 @@
     },
     {
      "choices": null,
-     "default": 0.5,
+     "default": 1.0,
      "key": "amount",
      "max": 1.0,
      "min": 0.0,
@@ -1166,13 +1166,13 @@
     },
     {
      "choices": [
-      "L",
       "K",
+      "L",
       "R",
       "G",
       "B"
      ],
-     "default": "L",
+     "default": "K",
      "key": "channel",
      "max": null,
      "min": null,
@@ -1504,7 +1504,7 @@
     },
     {
      "choices": null,
-     "default": 0.75,
+     "default": "target_median + 0.10",
      "key": "hdr_knee",
      "max": 0.95,
      "min": 0.1,
