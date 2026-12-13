@@ -4,6 +4,12 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-12 (S1 PR opened) · upstream 37cf90c0 · S1.3–S1.9, D13
+- Pre-check: `origin/dev` still 37cf90c0; fork branch = local (`792f9785`); `git merge-tree` against dev is clean. #164 open, no reviews yet.
+- **User decision (D13):** open S1 now, alongside #164 — unrelated fixes, different files. One-off exception to R10/D10.
+- **PR #165** https://github.com/setiastro/setiastrosuitepro/pull/165 — `jrhuerta:refactor/S1-known-bugs` → `dev`, body from `prs/S1-known-bugs.md`, 9 commits.
+- After merge: drop the S1 non-strict xfails, re-record the id-table golden, then S2 kickoff page.
+
 ## 2026-12-12 (S1.11 found and fixed) · upstream 37cf90c0 · S1.11, F-022
 
 - **Found while combining two mono O3 stacks** (305 + 144 frames, Normal blend, opacity 144/449): the merged image came out with 3 identical channels. Root cause F-022: `composite_stack` guarantees 3-channel output for the preview canvas, and the merge paths committed that array as document data.
