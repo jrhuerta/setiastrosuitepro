@@ -10,7 +10,7 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 - **User decision:** separate small branch + PR **after** the S1 PR (the S1 PR stays frozen). S1.11 gets its own row in PLAN.md; D12 (one PR for S1.3–S1.9) is unchanged.
 - **Branch `refactor/S1.11-layers-mono-merge`** on the fork, one commit off 37cf90c0: `f86a2702` (+41 −2 in 2 files). New `collapse_mono_composite` in `layers.py`; both merge paths (`_merge_and_push`, `_merge_to_new_doc`) collapse the composite back to the base's mono format when the channels carry no colour; `_merge_and_push` also writes an honest `is_mono` again. `composite_stack` untouched (the live preview keeps its RGB array).
 - **New fast test** `tests/fast/test_layers_mono_merge.py`: the S1.11 row is a non-strict xfail (upstream fails via the in-body import), plus a plain always-green guard that `composite_stack` stays 3-channel on both trees (an XPASS on upstream showed the first draft of that guard wrongly carried the xfail marker; fixed before committing).
-- **Results:** upstream fast 350 passed, 23 xfailed (22 + S1.11); branch fast 350 passed, 22 xfailed, 1 xpassed in ~27 s. Stage tier on the branch: see the run recorded with this entry.
+- **Results:** upstream fast 350 passed, 23 xfailed (22 + S1.11); branch fast 350 passed, 22 xfailed, 1 xpassed in ~27 s; branch stage 639 passed, 8 skipped, 22 xfailed, 1 xpassed in 6 min 26 s (the 21 S1 rows xfail there because this branch is cut from dev, not from the S1 branch).
 - No PR opened; draft at `prs/S1.11-layers-mono-merge.md`.
 
 ---
