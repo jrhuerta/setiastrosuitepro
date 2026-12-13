@@ -1,0 +1,12 @@
+2026-12-12 21:17:02,562 - root - INFO - ============================================================
+2026-12-12 21:17:02,562 - root - INFO - SASpro 2.2.3 starting — logs/saspro.log
+2026-12-12 21:17:02,562 - root - INFO - Logging initialized -> logs/saspro.log
+2026-12-12 21:17:02,562 - root - INFO - Platform: linux
+2026-12-12 21:17:02,562 - root - INFO - PyInstaller bundle: False
+2026-12-12 21:17:02,562 - root - INFO - Open-file limit: 524288 at start, now 524288
+2026-12-12 21:17:02,562 - root - INFO - File dialogs: native dialogs (not macOS)
+2026-12-12 21:17:02,681 - root - INFO - Faulthandler crash log: logs/saspro_crash.log
+2026-12-12 21:17:04,014 - root - INFO - [single-instance] primary listening on 'SASpro-v3-jrhuerta-test-746453'
+2026-12-12 21:17:04,193 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)
+2026-12-12 21:17:04,223 - root - INFO - [warmup] numba layer was pre-resolved by main thread: omp
+2026-12-12 21:17:10,063 - root - WARNING - Qt: This plugin does not support propagateSizeHints() (None:0)

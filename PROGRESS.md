@@ -4,6 +4,16 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-12 (S1) · upstream 37cf90c0 · S1.3–S1.9
+
+- **Sync:** 853f1484 → 37cf90c0 (PR #163 Halo Blaster, "macos fixes": blemish/halo blaster, `widgets/file_dialogs.py`). No watched file changed. Fast tier green on it.
+- **Hot zones (72 h):** `legacy/image_manager.py` is hot, so S1.5 waits. The other S1 files are quiet.
+- **Re-checked on 37cf90c0, all still present:** S1.3 ABE, S1.4 classifier, S1.5 (F-018), S1.6 (F-019), S1.7 `sip`, S1.8 (16 aliases), S1.9 (F-020, now confirmed rather than inferred).
+- **S1.4 ready on the fork:** `refactor/S1.4-sii-dual-classifier` (7dfca82f, +7 −4 lines in `nb_filter_names.py`). Only the 6 SII dual-band names change; 32 other names are pinned unchanged by the new `tests/fast/test_filter_classifier.py`. **No PR**: waiting for the user's go-ahead.
+- **Test convention:** "fix pending upstream" markers are now non-strict xfails, so a fix branch stays green; `make` prints XPASS lines (`-rsX`) as the proof. Remove the marker after the merge. F-009 stays strict (report only).
+
+---
+
 ## 2026-12-12 (S0 closed, S1 starts) · S0.5, D5
 
 - **D5 changed:** test mode stays on the fork; it will not be sent to Frank. The S0.5 branch was cleaned up (the `test_mode` imports moved to the top of each file, not inside functions), squashed to 2310890d and force-pushed to the fork. Test-mode test and fast tier (315 passed) green on it.
