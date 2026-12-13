@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en" data-register="instrument">
+<head>
+<title>Why one dispatcher would change pixels</title>
+<meta name="claude:search" content="Explainer for SAS Pro refactor S2.3 and S2.7: how the 18 migrated tools' drop and replay helpers differ from the shared tool-layer path (masks, opacity, float scaling, replay records), and how ops/commands.py script entries differ from ToolSpecs. Measured on fork branch refactor/S2-dispatch, upstream 7bf46893.">
+<link rel="stylesheet" href="kit.css" data-ve-kit>
+<style>
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:var(--s-5)}
+code{overflow-wrap:anywhere}
+.mini-img{fill:var(--surface);stroke:var(--border-bright);stroke-width:1}
+.m-edit{fill:var(--accent);opacity:.55}
+.m-edit-half{fill:var(--accent);opacity:.28}
+.m-bad{fill:var(--risk);opacity:.45}
+.m-clip{fill:var(--text);opacity:.85}
+.m-grad{fill:url(#g-grad)}
+.m-t{font-size:11px;fill:var(--text-dim)}
+.m-k{font-size:11px;fill:var(--text)}
+.cases .case p{font-size:var(--t-small);color:var(--text-dim);margin:var(--s-2) 0 0}
+td small{color:var(--text-dim)}
+</style>
+</head>
+<body><main>
+
+<header>
+  <p class="eyebrow">S2.3 and S2.7 · SAS Pro refactor · measured on refactor/S2-dispatch (upstream 7bf46893) · 2026-12-13</p>
+  <h1>One dispatcher would change what <span class="num">14</span> tools do to a masked or unscaled image</h1>
+  <p class="lead">Every migrated tool has two ways to commit an edit: its own old helper, which drops and replays use today, and the shared tool-layer path. <b>Both give the same pixels on a plain [0, 1] image with no mask</b>, which is all the path-matrix test checks. They part ways on a mask, on mask opacity, and on a float image above 1. They also log and record replay differently.</p>
+  <p class="meta">Same synthetic 96×128 colour frame and same preset through both paths · max |difference| per pixel · scratch script <code>s23/measure.py</code></p>
+</header>
+
+<figure>
+  <ve-flow label="A dropped shortcut runs either the tool's own helper (today) or the shared path. The helper reads the image, reads the mask, logs and records replay its own way; the shared path does each step one way for every tool.">
+    <ve-node id="drop" at="1 2" sub="or replay" key>Drop</ve-node>
+    <ve-node id="help" at="2 1" sub="today">Helper</ve-node>
+    <ve-node id="gen" at="2 3" sub="S2.3" new>Shared</ve-node>
+    <ve-node id="core" at="3 2" sub="tool_cores">Core</ve-node>
+    <ve-node id="doc" at="4 2" shape="db" sub="undo step">Doc</ve-node>
+    <ve-edge from="drop" to="help"/>
+    <ve-edge from="drop" to="gen"/>
+    <ve-edge from="help" to="core" label="own read"/>
+    <ve-edge from="gen" to="core" label="source_float" hot/>
+    <ve-edge from="core" to="doc" label="apply_edit"/>
+  </ve-flow>
+  <figcaption><span class="fig-n"></span>The core in the middle is already shared; what differs is everything around it: how the image and mask are read, and what is logged and recorded.</figcaption>
+</figure>
+
+<section id="pixels">
+  <div class="sec-head"><p class="ve-label caps">Pixels</p><h2>Three ways the pixels differ</h2></div>
+
+  <div class="cases">
+    <div class="case" data-st="risk">
+      <span class="chip risk">mask ignored</span>
+      <h3>The masked-out half gets edited</h3>
+      <svg class="ve-mini" viewBox="0 0 240 128" aria-label="Left: today the edit stays in the masked half. Right: the shared path edits the whole frame.">
+        <rect class="mini-img" x="10" y="22" width="100" height="70"/><rect class="m-edit" x="10" y="22" width="50" height="70"/>
+        <rect class="mini-img" x="130" y="22" width="100" height="70"/><rect class="m-edit" x="130" y="22" width="50" height="70"/><rect class="m-bad" x="180" y="22" width="50" height="70"/>
+        <text class="m-t" x="60" y="14">today</text><text class="m-t" x="180" y="14">shared</text>
+        <text class="m-k" x="60" y="110">mask: left</text><text class="m-k" x="180" y="110">right edited</text>
+      </svg>
+      <p>Halo-B-Gon and Banding Blaster declare <code>honors_mask=False</code> but their helpers blend the mask themselves. Measured: 100% and 97% of the masked-out pixels change, by up to 0.068 and 0.076. The two WaveScale tools and Curves replay with <code>_ops</code> pass the mask the same private way (read from code, not measured).</p>
+    </div>
+    <div class="case" data-st="warn">
+      <span class="chip warn">opacity</span>
+      <h3>A 50% mask acts as 100% today</h3>
+      <svg class="ve-mini" viewBox="0 0 240 128" aria-label="Left: today a 50 percent opacity mask still applies the edit fully. Right: the shared path applies it at half strength.">
+        <rect class="mini-img" x="10" y="22" width="100" height="70"/><rect class="m-edit" x="10" y="22" width="50" height="70"/>
+        <rect class="mini-img" x="130" y="22" width="100" height="70"/><rect class="m-edit-half" x="130" y="22" width="50" height="70"/>
+        <text class="m-t" x="60" y="14">today</text><text class="m-t" x="180" y="14">shared</text>
+        <text class="m-k" x="60" y="110">full edit</text><text class="m-k" x="180" y="110">half edit</text>
+      </svg>
+      <p>The old helpers read the mask with <code>extract_mask_from_document</code>, which ignores the layer's opacity. The shared path's <code>active_mask_array</code> multiplies by it. This affects CLAHE, Morphology, White Balance, Background Neutralization and Remove Green.</p>
+    </div>
+    <div class="case" data-st="warn">
+      <span class="chip warn">float &gt; 1</span>
+      <h3>An unscaled float image: clipped vs divided</h3>
+      <svg class="ve-mini" viewBox="0 0 240 128" aria-label="Left: today values above 1 are clipped, so the frame goes flat white. Right: the shared path divides by the maximum, so structure survives.">
+        <defs><linearGradient id="g-grad"><stop offset="0" stop-color="var(--surface)"/><stop offset="1" stop-color="var(--text-dim)"/></linearGradient></defs>
+        <rect class="m-clip" x="10" y="22" width="100" height="70"/>
+        <rect class="m-grad" x="130" y="22" width="100" height="70"/><rect class="mini-img" x="130" y="22" width="100" height="70" fill="none"/>
+        <text class="m-t" x="60" y="14">today</text><text class="m-t" x="180" y="14">shared</text>
+        <text class="m-k" x="60" y="110">clipped</text><text class="m-k" x="180" y="110">÷ max</text>
+      </svg>
+      <p>A float image with values up to 10 (an unnormalised FITS, say). Most helpers clip to [0, 1] first, which flattens most of the frame. The shared path divides by the maximum when it is above 5. Here the shared path is arguably the better one, but it still changes pixels.</p>
+    </div>
+  </div>
+
+  <figure>
+    <div class="ve-table"><table>
+      <thead><tr><th>Tool</th><th class="num">No mask</th><th class="num">Half mask</th><th class="num">Half mask, 50% opacity</th><th class="num">Float, max 10</th><th>Main cause</th></tr></thead>
+      <tbody>
+        <tr><td>Halo-B-Gon</td><td class="num">0</td><td class="num">0.068</td><td class="num">0.068</td><td class="num">0.93</td><td><span class="chip risk">mask ignored</span> + clip</td></tr>
+        <tr><td>Banding Blaster</td><td class="num">0</td><td class="num">0.076</td><td class="num">0.076</td><td class="num">0.92</td><td><span class="chip risk">mask ignored</span> + clip</td></tr>
+        <tr><td>Morphology</td><td class="num">0</td><td class="num">0</td><td class="num">0.43</td><td class="num">0.90</td><td><span class="chip warn">opacity</span> + clip</td></tr>
+        <tr><td>CLAHE</td><td class="num">0</td><td class="num">0</td><td class="num">0.15</td><td class="num">0.87</td><td><span class="chip warn">opacity</span> + clip</td></tr>
+        <tr><td>White Balance</td><td class="num">0</td><td class="num">0</td><td class="num">0.060</td><td class="num">0.90</td><td><span class="chip warn">opacity</span> + clip</td></tr>
+        <tr><td>Remove Green</td><td class="num">0</td><td class="num">0</td><td class="num">0.023</td><td class="num">0.90</td><td><span class="chip warn">opacity</span> + clip</td></tr>
+        <tr><td>Background Neutralization</td><td class="num">0</td><td class="num">0</td><td class="num">0.019</td><td class="num">0</td><td><span class="chip warn">opacity</span></td></tr>
+        <tr><td>SatChroma</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0.90</td><td>clip</td></tr>
+        <tr><td>ABE</td><td class="num">0</td><td class="num">2758</td><td class="num">1379</td><td class="num">3536</td><td>helper clips its masked blend; shared path does not <small>(see note)</small></td></tr>
+        <tr><td>Levels</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td><span class="chip ok">same here</span> <small>edge cases differ, below</small></td></tr>
+      </tbody>
+    </table></div>
+    <figcaption><span class="fig-n"></span>Max per-pixel difference between today's helper and the shared path, same image and preset. Zero in the first column is why the path-matrix test never saw this.</figcaption>
+  </figure>
+
+  <p><b>Not measured, same conclusion from the code:</b> WaveScale HDR runs a hidden dialog with a worker and slider rounding. RGB Align runs on a worker thread, keeps the input dtype, and opens its dialog when the preset is empty. Star Stretch, Curves (preset) and Pedestal already use the shared path, so their pixels match. Statistical Stretch is the only tool already on the shared path with the window attached.</p>
+  <p><b>Two side findings.</b> Texture &amp; Clarity's drop and replay default the clarity radius to <code>1.0</code> when a preset leaves it out; the ToolSpec (the dialog's value) says <code>3.0</code>. ABE on this synthetic frame returns values near 4000 on both paths, which needs its own look; it is not an S2 difference.</p>
+</section>
+
+<section id="records">
+  <div class="sec-head"><p class="ve-label caps">Records</p><h2>What is logged and remembered differs too</h2></div>
+  <p>"Replay last action" re-runs <code>_last_headless_command</code>, and the History list reads <code>_headless_history</code>. The shared path writes both once, after the edit, with the resolved preset. Today each helper does its own thing:</p>
+  <div class="ve-table"><table>
+    <thead><tr><th>Today</th><th>Tools</th><th>With the shared path</th></tr></thead>
+    <tbody>
+      <tr><td>Never recorded: Replay repeats the <i>previous</i> tool</td><td>Star Stretch, Curves (preset), Background Neutralization, Texture &amp; Clarity, RGB Align</td><td>recorded</td></tr>
+      <tr><td>Recorded twice, in two shapes</td><td>Levels, SatChroma, WaveScale HDR</td><td>once</td></tr>
+      <tr><td>Recorded before the edit, so a failed run is still "last action"</td><td>ABE, WaveScale Dark Enhancer</td><td>after the edit only</td></tr>
+      <tr><td>Recorded with no edit made</td><td>Banding Blaster at amount ≤ 0; SatChroma and Pedestal after a failure they swallowed</td><td>no edit, no record</td></tr>
+      <tr><td>Own console line and own error title per tool</td><td>all 17</td><td>one line from <code>spec.log_line</code> (only Statistical Stretch has one); one error path</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>Edge cases that flip from working to an error:</b> Levels with black = white works today (the helper nudges white) and raises in the core. Remove Green on a mono image makes an empty "Remove Green" undo step today and raises in the core. Replay of RGB Align has no branch, so today it edits the view, not the base image.</p>
+</section>
+
+<section id="s23">
+  <div class="sec-head"><p class="ve-label caps">S2.3</p><h2>So "one dispatcher" is two different jobs</h2></div>
+  <div class="pair">
+    <div>
+      <p><span class="chip ok">no behaviour change</span></p>
+      <p><b>Move the dispatch, keep the helpers.</b> Drop and replay look the tool up in the registry, then call that tool's existing helper through a hook on its ToolSpec. The 35 <code>if cid ==</code> branches leave <code>main_window.py</code>; every pixel, log line, record and error box stays as it is. The table above becomes a per-tool work list for Frank.</p>
+    </div>
+    <div>
+      <p><span class="chip warn">changes results</span></p>
+      <p><b>Unify the helpers.</b> One read of the image, one mask rule, one record, one error path. This fixes the opacity and the "Replay repeats the previous tool" bugs, but it changes pixels for up to 14 tools in these cases (9 measured above, 5 from the code), so Frank must approve each one (D4).</p>
+    </div>
+  </div>
+  <ve-ask id="s23" q="How should S2.3 go?">
+    <ve-opt value="move" default>Move the dispatch, keep the helpers</ve-opt>
+    <ve-opt value="unify">Unify the helpers now</ve-opt>
+    <ve-opt value="defer">Defer S2.3 until Frank weighs in</ve-opt>
+  </ve-ask>
+</section>
+
+<section id="s27">
+  <div class="sec-head"><p class="ve-label caps">S2.7</p><h2>Scripts check presets against a second table that disagrees with the dialog</h2></div>
+  <p>A script's <code>ctx.run_command("curves", {...})</code> checks the preset against the hand-written <code>CommandSpec</code> in <code>ops/commands.py</code>, then calls the same helper a drop does. The ToolSpec is the newer description, meant to copy the dialog. For 12 tools they disagree. Here is what each difference does to a script today, checked by running the validator on upstream:</p>
+  <figure>
+    <div class="ve-table"><table>
+      <thead><tr><th>Tool · key</th><th>Dialog</th><th>CommandSpec (scripts)</th><th>ToolSpec</th><th>Effect on a script today</th></tr></thead>
+      <tbody>
+        <tr><td>Curves · <code>mode</code></td><td>labels "K (Brightness)", "L*"…</td><td>enum of the labels</td><td>short keys <code>k</code>, <code>lab-l</code>…</td><td><span class="chip risk">rejects</span> <code>mode="k"</code>, though the engine accepts both</td></tr>
+        <tr><td>White Balance · gains</td><td>0.5–1.5</td><td>0.5–2.0</td><td>0 – no max</td><td><span class="chip risk">rejects</span> 2.5; accepts 1.8, which the dialog cannot set. Three different answers</td></tr>
+        <tr><td>White Balance · <code>threshold</code></td><td>1–200</td><td>1–200</td><td>min 0.5</td><td>matches the dialog; the ToolSpec is the outlier</td></tr>
+        <tr><td>ABE · <code>rbf_smooth</code></td><td>0–10 (spin 0–1000 × 0.01)</td><td>max 1000</td><td>min 0, no max</td><td><span class="chip warn">accepts</span> 500, 50× the dialog's top; CommandSpec has the spin's units, not the value's</td></tr>
+        <tr><td>Statistical Stretch · 8 HDR / luma keys</td><td>present</td><td>missing</td><td>present</td><td><span class="chip ok">works</span>: unknown keys pass through and the core reads them; help does not list them</td></tr>
+        <tr><td>ABE · <code>correction_mode</code>, <code>manual_points</code></td><td>present</td><td>missing</td><td>present</td><td><span class="chip ok">works</span>, not in help</td></tr>
+        <tr><td>Remove Green · <code>channel</code></td><td>present</td><td>missing</td><td>present</td><td><span class="chip ok">works</span>, not in help</td></tr>
+        <tr><td>Curves · <code>points_scene</code></td><td>—</td><td>present</td><td>missing</td><td><span class="chip ok">works</span> (curves_preset reads it); a ToolSpec-built entry would drop it from help</td></tr>
+        <tr><td>Curves · <code>shape</code> choices; <code>points_norm</code>, <code>rect_norm</code> defaults</td><td>—</td><td>enum / None</td><td>free text / "none"</td><td>none: the core fills defaults itself</td></tr>
+        <tr><td>Star Stretch · nonlinear flag</td><td>—</td><td>False</td><td>True</td><td>help text only</td></tr>
+        <tr><td>6 tools with no CommandSpec</td><td>—</td><td>missing</td><td>present</td><td><span class="chip ok">fixed by S2.5</span> on our branch</td></tr>
+      </tbody>
+    </table></div>
+    <figcaption><span class="fig-n"></span>Only four rows change what a script may pass. In two of them neither table matches the dialog, so "build it from the ToolSpec" would not by itself make scripts match the dialog.</figcaption>
+  </figure>
+  <p>So the S2.7 question is per key, not per table: for Curves both spellings should be accepted, for the White Balance gains and ABE smoothing the dialog's range is the answer, and the rest only changes help. That is a short list for Frank, or a small change if you want the dialog's ranges everywhere.</p>
+  <ve-ask id="s27" q="How should S2.7 go?">
+    <ve-opt value="frank" default>Send Frank the four rows, ship S2 without S2.7</ve-opt>
+    <ve-opt value="dialog">Dialog's values everywhere, both Curves spellings accepted</ve-opt>
+  </ve-ask>
+</section>
+
+<section class="sources" aria-label="Sources">
+  <p class="ve-label caps">Sources</p>
+  <p><code>ops/apply_result.py</code> (source_float, active_mask_array, _after_apply) · <code>tool_cores/_doc_mask.py</code> (legacy_mask, legacy_source) · <code>widgets/image_utils.py</code> (extract_mask_from_document, to_float01) · per-tool helpers listed in FINDINGS F-024 · <code>tests/tool_layer/test_spec_matches_command_table.py</code> (KNOWN_DIFFERENCES) · <code>whitebalance.py:950</code>, <code>whitebalance.py:736</code>, <code>abe.py:703</code> (dialog ranges) · <code>gui/main_window.py</code> texture_clarity branch (<code>c_rad</code> 1.0) vs <code>tool_specs/texture_clarity.py:18</code> (3.0)</p>
+</section>
+
+</main></body>
+</html>

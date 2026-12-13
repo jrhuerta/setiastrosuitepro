@@ -4,6 +4,14 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-13 (S2 built so far; S2.3 and S2.7 paused for the user) · upstream 7bf46893 · S2.1, S2.2, S2.5, D14
+- **Goal (user):** all of S2 on fork branch `refactor/S2-dispatch`, pushed; user reviews before any PR (D14). S2.1 choices: CLI words stay CLI-only; `histogram` = viewer in GUI, Levels on CLI.
+- **Built and pushed:** `dda92515` S2.1 canonical_command_id (42 spellings newly resolve, none move; History label table moved to command_ids). `390dde8d` S2.2 canonical fallback in every action lookup, stored ids never rewritten (saved-shortcut losses 139 → 18; the 18 have no action at all, F-023). `157900f5` S2.5 scripts reach levels, pedestal, rgb_align, satchroma, clahe, texture_clarity.
+- **Tests:** new fast `test_canonical_id.py`, `test_script_registry_tools.py`; pending rules (S2.1/S2.5) in `test_id_table.py`, (S2.2) `test_persisted_formats.py`, (S2.3/S2.5) `test_path_matrix.py`, (S2.5) `test_spec_matches_command_table.py`; `command_ids` added to QT_FREE. Branch: fast 373 passed + 24 xpassed; tool_layer 355 passed; persisted formats and path matrix pass. Upstream: green with the new rows xfailed.
+- **S2.3 stopped:** inventory (Explore agent) showed only stat_stretch is on the shared path (F-024). Measured helper vs shared path (`scripts/s23_measure_paths.py`): identical with no mask on [0, 1]; differ with a mask (Halo-B-Gon, Banding Blaster edit the masked-out half), with 50% opacity (5 tools), and on a float image max 10 (9 tools clip). Replay records and logs differ for most tools. Side findings F-025 (Texture & Clarity `c_rad` 1.0 vs 3.0), F-026 (ABE ~4000 on a synthetic frame).
+- **S2.7 stopped:** only 4 differences change what a script may pass (F-027).
+- **Explainer page** for the user: `pages/S2-paths-explained.html`, https://claude.ai/artifact/1hSstJdY9i71aVQP5M1fPE. Waiting on the user's S2.3 and S2.7 choices. S2.4 and S2.6 not started.
+
 ## 2026-12-13 (S1 cleanup, S2 kickoff) · upstream 7bf46893 · S2
 - **S1 cleanup:** non-strict pending markers removed from 10 test files (S1.3–S1.9, S1.11); serloader and ser_stacker moved from PENDING to QT_FREE; `_pending` rule dropped from `test_id_table.py`; id-table golden re-recorded (exactly the 16 S1.8 alias rows, logged in GOLDEN_LOG.md). Fast tier: 372 passed, 4 skipped, 1 xfailed (F-009). Stage tier: 661 passed, 8 skipped, 1 xfailed in 6 min 13 s.
 - **S2 re-check on 7bf46893** (loop step 3):
