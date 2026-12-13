@@ -28,6 +28,12 @@ def _bucket(cell: str) -> str:
     return cell.split(" ", 1)[0] if cell.startswith(("differs", "error")) else cell
 
 
+def _pending(was, now) -> bool:
+    """S2 on our branch, until it merges and the golden is re-recorded: a path that erred or made no edit
+    now gives the reference result (S2.3 registry-first drop/replay, S2.5 scripts). Nothing "same" moves."""
+    return was in ("error", "no-edit") and now == "same"
+
+
 def test_every_path_gives_what_it_gave(tmp_path):
     home = tmp_path / "home"
     for d in ("config", "data", "cache"):
@@ -49,5 +55,6 @@ def test_every_path_gives_what_it_gave(tmp_path):
     expected = json.loads(GOLDEN.read_text())["buckets"]
     changed = {f"{t}/{p}": (expected.get(t, {}).get(p), now.get(t, {}).get(p))
                for t in set(expected) | set(now) for p in set(expected.get(t, {})) | set(now.get(t, {}))
-               if expected.get(t, {}).get(p) != now.get(t, {}).get(p)}
+               if expected.get(t, {}).get(p) != now.get(t, {}).get(p)
+               and not _pending(expected.get(t, {}).get(p), now.get(t, {}).get(p))}
     assert not changed, f"path outcomes changed (golden, now): {changed}\ndetail: {json.dumps(r['tools'])[:3000]}"

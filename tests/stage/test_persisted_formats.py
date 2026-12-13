@@ -21,6 +21,12 @@ HERE = Path(__file__).parent
 GOLDEN = HERE / "golden" / "persisted_shortcuts.json"
 
 
+def _pending(was, now) -> bool:
+    """S2.2 on our branch, until it merges and the golden is re-recorded: a dropped spelling now loads
+    under its canonical action and is saved back as it was stored ("kept"). Nothing kept may change."""
+    return was == "dropped" and now == "kept"
+
+
 def test_saved_shortcuts_load_as_they_did(tmp_path):
     home = tmp_path / "home"
     for d in ("config", "data", "cache"):
@@ -42,5 +48,6 @@ def test_saved_shortcuts_load_as_they_did(tmp_path):
     expected = json.loads(GOLDEN.read_text())
     changed = {f"{fmt}/{cid}": (expected[fmt].get(cid), now[fmt].get(cid))
                for fmt in ("v1", "v2") for cid in set(expected[fmt]) | set(now[fmt])
-               if expected[fmt].get(cid) != now[fmt].get(cid)}
+               if expected[fmt].get(cid) != now[fmt].get(cid)
+               and not _pending(expected[fmt].get(cid), now[fmt].get(cid))}
     assert not changed, f"saved-shortcut outcomes changed (golden, now): {dict(sorted(changed.items())[:20])}"

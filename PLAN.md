@@ -470,8 +470,11 @@ The baseline counts were taken with `metrics.sh`, so later columns are directly 
 
 ## 11. Next steps
 
-1. **S1:** S1 kickoff page, then S1.4, S1.7, S1.3 first (small user-visible fixes; S1.4 is a classifier that was only half fixed, S1.7 is one line). One PR open upstream at a time, and each opened only after the user says yes.
-2. **S2 kickoff page** (`generate-visual-plan`), then S2.1.
+**Goal (user, 2026-12-13): finish all of S2 (S2.1–S2.7) on the fork and push it.** The user does the final review before anyone decides to open an upstream PR. Nothing goes upstream until then.
+
+1. S2.1–S2.7 on fork branch `refactor/S2-dispatch`, one commit (or a short run of commits) per item (D14), each with its tests in `refactor-hq/tests` and both tiers green.
+2. Push the branch and the tracking files; S2 page updated to "built".
+3. User review → decide how to split it into upstream PRs (R10, one open at a time).
 
 ---
 
@@ -492,6 +495,7 @@ The baseline counts were taken with `metrics.sh`, so later columns are directly 
 | D11 | Which stage comes first after S0 and S1? | S2, the dispatcher. `main_window.py` is quiet for Frank right now (F-008). | ☑ |
 | D12 | How are the S1 bug fixes sent? | **One PR for all of S1, one fix per commit** (user, 2026-12-12). An exception to R3/R4 for small, independent bug fixes: each commit stays reviewable alone and can be reverted alone. S1.10 stays report-only. | ☑ 2026-12-12 |
 | D13 | May the S1 PR open while #164 is still open? | **Yes, once** (user, 2026-12-12): the fixes are unrelated and touch different files, so Frank can review and merge them in any order. An exception to D10/R10 for these two PRs only; R10 holds again after. | ☑ 2026-12-12 |
+| D14 | How is S2 built? | **One fork branch, `refactor/S2-dispatch`, one commit per item; all of S2 is pushed before any PR. The user reviews it all, then we decide the PR split** (user, 2026-12-13). S2.1 choices (user, 2026-12-13): the 25 ToolSpec-only CLI words stay command-line only; `histogram` stays the histogram viewer in the GUI and Levels on the command line. | ☑ 2026-12-13 |
 
 ---
 

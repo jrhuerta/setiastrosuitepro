@@ -29,6 +29,7 @@ QT_FREE = [
     "setiastro.saspro.ops.apply_result",
     "setiastro.saspro.ops.tool_context",
     "setiastro.saspro.nb_filter_names",
+    "setiastro.saspro.command_ids",             # S2.1 reads ops.commands; both stay Qt-free
     "setiastro.saspro.curves_math",
     "setiastro.saspro.pedestal_math",
     "setiastro.saspro.histogram_transform_math",

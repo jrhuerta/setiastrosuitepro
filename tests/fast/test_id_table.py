@@ -71,6 +71,33 @@ def _table() -> dict[str, dict[str, str | None]]:
     return table
 
 
+# Migrated tools with no CommandSpec in ops/commands.py; S2.5 builds theirs from the ToolSpec.
+_S2_5_TOOLS = {"levels", "pedestal", "rgb_align", "satchroma", "clahe", "texture_clarity"}
+
+
+def _pending(s: str, exp: dict, got: dict) -> bool:
+    """A change a fix on our branch makes on purpose, accepted until it merges and the golden is re-recorded.
+    Every changed column must match one rule; a spelling that already resolved never moves.
+
+    S2.1 (canonical_command_id): a column that did not resolve (None, or normalize handing the spelling
+    back unchanged) now resolves, to the same id as the new normalize answer.
+    S2.5 (scripts reach registry tools): command_spec None → the ToolSpec that owns the spelling, for a
+    migrated tool that had no CommandSpec.
+    """
+    key = s.strip().lower()
+    new = got.get("normalize")
+    for col in exp:
+        if exp[col] == got[col]:
+            continue
+        s21 = (bool(new) and new != key and got[col] == new
+               and (exp[col] is None or (col == "normalize" and exp[col] == key)))
+        s25 = (col == "command_spec" and exp[col] is None and got[col] in _S2_5_TOOLS
+               and got[col] == got.get("tool_spec"))
+        if not (s21 or s25):
+            return False
+    return True
+
+
 def test_every_spelling_resolves_where_it_did():
     table = _table()
     if os.environ.get("SASPRO_UPDATE_GOLDEN"):
@@ -80,7 +107,7 @@ def test_every_spelling_resolves_where_it_did():
     gone = sorted(set(expected) - set(table))
     added = sorted(set(table) - set(expected))
     moved = {s: (expected[s], table[s]) for s in set(expected) & set(table)
-             if expected[s] != table[s]}
+             if expected[s] != table[s] and not _pending(s, expected[s], table[s])}
     assert not gone, f"spellings no longer known anywhere (saved ids may stop resolving): {gone}"
     assert not moved, f"spellings now resolve elsewhere: {dict(sorted(moved.items())[:10])}"
     assert not added, f"new spellings (re-record and log them): {added}"
