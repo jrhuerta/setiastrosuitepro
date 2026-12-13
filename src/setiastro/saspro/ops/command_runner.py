@@ -4,6 +4,7 @@ from typing import Any, Dict, Optional, Callable
 import inspect
 
 from setiastro.saspro.ops.commands import get_spec, normalize_cid, CommandSpec
+from setiastro.saspro.ops.tool_registry import TOOLS
 
 class CommandError(RuntimeError):
     pass
@@ -124,6 +125,21 @@ def _resolve_target_doc(ctx, target_doc=None, on_base: bool=False):
     return doc
 
 
+def _tool_layer_executor(spec: CommandSpec, ctx, app_window=None) -> Callable | None:
+    """The executor for a CommandSpec built from a ToolSpec (commands._tool_layer_spec):
+    the tool's core, committed by run_core_on_document like a drop does."""
+    if spec.import_path or spec.headless_method:
+        return None
+    tool = TOOLS.get(spec.id)
+    if tool is None:
+        return None
+
+    def run(doc, preset):
+        from setiastro.saspro.ops.apply_result import run_core_on_document   # numpy; load on use
+        return run_core_on_document(tool, doc, preset, ctx, main=app_window)
+    return run
+
+
 def _load_callable(spec: CommandSpec, app_window=None) -> Callable:
     """
     Find the executor for this command. Priority:
@@ -177,7 +193,7 @@ def run_command(ctx, command_id: str, preset: Optional[Dict[str, Any]] = None,
     doc = _resolve_target_doc(ctx, target_doc=target_doc, on_base=on_base)
     app = getattr(ctx, "app", None)
 
-    fn = _load_callable(spec, app_window=app)
+    fn = _tool_layer_executor(spec, ctx, app_window=app) or _load_callable(spec, app_window=app)
 
 
     try:

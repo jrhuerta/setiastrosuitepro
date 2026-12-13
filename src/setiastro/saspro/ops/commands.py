@@ -228,7 +228,24 @@ def get_spec(cid: str | None) -> CommandSpec | None:
         for s in COMMAND_REGISTRY.values():
             if any(c == a.strip().lower() for a in s.aliases):
                 return s
+        spec = _tool_layer_spec(cid)
     return spec
+
+
+def _tool_layer_spec(cid: str) -> CommandSpec | None:
+    """A migrated tool that has no CommandSpec here (levels, pedestal, rgb_align,
+    satchroma, clahe, texture_clarity): its CommandSpec is built from its ToolSpec,
+    so scripts reach it. command_runner runs it through the tool layer."""
+    # Imported here: tool_command_adapter imports this module, and importing
+    # tool_cores registers every ToolSpec (no core loads).
+    import importlib
+    from setiastro.saspro.ops.tool_command_adapter import command_spec_for
+    from setiastro.saspro.ops.tool_registry import resolve
+    importlib.import_module("setiastro.saspro.tool_cores")
+    tool = resolve(cid)
+    if tool is None or tool.id in COMMAND_REGISTRY:
+        return None
+    return command_spec_for(tool)
 
 
 def list_commands() -> Dict[str, str]:
