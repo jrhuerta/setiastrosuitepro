@@ -25,7 +25,15 @@ so tools that are NOT replayable steps are intentionally omitted here:
     ppp, freqsep, selective_color, selective_lum, mono_to_rgb, nbtorgb,
     narrowband_normalization, narrowband_integration, contsub, nbextract,
     add_stars
+
+canonical_command_id() is the one lookup for every caller. It reads this
+table first, then the spellings that only the script commands
+(ops/commands.py) or the History labels (HISTORY_LABEL_COMMAND_IDS below)
+know. The tool-layer aliases in tool_specs/ (stretch, wb, halo, histogram …)
+are command-line words and are deliberately not read here.
 """
+
+from setiastro.saspro.ops import commands as _script_commands
 
 COMMAND_ID_ALIASES: dict[str, str] = {
     # ---- geometry ----
@@ -238,6 +246,104 @@ COMMAND_ID_ALIASES: dict[str, str] = {
 }
 
 
+# History step names (lower-cased) → command id, used by History Explorer and
+# replay_last_action_on_base. Moved here from history_explorer.py, which still
+# imports it as _NAME_TO_COMMAND_ID.
+HISTORY_LABEL_COMMAND_IDS: dict[str, str] = {
+    # Background neutralization / WB
+    "background neutralization": "background_neutral",
+    "background neutralisation": "background_neutral",
+    "background neutral": "background_neutral",
+    "bn": "background_neutral",
+    "white balance": "white_balance",
+
+    # Simple tools with no real preset
+    "pedestal removal": "pedestal",
+    "pedestal": "pedestal",
+    "linear fit": "linear_fit",
+
+    # Stretching / tone tools
+    "statistical stretch": "stat_stretch",
+    "stat stretch": "stat_stretch",
+    "star stretch": "star_stretch",
+    "curves": "curves",
+    "ghs": "ghs",
+    "generalized hyperbolic stretch": "ghs",
+    "levels": "levels",
+    "histogram transform": "levels",
+    "histogram transformation": "levels",
+
+    # Background/gradient
+    "abe": "abe",
+    "automatic background extraction": "abe",
+    "adbe": "abe",
+    "graxpert": "graxpert",
+
+    # Star / color tools
+    "remove stars": "remove_stars",
+    "remove green": "remove_green",
+
+    # Convolution / deconvolution
+    "convo / deconvo": "convo",
+    "convo/deconvo": "convo",
+    "convolution / deconvolution": "convo",
+    "convolution": "convo",
+    "deconvolution": "convo",
+
+    # Wavescale tools
+    "wavescale hdr": "wavescale_hdr",
+    "wave scale hdr": "wavescale_hdr",
+    "wavescale dark enhancer": "wavescale_dark_enhance",
+    "wave scale dark enhancer": "wavescale_dark_enhance",
+    "dark structure enhance": "wavescale_dark_enhance",
+
+    # Other image-processing tools
+    "clahe": "clahe",
+    "morphology": "morphology",
+    "pixel math": "pixel_math",
+    "pixelmath": "pixel_math",
+    "halo-b-gon": "halo_b_gon",
+    "halo b gon": "halo_b_gon",
+    "aberration ai": "aberrationai",
+    "cosmic clarity": "cosmic_clarity",
+    "rgb → mono": "rgb_to_mono",
+    "rgb to mono": "rgb_to_mono",
+    "mono → rgb": "mono_to_rgb",
+    "mono to rgb": "mono_to_rgb",
+    "swap r ↔ b": "swap_rb",
+    "swap r/b": "swap_rb",
+}
+
+_OTHER_SPELLINGS: dict[str, str] | None = None
+
+
+def _other_spellings() -> dict[str, str]:
+    """Spellings the script commands or History labels know and COMMAND_ID_ALIASES
+    does not, each mapped to the id COMMAND_ID_ALIASES gives its target. Built once."""
+    global _OTHER_SPELLINGS
+    if _OTHER_SPELLINGS is None:
+        pairs = list(_script_commands.ALIASES.items())
+        for spec in _script_commands.COMMAND_REGISTRY.values():
+            pairs += [(alias, spec.id) for alias in spec.aliases]
+        pairs += list(HISTORY_LABEL_COMMAND_IDS.items())
+        out: dict[str, str] = {}
+        for spelling, target in pairs:
+            key = str(spelling or "").strip().lower()
+            if key and key not in COMMAND_ID_ALIASES:
+                out.setdefault(key, COMMAND_ID_ALIASES.get(target, target))
+        _OTHER_SPELLINGS = out
+    return _OTHER_SPELLINGS
+
+
+def canonical_command_id(cid: str) -> str:
+    """The one id for any command spelling: a toolbar id, a script alias or a
+    History label. An unknown spelling comes back stripped and lower-cased."""
+    key = str(cid or "").strip().lower()
+    if key in COMMAND_ID_ALIASES:
+        return COMMAND_ID_ALIASES[key]
+    return _other_spellings().get(key, key)
+
+
 def normalize_command_id(cid: str) -> str:
     """Normalize a raw command id or step name to the canonical cid string."""
-    return COMMAND_ID_ALIASES.get(str(cid or "").strip().lower(), str(cid or "").strip().lower())
+    return canonical_command_id(cid)

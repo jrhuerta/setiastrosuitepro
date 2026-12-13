@@ -13,6 +13,7 @@ import json
 from .autostretch import autostretch
 from .dnd_mime import MIME_CMD
 from setiastro.saspro.swap_manager import get_swap_manager
+from setiastro.saspro.command_ids import HISTORY_LABEL_COMMAND_IDS
 
 from setiastro.saspro.widgets.themed_buttons import themed_toolbtn
 
@@ -22,70 +23,8 @@ def _pack_cmd_payload(command_id: str, preset: dict | None = None) -> bytes:
     return json.dumps({"command_id": command_id, "preset": preset or {}}).encode("utf-8")
 
 # Map human step names → command_id used by replay_last_action_on_base
-_NAME_TO_COMMAND_ID = {
-    # Background neutralization / WB
-    "background neutralization": "background_neutral",
-    "background neutralisation": "background_neutral",
-    "background neutral": "background_neutral",
-    "bn": "background_neutral",
-    "white balance": "white_balance",
-
-    # Simple tools with no real preset
-    "pedestal removal": "pedestal",
-    "pedestal": "pedestal",
-    "linear fit": "linear_fit",
-
-    # Stretching / tone tools
-    "statistical stretch": "stat_stretch",
-    "stat stretch": "stat_stretch",
-    "star stretch": "star_stretch",
-    "curves": "curves",
-    "ghs": "ghs",
-    "generalized hyperbolic stretch": "ghs",
-    "levels": "levels",
-    "histogram transform": "levels",
-    "histogram transformation": "levels",
-
-    # Background/gradient
-    "abe": "abe",
-    "automatic background extraction": "abe",
-    "adbe": "abe",
-    "graxpert": "graxpert",
-
-    # Star / color tools
-    "remove stars": "remove_stars",
-    "remove green": "remove_green",
-
-    # Convolution / deconvolution
-    "convo / deconvo": "convo",
-    "convo/deconvo": "convo",
-    "convolution / deconvolution": "convo",
-    "convolution": "convo",
-    "deconvolution": "convo",
-
-    # Wavescale tools
-    "wavescale hdr": "wavescale_hdr",
-    "wave scale hdr": "wavescale_hdr",
-    "wavescale dark enhancer": "wavescale_dark_enhance",
-    "wave scale dark enhancer": "wavescale_dark_enhance",
-    "dark structure enhance": "wavescale_dark_enhance",
-
-    # Other image-processing tools
-    "clahe": "clahe",
-    "morphology": "morphology",
-    "pixel math": "pixel_math",
-    "pixelmath": "pixel_math",
-    "halo-b-gon": "halo_b_gon",
-    "halo b gon": "halo_b_gon",
-    "aberration ai": "aberrationai",
-    "cosmic clarity": "cosmic_clarity",
-    "rgb → mono": "rgb_to_mono",
-    "rgb to mono": "rgb_to_mono",
-    "mono → rgb": "mono_to_rgb",
-    "mono to rgb": "mono_to_rgb",
-    "swap r ↔ b": "swap_rb",
-    "swap r/b": "swap_rb",    
-}
+# (the table lives in command_ids.py so every caller shares it)
+_NAME_TO_COMMAND_ID = HISTORY_LABEL_COMMAND_IDS
 
 
 def _norm_preset(p) -> dict:
