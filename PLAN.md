@@ -123,8 +123,8 @@ goldens changed: none | key: old → new — cause <sha>
 
 | Stage | Name | Depends on | Status | PRs merged / planned |
 |---|---|---|---|---|
-| S0 | Safety net: code map, private tests, test mode, fork CI | — | ☑ exit criteria met 2026-12-12; S0.5 branch ready, waiting on Frank (D5) | 0 / 1 upstream |
-| S1 | Known bug fixes | S0.2 | refactor-hq; tests/GOLDEN_LOG.md | ☑ 2026-12-12 (green on 853f1484; 3 strict xfails: S1.4 ×2, F-009) |
+| S0 | Safety net: code map, private tests, test mode, fork CI | — | ☑ 2026-12-12 (all fork-only; nothing upstream, D5, D9) | 0 / 0 |
+| S1 | Known bug fixes | S0.2 | ◐ started 2026-12-12 | 0 / ~6 |
 | S2 | One id, one dispatcher | S0 | ☐ | 0 / 7 |
 | S3 | Finish the tool layer (~45 tools) | S2.3 | ☐ | 0 / ~30 |
 | S4 | Qt-free document model | S0 | ☐ | 0 / 7 |
@@ -141,7 +141,7 @@ S0.1 → S0.2 → S0.3 ─┼─> S2.1 → S2.2 → S2.3 ──> S3.0 → S3.1 �
                     │                                                ├─> S8 ──> S7 (ask first)
                     ├─> S4.1 → S4.2 → S4.3 → S4.5 → S5.1 → S5.3 … ───┤
                     └─> S6.5 … S6.12 (kernels) ──────────────────────┘
-S0.5 (upstream test mode) runs in parallel; S0.4 needs it.
+S0.5 (test mode) stays on the fork; the harness covers upstream runs.
 S1 items are independent: send them early, they build trust.
 ```
 
@@ -233,10 +233,10 @@ Exit criteria: `CODEMAP.md` in place; fast tier < 60 s and green on `origin/dev`
 |---|---|---|---|---|---|
 | S0.0 | **Code map**, private: `CODEMAP.md` on `refactor-hq` (how a tool runs, documents and undo, main-window mixins, every module by area, "Where code moved", notes for agents), loaded locally through a `CLAUDE.local.md` symlink. The upstream branch `refactor/S0.0-code-map` (b6c752de) will not be sent (D9). | `refactor-hq/CODEMAP.md` | every top-level module listed once; every path exists (checked by a script) | — | ☑ private |
 | S0.1 | Create `tests/`: restore the suites from `tool-layer/4-tool-migrations` (`git archive … tests`), the 3 loose tests and the local stacking/Siril tests. `conftest` reads `SASPRO_SRC` and asserts the import path. A `Makefile` with `fast`, `stage` and `heavy`. | `refactor-hq/tests` | suites import from the right tree | refactor-hq 0e8fae1d | ☑ 2026-12-12 |
-| S0.2 | Bring the suites up to today's `origin/dev`. The 26 failures at faeb859a are intended dc580287 changes. Re-record the stat_stretch (knee), levels (K), clahe (128 px) and abe (ds 4) goldens, **using a frame of at least 192×256 for ABE** (S1.3). Turn the 6 Curves "differ by > 2e-4" tests into parity tests (the difference is now 0.0). The satchroma mono test patches `information`, not `critical`. Delete `test_core_without_apply_result_gives_a_clear_error`. Remove stat_stretch from `KNOWN_DIFFERENCES`. Add `_afn_models_for_group` and `_drizzle_gauss_sigma` to the stacking fake. Then check again against 3cd130b1. | `refactor-hq/tests` | all green except the S1 xfails | — | ☐ |
+| S0.2 | Bring the suites up to today's `origin/dev`. The 26 failures at faeb859a are intended dc580287 changes. Re-record the stat_stretch (knee), levels (K), clahe (128 px) and abe (ds 4) goldens, **using a frame of at least 192×256 for ABE** (S1.3). Turn the 6 Curves "differ by > 2e-4" tests into parity tests (the difference is now 0.0). The satchroma mono test patches `information`, not `critical`. Delete `test_core_without_apply_result_gives_a_clear_error`. Remove stat_stretch from `KNOWN_DIFFERENCES`. Add `_afn_models_for_group` and `_drizzle_gauss_sigma` to the stacking fake. Then check again against 3cd130b1. | `refactor-hq/tests` | all green except the S1 xfails | refactor-hq; tests/GOLDEN_LOG.md | ☑ 2026-12-12 (green on 853f1484; 3 strict xfails: S1.4 ×2, F-009) |
 | S0.3 | New fast tests: defaults parity, one-preset dialog-vs-headless parity per migrated tool, id-table golden, coupling-count ratchet, `test_io_loads_without_qt` | `refactor-hq/tests` | fast tier < 60 s | refactor-hq tests/fast | ☑ 2026-12-12: defaults parity (7 dialogs), id table (258 spellings), coupling ratchet, Qt-free imports + FITS I/O. Dialog-vs-headless parity per tool stays in the stage tier (tool_layer dialog groups) |
 | S0.4 | New stage tests: app smoke, path matrix for the migrated tools, undo/redo + `.sas` round trip, persisted-format fixtures | `refactor-hq/tests` | stage tier < 10 min | refactor-hq tests/stage | ☑ 2026-12-12: app smoke, path matrix (18 tools × 4 paths), undo + .sas round trip, saved shortcuts v1/v2, I/O round trips. Bundle and workflow JSON fixtures go into S2.2's first PR |
-| S0.5 | **Upstream:** `SASPRO_TEST_MODE=1`. It skips the welcome screen and SetupCenter, tip of the day, the update and model checks (a test launch made real network calls to github.com), and the exit confirmation (`ui/confirm_exit` blocks quit in `closeEvent`). It also uses a per-run single-instance socket (today it is `/tmp/SASpro-v3-<user>-shared` even with `SASPRO_NEW_INSTANCE=1`). Ask Frank first (D5). | `gui_entry.py`, `first_run_dialog.py`, update check, `main_window.closeEvent` | branch refactor/S0.5-test-mode (3d5fde17), no PR yet | ⧗ ready; waiting for Frank's answer (D5). `tests/stage/test_test_mode.py` passes on it. Until then the harness covers it (--firstrun, SASPRO_INSTANCE, patched prompts) |
+| S0.5 | **Fork-only:** `SASPRO_TEST_MODE=1`. It skips the welcome screen and SetupCenter, tip of the day, the update and model checks (a test launch made real network calls to github.com), and the exit confirmation (`ui/confirm_exit` blocks quit in `closeEvent`). It also uses a per-run single-instance socket (today it is `/tmp/SASpro-v3-<user>-shared` even with `SASPRO_NEW_INSTANCE=1`). Not sent upstream (D5). | `gui_entry.py`, `first_run_dialog.py`, update check, `main_window.closeEvent` | fork branch refactor/S0.5-test-mode (2310890d), no PR | ☑ fork-only 2026-12-12. `tests/stage/test_test_mode.py` passes on the branch and skips on upstream. Runs against upstream rely on the harness (--firstrun, SASPRO_INSTANCE, patched prompts). The branch is a reference, not rebased on every sync |
 | S0.6 | Fork CI: GitHub Actions on `refactor-hq` (made the fork's default branch, so `schedule` runs). Ubuntu, Python 3.12, pinned and cached `requirements.txt`, apt `libegl1 libxkbcommon0 libgl1 libfontconfig1`, `QT_QPA_PLATFORM=offscreen`. Check out `origin/dev` and `refactor/*` as `SASPRO_SRC`. Runs nightly and on push. | `refactor-hq/.github/` | first nightly green | refactor-hq .github/workflows/tests.yml | ☑ 2026-12-12: green on GitHub (run 49040636201: fast 315 passed in 41 s; stage 604 passed, 8 skipped, 3 xfailed in 7 min 11 s). Fork default branch = refactor-hq; nightly 09:17 UTC |
 | S0.7 | Write `scripts/watch.txt` (files that open items depend on) and run `sync.sh` once to set `.last-sync` | `refactor-hq` | sync report prints | refactor-hq scripts/watch.txt, .last-sync | ☑ 2026-12-12 (first sync 3cd130b1 → 853f1484) |
 
@@ -469,11 +469,8 @@ The baseline counts were taken with `metrics.sh`, so later columns are directly 
 
 ## 11. Next steps
 
-1. **S0.7, S0.1, S0.2:** set up `refactor-hq` (watch list, first sync, restore and update the suites).
-2. **S1.4, S1.7, S1.3:** small user-visible fixes. S1.4 is a classifier that was only half fixed. S1.7 is a one-line change.
-3. **S0.5:** ask Frank about test mode (D5). It is useful to him too: no modal on quit and no network calls in tests.
-4. **S0.3:** defaults-parity and dialog-parity tests for the 20 migrated tools.
-5. **S2 kickoff page** (`generate-visual-plan`), then S2.1.
+1. **S1:** S1 kickoff page, then S1.4, S1.7, S1.3 first (small user-visible fixes; S1.4 is a classifier that was only half fixed, S1.7 is one line). One PR open upstream at a time, and each opened only after the user says yes.
+2. **S2 kickoff page** (`generate-visual-plan`), then S2.1.
 
 ---
 
@@ -485,7 +482,7 @@ The baseline counts were taken with `metrics.sh`, so later columns are directly 
 | D2 | Where do **new** Qt-free files go (Document, History, AppContext): next to the code they split from, or a new `core/` subpackage? | **Our choice (review, 2026-12-12): a new `core/` subpackage.** Propose it to Frank with the S4 plan page before the first S4 PR; if he says no, fall back to (a). Background: What he declined is narrower: moving the **existing** 5k-line loader into `core.io`, because "that loses history and collides with ongoing work" (his reply to draft 1, under "What I did: step 4, in a smaller form"). New files have no history to lose. Both options are possible: (a) next to the code, as his `image_manager_qt` split did; (b) a `core/` subpackage, like the `tool_cores/` and `tool_specs/` packages he already accepted. Why (b): new files lose no history, and he accepted `tool_cores/`. Existing modules never move either way (R5). | ◐ ours decided; Frank to confirm |
 | D3 | How do we enforce the layers? | Runtime-coupling ratchets on the fork (S8), not import-linter upstream | ☑ |
 | D4 | Who approves pixel-changing consolidation (S6.8–S6.10) and golden re-records? | Frank, per PR, with before/after numbers (review, 2026-12-12) | ☑ |
-| D5 | Upstream `SASPRO_TEST_MODE` hook? | Yes: ask Frank (S0.5) (review, 2026-12-12) | ◐ ask him |
+| D5 | Upstream `SASPRO_TEST_MODE` hook? | No. It stays on the fork (user, 2026-12-12); the harness covers runs against upstream. Earlier answer (review): ask Frank. | ☑ 2026-12-12 |
 | D6 | Stacking settings with conflicting defaults (S1.10): which value is right? | Frank, per key | ask |
 | D7 | Canonical ids for Aberration AI, SyQon and Cosmic Clarity | `aberration_ai` → `aberrationai` done upstream. For the others, keep the UI's spelling and alias the other. | ◐ |
 | D8 | Where the plan, tests and pages live | Orphan branch `refactor-hq` on the fork | ☑ 2026-12-12 |

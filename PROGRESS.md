@@ -4,6 +4,13 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-12 (S0 closed, S1 starts) · S0.5, D5
+
+- **D5 changed:** test mode stays on the fork; it will not be sent to Frank. The S0.5 branch was cleaned up (the `test_mode` imports moved to the top of each file, not inside functions), squashed to 2310890d and force-pushed to the fork. Test-mode test and fast tier (315 passed) green on it.
+- **S0 closed.** Moving to S1.
+
+---
+
 ## 2026-12-12 (S0) · upstream 853f1484 · S0.1–S0.7
 
 **Done**
@@ -16,13 +23,12 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 - **S0.6** `.github/workflows/tests.yml` runs fast + stage nightly against upstream dev, and on push or on demand for any repo/ref. The fork's default branch is now `refactor-hq`.
 - `make fast`: **315 passed, 3 xfailed in 23.5 s**. `make stage`: **604 passed, 7 skipped, 3 xfailed in 6 min 21 s**.
 - **CI green on GitHub** (run 49040636201): fast 315 passed in 41 s; stage 604 passed, 8 skipped, 3 xfailed in 7 min 11 s. The first run skipped 45 because the shallow checkout lacked 18f78bd1, which the colour-group dialog tests compare with. They now read history from `SASPRO_SRC`, and CI fetches that commit.
-- **S0 exit criteria met.** S0.5 waits on Frank's answer.
+- **S0 exit criteria met.**
 
 **To send Frank** (one message):
-1. S0.5: "Would you take a `SASPRO_TEST_MODE=1` switch? It's 28 lines in 4 files: it skips the welcome window, tip of the day and update check, skips the Exit box, and uses its own instance socket. Branch: refactor/S0.5-test-mode."
-2. F-009 (report only, R14): drizzle "exact rotated drop" no longer reproduces the input on an identity transform with a point drop, since 1005077d.
-3. F-016: 139 alias spellings of saved shortcuts are dropped on load and deleted on the next save (S2.2 will fix it on our side, if he agrees).
-4. F-003 / S1.4: `nb_filter_names.classify_filter_name` still labels SII/OIII dual-band filters as Ha/OIII.
+1. F-009 (report only, R14): drizzle "exact rotated drop" no longer reproduces the input on an identity transform with a point drop, since 1005077d.
+2. F-016: 139 alias spellings of saved shortcuts are dropped on load and deleted on the next save (S2.2 will fix it on our side, if he agrees).
+3. F-003 / S1.4: `nb_filter_names.classify_filter_name` still labels SII/OIII dual-band filters as Ha/OIII.
 
 ---
 
