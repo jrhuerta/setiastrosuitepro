@@ -4,6 +4,11 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-13 (sync before S2) · upstream 37cf90c0 → 7bf46893
+- `scripts/sync.sh`: 13 new commits (our 10, the two merges, Frank's 7bf46893). fork/dev mirrors 7bf46893; `.last-sync` moved; `upstream-dev` test worktree at 7bf46893. No branch of ours conflicts.
+- Hot zones, last 3 days: halo_blaster*, surface_mosaic, ai5_*, blink_comparator_pro, image_manager*, file_dialogs, doc_manager. **S2's files (`gui/main_window.py`, `shortcuts.py`, `command_ids.py`) unchanged since 3cd130b1** and not in the list.
+- Note: `hotzones.sh N` takes **days**, not hours. The S1 "72 h" check ran over 72 days (stricter, so its conclusion stands).
+
 ## 2026-12-13 (S1 merged) · upstream 7bf46893 · S1.3–S1.9, S1.11
 - Frank merged #164 (fed059ad, 12:18 UTC) and #165 (23723c1c, 12:19 UTC) as they were: no review comments, no changes to the commits.
 - His next commit, 7bf46893 "docmanager" (AI5 licence/dust tools, stacking suite, surface mosaic, translations), touches only one of our files, `doc_manager.py`: +222, all additions (`_sync_size_metadata` keeps NAXIS/header size in step after edits, undo, redo and new views). It runs after our undo/redo success path; none of our lines change. All 10 commits still reverse-apply cleanly on origin/dev.
