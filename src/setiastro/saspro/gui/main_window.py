@@ -42,6 +42,7 @@ import matplotlib
 # ============================================================================
 from setiastro.saspro.config_bootstrap import ensure_mpl_config_dir
 from setiastro.saspro.metadata_patcher import apply_metadata_patches
+from setiastro.saspro import test_mode
 
 # Apply matplotlib configuration
 _MPL_CFG_DIR = ensure_mpl_config_dir()
@@ -11662,6 +11663,8 @@ class AstroSuiteProMainWindow(
         if restarting and not docs and not installing:
             confirm = False
         elif not always_ask and not edited and not never_saved and not installing:
+            confirm = False
+        if test_mode.enabled():
             confirm = False
 
         if confirm:

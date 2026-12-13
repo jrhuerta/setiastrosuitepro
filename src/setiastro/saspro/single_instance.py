@@ -40,6 +40,7 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Callable, Optional
+from setiastro.saspro import test_mode
 
 # Bump when the wire format changes in a non-backward-compatible way.
 PROTOCOL_VERSION = 1
@@ -157,6 +158,8 @@ def _bucket_tag() -> str:
         safe = "".join(ch for ch in override if ch.isalnum() or ch in "-_")
         if safe:
             return safe
+    if test_mode.enabled():
+        return f"test-{os.getpid()}"
     return "shared"
 
 

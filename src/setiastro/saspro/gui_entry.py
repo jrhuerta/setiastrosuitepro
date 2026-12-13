@@ -169,6 +169,7 @@ ssl_bootstrap.apply()
 # or the Stacking Suite had been imported). Standard library only; a no-op on
 # Windows.
 from setiastro.saspro.fd_limit import raise_open_file_limit  # noqa: E402
+from setiastro.saspro import test_mode  # noqa: E402
 raise_open_file_limit()
 # -*- coding: utf-8 -*-
 """
@@ -1950,6 +1951,8 @@ def main(argv: list[str] | None = None, *, _skip_handoff: bool = False) -> int:
                 logging.exception("[file-open-event] failed to drain pending paths")
 
         def _kick_updates_after_splash():
+            if test_mode.enabled():
+                return
             try:
                 win.raise_()
                 win.activateWindow()
