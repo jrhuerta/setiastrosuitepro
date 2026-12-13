@@ -2,7 +2,7 @@
 
 Each check runs in a fresh interpreter with every PyQt6 import blocked. Frank made the loader Qt-free
 in 3cd130b1 (image_manager_qt split, lazy astropy.wcs); this keeps it that way, and the list grows as
-S3/S4 add Qt-free modules. A module that still needs Qt sits in KNOWN_QT with the plan item that frees it.
+S3/S4 add Qt-free modules. A module fixed on a branch but not yet upstream sits in PENDING with its plan item.
 """
 from __future__ import annotations
 
@@ -36,8 +36,8 @@ QT_FREE = [
     "setiastro.saspro.imageops.stretch",
 ]
 
-# Still Qt-bound at import, with the item that frees them. When one imports cleanly, this test says so.
-KNOWN_QT = {
+# Fixed on our branch, not yet upstream: xfail (not strict) until the fix merges, then move to QT_FREE.
+PENDING = {
     "setiastro.saspro.imageops.serloader": "S1.7 (unused `from PyQt6 import sip`)",
     "setiastro.saspro.ser_stacker": "S1.7 (through imageops.serloader)",
 }
@@ -48,16 +48,12 @@ def _run(code: str) -> subprocess.CompletedProcess:
                           env={**os.environ}, timeout=120)
 
 
-@pytest.mark.parametrize("module", QT_FREE)
+@pytest.mark.parametrize("module", QT_FREE + [
+    pytest.param(m, marks=pytest.mark.xfail(strict=False, reason=why)) for m, why in sorted(PENDING.items())
+])
 def test_imports_without_qt(module):
     r = _run(f"import {module}")
     assert r.returncode == 0, f"{module} needs Qt at import:\n{r.stderr[-1500:]}"
-
-
-@pytest.mark.parametrize("module", sorted(KNOWN_QT))
-def test_known_qt_bound_modules_still_need_qt(module):
-    r = _run(f"import {module}")
-    assert r.returncode != 0, f"{module} now imports without Qt: move it to QT_FREE ({KNOWN_QT[module]} done?)"
 
 
 def test_load_and_save_fits_without_qt(tmp_path):

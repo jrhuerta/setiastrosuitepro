@@ -4,6 +4,19 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-12 (S1 built) · upstream 37cf90c0 · S1.3–S1.9, D12
+
+- **D12:** all of S1 goes in one PR, one fix per commit (user). S1.10 stays report-only.
+- **Branch `refactor/S1-known-bugs`** on the fork (old `refactor/S1.4-sii-dual-classifier` deleted): 9 commits, +71 −32 in 8 files. S1.4 7dfca82f · S1.7 e25cb297 · S1.3 76c7c582 · S1.8 34dc442e + 4ca906af · S1.9 65c42fe1 · S1.6 9f359476 + 0bcca21a · S1.5 792f9785. **No PR**: waiting for the user's yes. Draft description: `prs/S1-known-bugs.md`.
+- **Decisions built at the page defaults** (the page was not answered): ABE clamps the downsample rather than refusing; S1.6 fixes the SASv2 load and the undo order, not the uncalled ROI commit path; S1.5 included because the user asked for all fixes (Frank's recent `image_manager.py` changes are far from the two edited returns).
+- **S1.3 root cause:** a fit grid narrower than two sample patches merged the samples to ~7 points for a 6-term polynomial. Also hit 192×256 at ds 8. Clamp in `abe_run`, so dialog and headless both get it.
+- **New fast tests** (all pending-fix xfails): `test_abe_small_frames`, `test_script_commands`, `test_project_shortcuts`, `test_undo_entries` (subprocess with its own TMPDIR, so no files land in a running app's swap), `test_load_image_returns`; `test_qt_free_imports` KNOWN_QT became PENDING; `test_id_table` accepts the S1.8 alias moves as pending.
+- **Results on the branch:** fast 349 passed, 1 xfailed, 21 xpassed in 25 s; stage 638 passed, 8 skipped, 1 xfailed, 21 xpassed in 6 min 24 s. Upstream: fast 349 passed, 22 xfailed.
+- **F-021:** a concurrent upstream run re-pointed the shared `src` link during the first stage run (0 XPASS gave it away). Fixed with a lock in `tests/conftest.py`; the stage run was repeated alone.
+- `logs/` was committed by accident in S0; now untracked and ignored.
+
+---
+
 ## 2026-12-12 (S1) · upstream 37cf90c0 · S1.3–S1.9
 
 - **Sync:** 853f1484 → 37cf90c0 (PR #163 Halo Blaster, "macos fixes": blemish/halo blaster, `widgets/file_dialogs.py`). No watched file changed. Fast tier green on it.

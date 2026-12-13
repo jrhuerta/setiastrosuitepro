@@ -124,7 +124,7 @@ goldens changed: none | key: old → new — cause <sha>
 | Stage | Name | Depends on | Status | PRs merged / planned |
 |---|---|---|---|---|
 | S0 | Safety net: code map, private tests, test mode, fork CI | — | ☑ 2026-12-12 (all fork-only; nothing upstream, D5, D9) | 0 / 0 |
-| S1 | Known bug fixes | S0.2 | ◐ started 2026-12-12; all open items re-checked on 37cf90c0; S1.4 ready on the fork | 0 / 7 |
+| S1 | Known bug fixes | S0.2 | ◐ all 7 fixed on fork branch refactor/S1-known-bugs (9 commits, +71 −32); one PR (D12), not opened | 0 / 1 |
 | S2 | One id, one dispatcher | S0 | ☐ | 0 / 7 |
 | S3 | Finish the tool layer (~45 tools) | S2.3 | ☐ | 0 / ~30 |
 | S4 | Qt-free document model | S0 | ☐ | 0 / 7 |
@@ -242,22 +242,22 @@ Exit criteria: `CODEMAP.md` in place; fast tier < 60 s and green on `origin/dev`
 
 ---
 
-## S1 · Known bug fixes (each a small PR, any order, early)
+## S1 · Known bug fixes (one PR, one fix per commit: D12)
 
-Each is a user-visible bug. These are what Frank values most, so send them first. Each changes behaviour, so each PR shows before/after numbers and adds a regression test in `tests/`. **Check each again on today's `origin/dev` before starting (loop step 3).**
+Each is a user-visible bug. These are what Frank values most, so send them first. All go in one PR, branch `refactor/S1-known-bugs`, one commit per fix (D12). Each changes behaviour, so the PR shows before/after numbers per commit and adds a regression test in `tests/`. **Check each again on today's `origin/dev` before starting (loop step 3).**
 
 | Id | Bug | Evidence (symbols) | Fix | Test | PR | ☐ |
 |---|---|---|---|---|---|---|
 | S1.1 | Dropping a function-bundle chip with no inline steps failed silently (`cfg=` passed to `run_function_bundle_command`) | `shortcuts.py` bundle drop | — | — | upstream 3cd130b1 | ☑ upstream |
 | S1.2 | `_NAME_TO_COMMAND_ID` was defined twice, and the second copy dropped 12 labels | `history_explorer.py` | — | table test still worth adding; check the fuzzy `bn` match | upstream 3cd130b1 | ☑ upstream |
 | S1.2b | Duplicate `changeEvent` on the main window | `main_window.py` | — | — | upstream | ☑ upstream |
-| S1.3 | ABE gives values up to 773 on small images at downsample 4 (no guard when the grid is too small for the patch) | 96×128 frame: ds 4 → max 773.7, ds 5 → 3.6, ds 2/3/6/8 → 0.925; 192×256 all normal | clamp downsample and patch to the image size, or fail with `ToolFailed` | probe matrix of sizes × ds stays in [0, 1] | | ☐ still present on 37cf90c0 (96×128 ds 4 → 0.63 vs ≈0.3 for other ds, synthetic gradient) |
-| S1.4 | Filter classifier: "SII/OIII Dual Band" and "SiO3 Dual Narrowband" → `DUAL_HA_OIII`. **Still wrong on 3cd130b1.** f5539547 fixed only the stacking suite's own copy, and `nb_filter_names.classify_filter_name` (used by `nbextract`, `continuum_subtract`, `mosaic_master`, `quick_stack_worker`, `stacking_prerun`, `subwindow`) was not fixed. See F-003. | `nb_filter_names.classify_filter_name` | check the SII markers before the generic dual rule; then point the stacking copy at the shared function in a separate PR | the 2 xfails in `test_stacking_regression.py` pass; `tests/fast/test_filter_classifier.py` (38 names, 6 S1.4 rows) | fork branch refactor/S1.4-sii-dual-classifier (7dfca82f), no PR | ◐ ready: fast tier green, 7 xpassed, only the 6 SII names change |
-| S1.5 | `load_image(..., return_metadata=True)` returns 4 values for a FITS with no image HDU and for RAW | `legacy/image_manager.load_image` | return 5 values; first check the callers that unpack 4 | I/O test with `SASP_data.fits` (tables only) | | ☐ confirmed on 37cf90c0 (F-018); `image_manager.py` is a 72 h hot zone, wait |
-| S1.6 | Undo raises after "commit to parent" or after loading an SASv2 project. An ndarray is pushed where a swap id is expected, and undo deletes the swap state before checking that it loaded. | `doc_manager.commit_to_parent` area, `project_io` legacy load, `ImageDocument.undo` | accept both kinds of entry; delete only after a successful load | undo after commit-to-parent and after a legacy load | | ☐ confirmed (F-019): SASv2 load is the reachable path |
-| S1.7 | An unused `from PyQt6 import sip` keeps the SER stacker bound to Qt (still there on 3cd130b1) | `imageops/serloader.py` | delete the line | `ser_stacker` imports with PyQt6 blocked | | ☐ still present on 37cf90c0 |
-| S1.8 | Scripts: 16 aliases shown in help never resolve (`get_spec` ignores `CommandSpec.aliases`). The TypeError retry chain can run a tool twice. | `ops/commands.get_spec`, `ops/command_runner` | honour the aliases; call with one known signature | `ctx.run_command('statstretch')` works; a TypeError inside a tool shows once | | ☐ still 16 aliases unresolved on 37cf90c0 |
-| S1.9 | `.sas` save skips hidden shortcut widgets and saves `pos()`, not `_desired_pos` (inferred, check first) | `project_io` vs `shortcuts.save_shortcuts` | use the same rule as `save_shortcuts` | a `.sas` round trip keeps every shortcut | | ☐ confirmed (F-020), no longer inferred |
+| S1.3 | ABE gives values up to 773 on small images at downsample 4 (no guard when the grid is too small for the patch) | 96×128 frame: ds 4 → max 773.7, ds 5 → 3.6, ds 2/3/6/8 → 0.925; 192×256 all normal | clamp downsample and patch to the image size, or fail with `ToolFailed` | refactor/S1-known-bugs 76c7c582 | ◐ committed on the fork, no PR |
+| S1.4 | Filter classifier: "SII/OIII Dual Band" and "SiO3 Dual Narrowband" → `DUAL_HA_OIII`. **Still wrong on 3cd130b1.** f5539547 fixed only the stacking suite's own copy, and `nb_filter_names.classify_filter_name` (used by `nbextract`, `continuum_subtract`, `mosaic_master`, `quick_stack_worker`, `stacking_prerun`, `subwindow`) was not fixed. See F-003. | `nb_filter_names.classify_filter_name` | check the SII markers before the generic dual rule; then point the stacking copy at the shared function in a separate PR | the 2 xfails in `test_stacking_regression.py` pass; `tests/fast/test_filter_classifier.py` (38 names, 6 S1.4 rows) | refactor/S1-known-bugs 7dfca82f | ◐ committed on the fork, no PR |
+| S1.5 | `load_image(..., return_metadata=True)` returns 4 values for a FITS with no image HDU and for RAW | `legacy/image_manager.load_image` | return 5 values; first check the callers that unpack 4 | refactor/S1-known-bugs 792f9785 | ◐ committed on the fork, no PR |
+| S1.6 | Undo raises after "commit to parent" or after loading an SASv2 project. An ndarray is pushed where a swap id is expected, and undo deletes the swap state before checking that it loaded. | `doc_manager.commit_to_parent` area, `project_io` legacy load, `ImageDocument.undo` | accept both kinds of entry; delete only after a successful load | refactor/S1-known-bugs 9f359476 + 0bcca21a | ◐ committed on the fork, no PR |
+| S1.7 | An unused `from PyQt6 import sip` keeps the SER stacker bound to Qt (still there on 3cd130b1) | `imageops/serloader.py` | delete the line | refactor/S1-known-bugs e25cb297 | ◐ committed on the fork, no PR |
+| S1.8 | Scripts: 16 aliases shown in help never resolve (`get_spec` ignores `CommandSpec.aliases`). The TypeError retry chain can run a tool twice. | `ops/commands.get_spec`, `ops/command_runner` | honour the aliases; call with one known signature | refactor/S1-known-bugs 34dc442e + 4ca906af | ◐ committed on the fork, no PR |
+| S1.9 | `.sas` save skips hidden shortcut widgets and saves `pos()`, not `_desired_pos` (inferred, check first) | `project_io` vs `shortcuts.save_shortcuts` | use the same rule as `save_shortcuts` | refactor/S1-known-bugs 65c42fe1 | ◐ committed on the fork, no PR |
 | S1.10 | Stacking settings are read with conflicting defaults (`stacking/internal_dtype` float64 vs float32, `refinement_passes` 3 vs 1, `sigma_low` 3.0 vs 2.0, `autocrop_enabled` True vs False). **This one is inside the stacking suite: report it to Frank only (R14).** | `stacking_suite.py` | Frank decides (D6) | — | — | ☐ report |
 
 Tool-specific mismatches (crop interpolation, the image_combine mask, the two rescale paths, GHS, convo, srgc, cosmetic) are fixed inside their S3 batch, as the first PR of that batch.
@@ -489,6 +489,7 @@ The baseline counts were taken with `metrics.sh`, so later columns are directly 
 | D9 | Send the code map (`CLAUDE.md` + README rows) upstream? | No. It is for us and guides the refactor. Kept as `CODEMAP.md` on `refactor-hq`. Offer it to Frank later only if he asks where things are. | ☑ 2026-12-12 |
 | D10 | How many of our PRs may be open upstream at once? | One (review, 2026-12-12) | ☑ |
 | D11 | Which stage comes first after S0 and S1? | S2, the dispatcher. `main_window.py` is quiet for Frank right now (F-008). | ☑ |
+| D12 | How are the S1 bug fixes sent? | **One PR for all of S1, one fix per commit** (user, 2026-12-12). An exception to R3/R4 for small, independent bug fixes: each commit stays reviewable alone and can be reverted alone. S1.10 stays report-only. | ☑ 2026-12-12 |
 
 ---
 

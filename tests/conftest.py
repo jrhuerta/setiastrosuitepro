@@ -19,13 +19,27 @@ if not (TARGET / "setiastro" / "saspro").is_dir():
     raise RuntimeError(f"SASPRO_SRC={SASPRO_SRC} is not a SAS Pro checkout (no src/setiastro/saspro)")
 
 LINK = HQ / "src"
-if LINK.is_symlink() and LINK.resolve() != TARGET:
-    LINK.unlink()
-if not LINK.exists():
-    LINK.symlink_to(TARGET, target_is_directory=True)
 
-sys.path.insert(0, str(LINK))
-os.environ["PYTHONPATH"] = os.pathsep.join([str(LINK), *filter(None, [os.environ.get("PYTHONPATH")])])
+# One run at a time may own the link. A second run with another SASPRO_SRC used to re-point it under
+# the first, whose subprocess tests then silently tested the wrong tree. Runs on the same target share.
+import fcntl  # noqa: E402
+
+_LOCK = open(HQ / ".src.lock", "a+")
+try:
+    fcntl.flock(_LOCK, fcntl.LOCK_EX | fcntl.LOCK_NB)
+except BlockingIOError:
+    if not (LINK.is_symlink() and LINK.resolve() == TARGET.resolve()):
+        raise RuntimeError(f"another test run is using {LINK} -> {LINK.resolve()}; wait for it, "
+                           f"or run this one ({TARGET}) after it")
+else:
+    if LINK.is_symlink() and LINK.resolve() != TARGET:
+        LINK.unlink()
+    if not LINK.exists():
+        LINK.symlink_to(TARGET, target_is_directory=True)
+
+# The real path, not the link: imports here and in subprocesses stay on this run's tree.
+sys.path.insert(0, str(TARGET))
+os.environ["PYTHONPATH"] = os.pathsep.join([str(TARGET), *filter(None, [os.environ.get("PYTHONPATH")])])
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import setiastro  # noqa: E402
