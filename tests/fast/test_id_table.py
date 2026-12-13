@@ -71,18 +71,6 @@ def _table() -> dict[str, dict[str, str | None]]:
     return table
 
 
-def _pending(s: str, exp: dict, got: dict) -> bool:
-    """A change a fix on our branch makes on purpose, accepted until it merges and the golden is re-recorded.
-
-    S1.8: commands.get_spec now honours CommandSpec.aliases, so a spelling that a CommandSpec lists as an
-    alias moves from command_spec None to that spec.
-    """
-    from setiastro.saspro.ops import commands
-    owners = [c.id for c in commands.COMMAND_REGISTRY.values() if s.strip().lower() in
-              (a.strip().lower() for a in c.aliases)]
-    return exp["command_spec"] is None and len(owners) == 1 and got == {**exp, "command_spec": owners[0]}
-
-
 def test_every_spelling_resolves_where_it_did():
     table = _table()
     if os.environ.get("SASPRO_UPDATE_GOLDEN"):
@@ -92,7 +80,7 @@ def test_every_spelling_resolves_where_it_did():
     gone = sorted(set(expected) - set(table))
     added = sorted(set(table) - set(expected))
     moved = {s: (expected[s], table[s]) for s in set(expected) & set(table)
-             if expected[s] != table[s] and not _pending(s, expected[s], table[s])}
+             if expected[s] != table[s]}
     assert not gone, f"spellings no longer known anywhere (saved ids may stop resolving): {gone}"
     assert not moved, f"spellings now resolve elsewhere: {dict(sorted(moved.items())[:10])}"
     assert not added, f"new spellings (re-record and log them): {added}"

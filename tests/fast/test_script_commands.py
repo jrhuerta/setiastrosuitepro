@@ -4,7 +4,7 @@ a) Every alias a CommandSpec lists (script help shows them) resolves to that spe
 b) run_command calls the tool once: a TypeError raised inside the tool is reported, not retried with
    other argument shapes (each retry ran the tool on the document again).
 
-Both are xfail (not strict) until the fix merges upstream; on the fix branch they XPASS.
+Both fixed in #165.
 """
 from __future__ import annotations
 
@@ -12,10 +12,7 @@ from types import SimpleNamespace
 
 import pytest
 
-S1_8 = pytest.mark.xfail(strict=False, reason="S1.8: aliases ignored / TypeError retried")
 
-
-@S1_8
 def test_every_listed_alias_resolves():
     from setiastro.saspro.ops import commands
 
@@ -24,7 +21,6 @@ def test_every_listed_alias_resolves():
     assert not bad
 
 
-@S1_8
 def test_tool_error_runs_the_tool_once(monkeypatch):
     from setiastro.saspro.ops import command_runner, commands
 

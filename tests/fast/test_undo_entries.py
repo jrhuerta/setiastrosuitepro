@@ -6,7 +6,7 @@ b) undo/redo popped the entry and deleted its swap state before checking that it
    lost that history step for good.
 
 Each check runs in a subprocess with TMPDIR set to a pytest folder, so the swap files never land in the
-swap folder of a SAS Pro the user has open. xfail (not strict) until the fix merges upstream.
+swap folder of a SAS Pro the user has open. Fixed in #165.
 """
 from __future__ import annotations
 
@@ -16,8 +16,6 @@ import sys
 import textwrap
 
 import pytest
-
-S1_6 = pytest.mark.xfail(strict=False, reason="S1.6: arrays on the undo stack / delete before load check")
 
 PRELUDE = textwrap.dedent("""
     import numpy as np
@@ -37,7 +35,6 @@ def _run(tmp_path, body: str):
     return r.stdout
 
 
-@S1_6
 def test_undo_after_sasv2_load_restores_the_image(tmp_path):
     out = _run(tmp_path, """
         before = np.full((4, 4), 0.25, np.float32)
@@ -49,7 +46,6 @@ def test_undo_after_sasv2_load_restores_the_image(tmp_path):
     assert out.strip().splitlines()[-1] == "0.25"
 
 
-@S1_6
 def test_failed_undo_keeps_the_history_step(tmp_path):
     out = _run(tmp_path, """
         doc = ImageDocument(np.full((4, 4), 0.5, np.float32))

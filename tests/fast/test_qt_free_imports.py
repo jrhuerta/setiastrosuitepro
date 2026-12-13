@@ -34,13 +34,12 @@ QT_FREE = [
     "setiastro.saspro.histogram_transform_math",
     "setiastro.saspro.star_stretch_math",
     "setiastro.saspro.imageops.stretch",
+    "setiastro.saspro.imageops.serloader",      # S1.7, merged in #165
+    "setiastro.saspro.ser_stacker",             # through imageops.serloader
 ]
 
 # Fixed on our branch, not yet upstream: xfail (not strict) until the fix merges, then move to QT_FREE.
-PENDING = {
-    "setiastro.saspro.imageops.serloader": "S1.7 (unused `from PyQt6 import sip`)",
-    "setiastro.saspro.ser_stacker": "S1.7 (through imageops.serloader)",
-}
+PENDING: dict[str, str] = {}
 
 
 def _run(code: str) -> subprocess.CompletedProcess:

@@ -96,7 +96,7 @@
   "tool_spec": "background_neutral"
  },
  "background_extraction": {
-  "command_spec": null,
+  "command_spec": "abe",
   "history_label": null,
   "normalize": "background_extraction",
   "tool_spec": "abe"
@@ -108,7 +108,7 @@
   "tool_spec": "background_neutral"
  },
  "background_neutralization": {
-  "command_spec": null,
+  "command_spec": "background_neutral",
   "history_label": null,
   "normalize": "background_neutralization",
   "tool_spec": "background_neutral"
@@ -156,7 +156,7 @@
   "tool_spec": null
  },
  "bn": {
-  "command_spec": null,
+  "command_spec": "background_neutral",
   "history_label": "background_neutral",
   "normalize": "bn",
   "tool_spec": "background_neutral"
@@ -558,19 +558,19 @@
   "tool_spec": null
  },
  "graxpert_background": {
-  "command_spec": null,
+  "command_spec": "graxpert",
   "history_label": "graxpert",
   "normalize": "graxpert_background",
   "tool_spec": null
  },
  "graxpert_denoise": {
-  "command_spec": null,
+  "command_spec": "graxpert",
   "history_label": "graxpert",
   "normalize": "graxpert_denoise",
   "tool_spec": null
  },
  "green_neutralize": {
-  "command_spec": null,
+  "command_spec": "remove_green",
   "history_label": null,
   "normalize": "green_neutralize",
   "tool_spec": null
@@ -816,7 +816,7 @@
   "tool_spec": null
  },
  "neutralize_background": {
-  "command_spec": null,
+  "command_spec": "background_neutral",
   "history_label": null,
   "normalize": "neutralize_background",
   "tool_spec": null
@@ -972,7 +972,7 @@
   "tool_spec": "remove_green"
  },
  "remove_green_cast": {
-  "command_spec": null,
+  "command_spec": "remove_green",
   "history_label": null,
   "normalize": "remove_green_cast",
   "tool_spec": null
@@ -1140,7 +1140,7 @@
   "tool_spec": "satchroma"
  },
  "save as fits": {
-  "command_spec": null,
+  "command_spec": "export_fits",
   "history_label": "export_fits",
   "normalize": "export_fits",
   "tool_spec": null
@@ -1152,7 +1152,7 @@
   "tool_spec": null
  },
  "scnr": {
-  "command_spec": null,
+  "command_spec": "remove_green",
   "history_label": "remove_green",
   "normalize": "remove_green",
   "tool_spec": "remove_green"
@@ -1272,7 +1272,7 @@
   "tool_spec": null
  },
  "starstretch": {
-  "command_spec": null,
+  "command_spec": "star_stretch",
   "history_label": null,
   "normalize": "starstretch",
   "tool_spec": "star_stretch"
@@ -1302,13 +1302,13 @@
   "tool_spec": "stat_stretch"
  },
  "statistical_stretch": {
-  "command_spec": null,
+  "command_spec": "stat_stretch",
   "history_label": "stat_stretch",
   "normalize": "stat_stretch",
   "tool_spec": "stat_stretch"
  },
  "statstretch": {
-  "command_spec": null,
+  "command_spec": "stat_stretch",
   "history_label": null,
   "normalize": "statstretch",
   "tool_spec": "stat_stretch"
@@ -1326,7 +1326,7 @@
   "tool_spec": "stat_stretch"
  },
  "stretch_stars": {
-  "command_spec": null,
+  "command_spec": "star_stretch",
   "history_label": null,
   "normalize": "stretch_stars",
   "tool_spec": null
@@ -1338,7 +1338,7 @@
   "tool_spec": null
  },
  "survey_reference_gradient_correction": {
-  "command_spec": null,
+  "command_spec": "srgc",
   "history_label": "srgc",
   "normalize": "srgc",
   "tool_spec": null
@@ -1428,7 +1428,7 @@
   "tool_spec": "texture_clarity"
  },
  "uhs": {
-  "command_spec": null,
+  "command_spec": "ghs",
   "history_label": "ghs",
   "normalize": "ghs",
   "tool_spec": null

@@ -3,7 +3,7 @@
 ProjectWriter.write skipped shortcuts that were not shown yet, stored the clamped on-screen pos() instead
 of the intended _desired_pos, and kept the canvas's home-corner growth in the numbers.
 
-xfail (not strict) until the fix merges upstream; on the fix branch it XPASSes.
+Fixed in #165.
 """
 from __future__ import annotations
 
@@ -44,7 +44,6 @@ class _Manager:
         return self._shift
 
 
-@pytest.mark.xfail(strict=False, reason="S1.9: .sas save drops hidden chips, stores pos() and the home shift")
 def test_project_keeps_every_shortcut_where_it_was_placed(tmp_path):
     from setiastro.saspro.project_io import ProjectWriter
 

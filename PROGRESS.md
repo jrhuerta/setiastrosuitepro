@@ -4,6 +4,15 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-13 (S1 cleanup, S2 kickoff) · upstream 7bf46893 · S2
+- **S1 cleanup:** non-strict pending markers removed from 10 test files (S1.3–S1.9, S1.11); serloader and ser_stacker moved from PENDING to QT_FREE; `_pending` rule dropped from `test_id_table.py`; id-table golden re-recorded (exactly the 16 S1.8 alias rows, logged in GOLDEN_LOG.md). Fast tier: 372 passed, 4 skipped, 1 xfailed (F-009). Stage tier: 661 passed, 8 skipped, 1 xfailed in 6 min 13 s.
+- **S2 re-check on 7bf46893** (loop step 3):
+  - 4 id tables: COMMAND_ID_ALIASES 183 (plan said 182), ops.ALIASES 83, CommandSpec aliases 39, ToolSpec 18 tools; 122 `reg()` ids.
+  - id table: 189 / 258 spellings agree everywhere; **68 miss the normalizer** (16 script-only, 16 history-label-only, 25 ToolSpec-only CLI words like `stretch`/`wb`/`halo`, 11 in two tables); **1 clash**: `histogram` (ToolSpec → levels; reg() → histogram viewer; command_ids deliberately leaves it alone).
+  - aberration_ai/aberrationai, cosmicclarity/cosmic_clarity, syqontools: already settled by the normalizer (no decision needed). Both `cosmicclarity` and `cosmic_clarity` are reg() ids; `histogram_transform` is a reg() id that normalizes to levels.
+  - Coupling counts unchanged (81 drop branches, 51 replay, 63 message boxes). `add_shortcut` exact lookup still drops unknown ids (F-016). S2.5 still true: levels, pedestal, rgb_align, satchroma, clahe, texture_clarity have no script spec.
+- **Kickoff page** `pages/S2-plan.html`, published privately: https://claude.ai/artifact/24QGnQnJfXkbA7ioFbgjff (slug 0892b640-9987-4980-9dec-37dc235d55a2). Two decisions asked: do the 25 ToolSpec-only words join the GUI table (default: no, CLI only); `histogram` (default: GUI → viewer, CLI keeps Levels).
+
 ## 2026-12-13 (sync before S2) · upstream 37cf90c0 → 7bf46893
 - `scripts/sync.sh`: 13 new commits (our 10, the two merges, Frank's 7bf46893). fork/dev mirrors 7bf46893; `.last-sync` moved; `upstream-dev` test worktree at 7bf46893. No branch of ours conflicts.
 - Hot zones, last 3 days: halo_blaster*, surface_mosaic, ai5_*, blink_comparator_pro, image_manager*, file_dialogs, doc_manager. **S2's files (`gui/main_window.py`, `shortcuts.py`, `command_ids.py`) unchanged since 3cd130b1** and not in the list.

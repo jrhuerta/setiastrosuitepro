@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>S2: one id, one dispatcher</title>
+<meta name="claude:search" content="Kickoff plan for stage S2 of the SAS Pro refactor: one canonical command id, ids normalized on read, registry-first dispatch for the 18 migrated tools, re-checked on upstream dev 7bf46893.">
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Plan · SAS Pro · S2 · upstream dev @ 7bf46893 · 2026-12-13</p>
+  <h1>S2: one id, one dispatcher</h1>
+  <p class="lead">Today four tables name tools and each caller trusts a different one, so 68 spellings work in one place and fail in another. S2 makes one table answer for all, then sends the 18 migrated tools through the registry. <b>S2.1 starts now, one PR per item, nothing upstream without your yes.</b></p>
+  <ve-files>
+    ~ src/setiastro/saspro/command_ids.py          # S2.1 · canonical_command_id(), old function a wrapper
+    ~ src/setiastro/saspro/shortcuts.py            # S2.2 · normalize on read, never rewrite
+    ~ src/setiastro/saspro/history_explorer.py     # S2.2 · labels from the same table
+    ~ src/setiastro/saspro/gui/main_window.py      # S2.3 · registry-first drop and replay, delete 18 tools' branches
+    ~ src/setiastro/saspro/ops/commands.py         # S2.5, S2.7 · scripts reach every registry tool
+  </ve-files>
+  <ve-why>
+    <ve-quote via="discord" from="Frank (setiastro)">just dont break anything lol</ve-quote>
+    <ve-quote via="prompt" from="you">do the S1 cleanup and then start S2</ve-quote>
+  </ve-why>
+</header>
+
+<figure class="hero">
+  <ve-flow label="Before: shortcuts, the drop handler, scripts and the command line each look an id up in a different table: command_ids, ops.commands, history labels, ToolSpec aliases. After: all of them call canonical_command_id, built from the union of those tables, and migrated tools run through the tool registry.">
+    <ve-node id="sc" at="1 1" sub="shortcuts.py" claim="2">Saved shortcuts</ve-node>
+    <ve-node id="dr" at="1 2" sub="main_window.py" claim="3">Drop and replay</ve-node>
+    <ve-node id="sp" at="1 3" sub="ops/command_runner.py" claim="4">Scripts</ve-node>
+    <ve-node id="he" at="1 4" sub="history_explorer.py" claim="1">History labels</ve-node>
+    <ve-node id="cc" at="2 2" sub="command_ids.py · new" key claim="1" status="new">canonical_command_id()</ve-node>
+    <ve-node id="reg" at="3 2" sub="18 tools · ops/tool_registry.py" shape="db" claim="3">Tool registry</ve-node>
+    <ve-node id="br" at="3 3" sub="81 drop + 51 replay branches" claim="3" status="removed">if cid == … chains</ve-node>
+    <ve-edge from="sc" to="cc" label="normalizes on read" claim="2"/>
+    <ve-edge from="dr" to="cc" label="looks up" claim="3"/>
+    <ve-edge from="sp" to="cc" label="looks up" claim="4"/>
+    <ve-edge from="he" to="cc" label="maps labels" claim="1"/>
+    <ve-edge from="cc" to="reg" hot label="migrated id → run_core_on_document" claim="3"/>
+    <ve-edge from="cc" to="br" label="other ids, unchanged" claim="3"/>
+  </ve-flow>
+  <figcaption><span class="fig-n">Fig. 1</span>Every caller asks one function; migrated tools leave the <code>if cid</code> chains.</figcaption>
+</figure>
+
+<ve-plan>
+
+  <ve-claim check="tests/fast: a conflict test (no spelling maps to two ids across the four tables) and the id-table golden, with every changed row logged in GOLDEN_LOG.md.">
+    <p>S2.1: one <code>canonical_command_id()</code> answers for all four tables.</p>
+    <ve-code src="src/setiastro/saspro/command_ids.py" lines="241-243" hl="243"><ve-pin line="243">Reads only COMMAND_ID_ALIASES; an unknown spelling comes back unchanged.</ve-pin></ve-code>
+    <ve-claim>
+      <p>189 of 258 spellings agree; 68 miss the normalizer; one clashes.</p>
+      <ve-code title="id table on 7bf46893 · spellings the normalizer misses, by the table that knows them" lang="text"><script type="text/plain">ops.commands (scripts)        16   axiom, nadir, prism, nbx, green_neutralize, stretch_stars …
+scripts + history             2   graxpert_background, graxpert_denoise
+scripts + ToolSpec            7   bn, statstretch, starstretch, halobgon, background_extraction …
+history labels only          16   "stat stretch", "remove stars", "wave scale hdr", pixelmath …
+ToolSpec + history            2   pedestal_removal, remove_pedestal
+ToolSpec only (CLI words)    25   stretch, wb, halo, hdr, clarity, curve, morph, texture, dse …
+clash                         1   histogram: ToolSpec → levels, toolbar reg() → the histogram viewer
+</script></ve-code>
+      <ve-ask id="cliwords" q="Do the 25 ToolSpec-only words (stretch, wb, halo, hdr, clarity …) join the GUI's table?">
+        <ve-opt value="cli" default note="the plan's S2.3 risk: broad words must not newly match a drop">No, they stay command-line only</ve-opt>
+        <ve-opt value="all" note="a drop or bundle step named 'stretch' would start running Statistical Stretch">Yes, everything resolves everywhere</ve-opt>
+      </ve-ask>
+      <ve-ask id="histogram" q="'histogram' is the viewer's toolbar id and a Levels alias. Which wins?">
+        <ve-opt value="keepcli" default note="no change: `process histogram` still runs Levels">GUI → viewer, command line keeps Levels</ve-opt>
+        <ve-opt value="drop" note="the plan's original wording; `setiastrosuitepro process histogram` stops working">Drop it from Levels</ve-opt>
+      </ve-ask>
+    </ve-claim>
+    <ve-claim>
+      <p>The plan's other id splits are already settled; S2.1 keeps them.</p>
+      <ve-code title="normalize_command_id on 7bf46893" lang="text"><script type="text/plain">aberration_ai   → aberrationai     (toolbar id)
+cosmicclarity   → cosmic_clarity   (both are toolbar ids)
+syqontools      → syqontools       (toolbar id; syqon_prism / syqon_starless are script ids)
+</script></ve-code>
+    </ve-claim>
+  </ve-claim>
+
+  <ve-claim check="stage/test_persisted_shortcuts: Shortcuts v1/v2 and function-bundle fixtures load with nothing dropped; the stored ids are byte-identical after a save.">
+    <p>S2.2: saved shortcuts, bundles and workflows normalize on read and keep what they stored.</p>
+    <ve-code src="src/setiastro/saspro/shortcuts.py" lines="2819-2821" hl="2819"><ve-pin line="2819">An exact lookup: a spelling with no action means no chip, and the next save loses it (F-016: 139 of 262 spellings).</ve-pin></ve-code>
+  </ve-claim>
+
+  <ve-claim check="stage/test_path_matrix: the 18 tools give the same pixels by drop, replay, script and CLI; the coupling ratchet counts fall.">
+    <p>S2.3: drop and replay send the 18 migrated tools through the registry and delete their branches.</p>
+    <ve-code src="src/setiastro/saspro/gui/main_window.py" lines="8136-8141" hl="8136"><ve-pin line="8136">One of three Statistical Stretch branches (also 6711 in replay, 8042 in the ROI path).</ve-pin></ve-code>
+    <ve-claim>
+      <p>The branch counts have not moved since the baseline.</p>
+      <ve-code title="coupling ratchet on 7bf46893 (unchanged since 853f1484)" lang="text"><script type="text/plain">drop handler  if cid branches    81
+replay        if branches        51
+drop handler  QMessageBox calls  63
+</script></ve-code>
+    </ve-claim>
+  </ve-claim>
+
+  <ve-claim check="A bundle with a failing step finishes with a report and no modal; ctx.run_command reaches all 18 registry tools.">
+    <p>S2.4–S2.7: no modal mid-bundle; scripts reach every registry tool; tables come from ToolSpec.</p>
+    <ve-code title="registry tools a script cannot call on 7bf46893 (S2.5)" lang="text"><script type="text/plain">levels  pedestal  rgb_align  satchroma  clahe  texture_clarity   → "Unknown command_id"
+</script></ve-code>
+  </ve-claim>
+
+  <ve-claim aux="shared" status="built" check="make fast and make stage green on 7bf46893 with no pending markers left.">
+    <p>S1 cleanup is done: pending markers removed and the id table re-recorded (16 alias rows, logged).</p>
+    <ve-code title="make fast · upstream 7bf46893 after the cleanup" lang="text"><script type="text/plain">372 passed, 4 skipped, 1 xfailed (F-009, report-only)
+</script></ve-code>
+  </ve-claim>
+
+  <ve-claim aux="scope">
+    <p>One PR per item, one open at a time; stacking, SFCC, WIMI untouched.</p>
+  </ve-claim>
+</ve-plan>
+</body>
+</html>

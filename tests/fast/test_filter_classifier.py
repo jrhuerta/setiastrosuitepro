@@ -3,23 +3,19 @@
 nbextract, continuum_subtract, mosaic_master, quick_stack_worker, stacking_prerun and subwindow
 all pick channels from this answer, so a changed class silently changes how those tools split data.
 
-The S1.4 rows are the fixed answers. They stay xfails on upstream until the fix merges;
-on a branch with the fix they XPASS (listed by `make`), which is the proof. Remove the marker after the merge.
-Pending-fix markers are not strict, so a fix branch stays green.
+The SII dual-band rows were wrong before S1.4 (merged in #165): a "dual" or vendor word added Ha to SII names.
 """
 from __future__ import annotations
 
 import pytest
 
-S1_4 = pytest.mark.xfail(strict=False, reason="S1.4 / F-003: a 'dual' or vendor word adds Ha to SII names")
-
 CASES = [
-    ("SII/OIII Dual Band", "DUAL_SII_OIII", S1_4),
-    ("SiO3 Dual Narrowband", "DUAL_SII_OIII", S1_4),
-    ("SII OIII dual", "DUAL_SII_OIII", S1_4),
-    ("S2O3 duo", "DUAL_SII_OIII", S1_4),
-    ("SII-Hb dual band", "DUAL_SII_HB", S1_4),
-    ("Antlia ALP-T SII/OIII", "DUAL_SII_OIII", S1_4),
+    ("SII/OIII Dual Band", "DUAL_SII_OIII", None),
+    ("SiO3 Dual Narrowband", "DUAL_SII_OIII", None),
+    ("SII OIII dual", "DUAL_SII_OIII", None),
+    ("S2O3 duo", "DUAL_SII_OIII", None),
+    ("SII-Hb dual band", "DUAL_SII_HB", None),
+    ("Antlia ALP-T SII/OIII", "DUAL_SII_OIII", None),
     ("Askar ColorMagic SII+OIII", "DUAL_SII_OIII", None),
     ("SiHb", "DUAL_SII_HB", None),
     ("L-eXtreme", "DUAL_HA_OIII", None),

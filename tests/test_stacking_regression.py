@@ -76,10 +76,8 @@ def _fake_stacker(*, chunk_height: int = 4, chunk_width: int = 5) -> SimpleNames
     ("filter_name", "expected"),
     [
         ("SiO3", "DUAL_SII_OIII"),
-        pytest.param("SiO3 Dual Narrowband", "DUAL_SII_OIII",
-                     marks=pytest.mark.xfail(strict=False, reason="S1.4 / F-003: generic 'dual' marker adds Ha")),
-        pytest.param("SII/OIII Dual Band", "DUAL_SII_OIII",
-                     marks=pytest.mark.xfail(strict=False, reason="S1.4 / F-003: generic 'dual' marker adds Ha")),
+        ("SiO3 Dual Narrowband", "DUAL_SII_OIII"),
+        ("SII/OIII Dual Band", "DUAL_SII_OIII"),
     ],
 )
 def test_classify_sio3_as_sii_oiii_dualband(filter_name: str, expected: str):

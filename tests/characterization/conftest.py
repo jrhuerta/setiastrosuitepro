@@ -127,9 +127,8 @@ def sample_array():
 
 
 
-# ABE at downsample 4 blows up on the 96×128 frame (values up to 773, plan item S1.3), so its goldens
-# are recorded on a 192×256 frame where every downsample gives normal values. test_known_bugs.py keeps
-# the small-frame case as a strict xfail until S1.3 is fixed.
+# ABE goldens are recorded on a 192×256 frame. Before S1.3 (merged in #165) the 96×128 frame overshot at
+# downsample 4; tests/fast/test_abe_small_frames.py now covers small frames.
 LARGE_FRAME_TOOLS = {"abe"}
 
 

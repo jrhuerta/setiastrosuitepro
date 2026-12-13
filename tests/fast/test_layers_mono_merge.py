@@ -14,15 +14,12 @@ triplicates mono and treats everything the same). This fix keeps that contract
 exactly: composite_stack still triplicates, and mono is restored only at the
 document-commit boundary. The masked and mixed-channel cases below pin that.
 
-The S1.11 rows are xfail (not strict) until the fix merges upstream; on the fix
-branch they XPASS. The import lives inside the tests so upstream fails cleanly.
+Fixed in S1.11 (merged in #164).
 """
 from __future__ import annotations
 
 import numpy as np
 import pytest
-
-S1_11 = pytest.mark.xfail(strict=False, reason="S1.11: layers merge pushed the 3-channel composite into mono documents")
 
 
 def _mono(h, w, seed=0):
@@ -30,7 +27,6 @@ def _mono(h, w, seed=0):
     return rng.normal(0.5, 0.05, (h, w)).astype(np.float32)
 
 
-@S1_11
 def test_layers_merge_keeps_mono():
     from setiastro.saspro.layers import ImageLayer, composite_stack, collapse_mono_composite
 

@@ -125,7 +125,7 @@ goldens changed: none | key: old → new — cause <sha>
 |---|---|---|---|---|
 | S0 | Safety net: code map, private tests, test mode, fork CI | — | ☑ 2026-12-12 (all fork-only; nothing upstream, D5, D9) | 0 / 0 |
 | S1 | Known bug fixes | S0.2 | ◐ all 7 fixed on fork branch refactor/S1-known-bugs (9 commits, +71 −32); **PR #165 open upstream** (D12; opened alongside #164 by D13); S1.11 (found 2026-12-12, layers mono merge) fixed and **PR #164 open upstream** | 2 / 2 |
-| S2 | One id, one dispatcher | S0 | ☐ | 0 / 7 |
+| S2 | One id, one dispatcher | S0 | ◐ kickoff page 2026-12-13 (re-checked on 7bf46893); S2.1 next, waits on two decisions (CLI-only words, `histogram`) | 0 / 7 |
 | S3 | Finish the tool layer (~45 tools) | S2.3 | ☐ | 0 / ~30 |
 | S4 | Qt-free document model | S0 | ☐ | 0 / 7 |
 | S5 | App surface: context, settings, jobs | S4.5 | ☐ | 0 / ~12 |

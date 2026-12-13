@@ -2,6 +2,12 @@
 
 Every golden change, newest first: `file:key: old → new — cause <sha>`. A golden changes only when the cause is a named upstream commit or one of our behaviour-change PRs (PLAN.md R13). Re-record with `make golden`, then add the lines here in the same commit.
 
+## 2026-12-13 · re-recorded against upstream 7bf46893 (S1 cleanup)
+
+| Golden key | Change | Cause |
+|---|---|---|
+| `fast/golden/id_table.json`: 16 spellings (`background_extraction`, `background_neutralization`, `bn`, `graxpert_background`, `graxpert_denoise`, `green_neutralize`, `neutralize_background`, `remove_green_cast`, `save as fits`, `scnr`, `starstretch`, `statistical_stretch`, `statstretch`, `stretch_stars`, `survey_reference_gradient_correction`, `uhs`) | `command_spec` None → the CommandSpec that lists it as an alias; other columns unchanged | S1.8, 34dc442e (#165): `get_spec` honours `CommandSpec.aliases`. The temporary `_pending` rule in `test_id_table.py` is gone. |
+
 ## 2026-12-12 · first recordings against upstream 853f1484 (S0.3, S0.4)
 
 | Golden | What it holds | Work list it gives |

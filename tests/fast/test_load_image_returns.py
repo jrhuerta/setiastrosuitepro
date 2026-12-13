@@ -1,17 +1,14 @@
 """load_image(..., return_metadata=True) always returns 5 values (S1.5).
 
 A FITS with no image HDU and every RAW file returned 4, so callers that unpack 5 (Supernova/Asteroid
-Hunter, Cosmic Clarity) crashed on RAW. xfail (not strict) until the fix merges upstream.
+Hunter, Cosmic Clarity) crashed on RAW. Fixed in #165.
 """
 from __future__ import annotations
 
 import numpy as np
 import pytest
 
-S1_5 = pytest.mark.xfail(strict=False, reason="S1.5: 4 values for table-only FITS and RAW")
 
-
-@S1_5
 def test_table_only_fits_returns_five(tmp_path):
     from astropy.io import fits
     from setiastro.saspro.legacy.image_manager import load_image
@@ -24,7 +21,6 @@ def test_table_only_fits_returns_five(tmp_path):
     assert len(load_image(str(p))) == 4
 
 
-@S1_5
 def test_raw_returns_five(tmp_path, monkeypatch):
     from setiastro.saspro.legacy import image_manager as im
 
