@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<title>S1 kickoff: seven known bugs, one PR at a time</title>
+<meta name="claude:search" content="Kickoff plan for stage S1 of the SAS Pro refactor: seven user-visible bugs re-checked on upstream dev 37cf90c0, the order of their small pull requests, and the decisions left to the reader.">
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Plan · SAS Pro · S1 · upstream dev @ 37cf90c0 · 2026-12-12</p>
+  <h1>S1: seven known bugs, one PR each</h1>
+  <p class="lead">All seven are still there on today's upstream. <b>S1.4 is fixed and tested on our fork; nothing goes upstream until you say yes.</b></p>
+  <ve-files>
+    ~ src/setiastro/saspro/nb_filter_names.py      # S1.4 · ready on the fork (+7 −4)
+    ~ src/setiastro/saspro/imageops/serloader.py   # S1.7 · one line
+    ~ src/setiastro/saspro/abe.py                  # S1.3 · guard small grids
+    ~ src/setiastro/saspro/ops/commands.py         # S1.8 · honour aliases
+    ~ src/setiastro/saspro/project_io.py           # S1.9 and S1.6 (SASv2 load)
+    ~ src/setiastro/saspro/doc_manager.py          # S1.6 · undo order
+    ~ src/setiastro/saspro/legacy/image_manager.py # S1.5 · waits: hot for Frank
+  </ve-files>
+  <ve-why>
+    <ve-quote via="discord" from="Frank (setiastro)">just dont break anything lol</ve-quote>
+    <ve-quote via="prompt" from="you">once we know is working and in place I think we can move on to the next stage</ve-quote>
+  </ve-why>
+</header>
+
+<figure class="hero">
+  <ve-flow label="The S1 queue. S1.4 is ready on the fork. S1.7, S1.3 and S1.8 follow, then the project and undo fixes S1.9 and S1.6. S1.5 waits because Frank changed image_manager.py in the last 72 hours. Only one PR is open upstream at a time, and each one opens after the user says yes.">
+    <ve-node id="s14" at="1 1" sub="ready on fork" key new claim="1">S1.4 filters</ve-node>
+    <ve-node id="s17" at="2 1" sub="1 line" claim="2">S1.7 sip</ve-node>
+    <ve-node id="s13" at="3 1" sub="small grid" claim="2">S1.3 ABE</ve-node>
+    <ve-node id="s18" at="3 2" sub="16 aliases" claim="3">S1.8 scripts</ve-node>
+    <ve-node id="s19" at="2 2" sub=".sas shortcuts" claim="4">S1.9 project</ve-node>
+    <ve-node id="s16" at="1 2" sub="SASv2 undo" claim="4">S1.6 undo</ve-node>
+    <ve-node id="s15" at="1 3" sub="hot · waits" claim="4">S1.5 load_image</ve-node>
+    <ve-node id="up" at="3 3" sub="one open at a time" shape="db">setiastro:dev</ve-node>
+    <ve-edge from="s14" to="s17" hot claim="1" label="merged, then"/>
+    <ve-edge from="s17" to="s13" label="then"/>
+    <ve-edge from="s13" to="s18" label="then"/>
+    <ve-edge from="s18" to="s19" label="then"/>
+    <ve-edge from="s19" to="s16" label="then"/>
+    <ve-edge from="s16" to="s15" async label="after 72 h quiet"/>
+    <ve-edge from="s18" to="up" async label="each: PR after your yes"/>
+  </ve-flow>
+  <figcaption><span class="fig-n">Fig. 1</span>Seven small PRs in a queue; the next one opens only when the last one merges.</figcaption>
+</figure>
+
+<ve-plan>
+
+  <ve-claim status="built" ref="7dfca82f" check="tests/fast/test_filter_classifier.py: 6 SII rows XPASS on the branch and xfail on upstream; 32 other names unchanged.">
+    <p>SII dual-band filter names are read as SII, not Ha/OIII.</p>
+    <ve-code title="nb_filter_names.py · on fork branch refactor/S1.4-sii-dual-classifier" lang="diff"><script type="text/plain">-    if any(alias in kv for alias in _VENDOR_ALIASES):
+-        comps.update({"ha", "oiii"})
+-    if any(m in kv for m in _DUAL_MARKERS):
+-        comps.update({"ha", "oiii"})
++    # A vendor or "dual" word means Ha/OIII only when the name does not
++    # already name SII or Hb ("SII/OIII Dual Band" is SII/OIII).
++    if not comps & {"sii", "hb"}:
++        if any(alias in kv for alias in _VENDOR_ALIASES):
++            comps.update({"ha", "oiii"})
++        if any(m in kv for m in _DUAL_MARKERS):
++            comps.update({"ha", "oiii"})
+</script></ve-code>
+    <ve-ask id="order" q="Which S1 fix should be the first PR upstream?">
+      <ve-opt value="s14" default note="ready, tested, quiet file">S1.4 filter names</ve-opt>
+      <ve-opt value="s17" note="one line, lowest risk">S1.7 sip import</ve-opt>
+    </ve-ask>
+    <ve-claim>
+      <p>Only six names change; "L-eXtreme Ha" and plain "Dual Band" stay Ha/OIII.</p>
+      <ve-code title="38 names, before → after (classifier output)" lang="text"><script type="text/plain">  "SII/OIII Dual Band"      DUAL_HA_OIII → DUAL_SII_OIII
+  "SiO3 Dual Narrowband"    DUAL_HA_OIII → DUAL_SII_OIII
+  "SII OIII dual"           DUAL_HA_OIII → DUAL_SII_OIII
+  "S2O3 duo"                DUAL_HA_OIII → DUAL_SII_OIII
+  "Antlia ALP-T SII/OIII"   DUAL_HA_OIII → DUAL_SII_OIII
+  "SII-Hb dual band"        DUAL_HA_OIII → DUAL_SII_HB
+  32 others (L-eXtreme, NBZ, Ha, SII, OIII, L, R …)   unchanged
+</script></ve-code>
+    </ve-claim>
+  </ve-claim>
+
+  <ve-claim check="ser_stacker imports with PyQt6 blocked; ABE output stays in [0, 1] for sizes 96×128 to 192×256 at downsample 2–8.">
+    <p>Two tools stop misbehaving on edge inputs: SER loading and small-frame ABE.</p>
+    <ve-code src="src/setiastro/saspro/imageops/serloader.py" lines="10-15" hl="13"><ve-pin line="13">S1.7: unused; it binds the SER stacker to Qt. Delete the line.</ve-pin></ve-code>
+    <ve-claim evidence="inferred">
+      <p>S1.3: ABE at downsample 4 on 96×128 gives 0.63; other settings give about 0.3.</p>
+      <ve-code title="ABE output max, synthetic gradient (input max ≈ 0.4) · 37cf90c0" lang="text"><script type="text/plain">size      ds2    ds3    ds4    ds5    ds6    ds8
+96×128    0.269  0.296  0.629  0.363  0.363  0.363
+192×256   0.278  0.279  0.282  0.287  0.297  0.369
+</script></ve-code>
+      <ve-ask id="abe" q="When the fit grid is too small for the image, what should ABE do?">
+        <ve-opt value="clamp" default note="keeps working, picks a smaller downsample">Clamp downsample to the size</ve-opt>
+        <ve-opt value="fail" note="ToolFailed with a clear message">Refuse with a message</ve-opt>
+      </ve-ask>
+    </ve-claim>
+  </ve-claim>
+
+  <ve-claim check="ctx.run_command('statstretch') runs Statistical Stretch; all 16 help aliases resolve.">
+    <p>Every alias shown in script help reaches its tool.</p>
+    <ve-code src="src/setiastro/saspro/ops/commands.py" lines="223-224" hl="224"><ve-pin line="224">Looks up the id only; CommandSpec.aliases are never read.</ve-pin></ve-code>
+  </ve-claim>
+
+  <ve-claim check="A .sas round trip keeps hidden shortcuts and their positions; undo after loading an SASv2 project restores the image and never raises.">
+    <p>Projects and undo keep the user's work.</p>
+    <ve-claim>
+      <p>S1.9: a .sas save skips hidden shortcuts and saves the drawn position.</p>
+      <ve-code src="src/setiastro/saspro/project_io.py" lines="594-604" hl="597 599"><ve-pin line="597">Hidden shortcuts are dropped; save_shortcuts keeps them on purpose.</ve-pin><ve-pin line="599">pos(), not _desired_pos, and no home offset.</ve-pin></ve-code>
+    </ve-claim>
+    <ve-claim>
+      <p>S1.6: SASv2 load puts images where undo expects swap ids.</p>
+      <ve-code src="src/setiastro/saspro/project_io.py" lines="1378-1394" hl="1391"><ve-pin line="1391">An ndarray, not a swap id: the first undo raises ValueError.</ve-pin></ve-code>
+      <ve-ask id="undo" q="How much of the undo fix goes in the S1.6 PR?">
+        <ve-opt value="both" default note="SASv2 load + check before delete">Load fix and safe undo order</ve-opt>
+        <ve-opt value="load" note="smallest diff">SASv2 load only</ve-opt>
+        <ve-opt value="all" changed="1" note="also the uncalled ROI commit path">Also the ROI commit path</ve-opt>
+      </ve-ask>
+    </ve-claim>
+    <ve-claim>
+      <p>S1.5: load_image returns 4 values for RAW and table-only FITS.</p>
+      <ve-code src="src/setiastro/saspro/legacy/image_manager.py" lines="1903-1905" hl="1905"><ve-pin line="1905">4 values; RAW at line 3013 too. 4 callers unpack exactly 5.</ve-pin></ve-code>
+      <ve-ask id="s15" q="image_manager.py is hot for Frank this week. When do we send S1.5?">
+        <ve-opt value="wait" default note="re-check hot zones before starting">After 72 quiet hours</ve-opt>
+        <ve-opt value="now" note="small diff, but may conflict">Now, as a tiny PR</ve-opt>
+      </ve-ask>
+    </ve-claim>
+  </ve-claim>
+
+  <ve-claim aux="shared" check="make fast is green on each branch and prints its XPASS lines.">
+    <p>Each fix flips its private xfail to XPASS; markers come off after the merge.</p>
+    <ve-code title="make fast · upstream vs the S1.4 branch" lang="text"><script type="text/plain">upstream 37cf90c0   347 passed, 4 skipped, 8 xfailed
+S1.4 branch         347 passed, 4 skipped, 1 xfailed, 7 xpassed
+</script></ve-code>
+  </ve-claim>
+
+  <ve-claim aux="scope">
+    <p>No refactoring, no moves, and S1.10 (stacking defaults) is reported to Frank, not fixed.</p>
+  </ve-claim>
+
+</ve-plan>
+
+</body>
+</html>

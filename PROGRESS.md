@@ -10,6 +10,7 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 - **Hot zones (72 h):** `legacy/image_manager.py` is hot, so S1.5 waits. The other S1 files are quiet.
 - **Re-checked on 37cf90c0, all still present:** S1.3 ABE, S1.4 classifier, S1.5 (F-018), S1.6 (F-019), S1.7 `sip`, S1.8 (16 aliases), S1.9 (F-020, now confirmed rather than inferred).
 - **S1.4 ready on the fork:** `refactor/S1.4-sii-dual-classifier` (7dfca82f, +7 −4 lines in `nb_filter_names.py`). Only the 6 SII dual-band names change; 32 other names are pinned unchanged by the new `tests/fast/test_filter_classifier.py`. **No PR**: waiting for the user's go-ahead.
+- **S1 kickoff page:** `pages/S1-plan.src.html`, private artifact https://claude.ai/artifact/XJR9ie1wr7daRvb1zZ2XRD (4 decisions).
 - **Test convention:** "fix pending upstream" markers are now non-strict xfails, so a fix branch stays green; `make` prints XPASS lines (`-rsX`) as the proof. Remove the marker after the merge. F-009 stays strict (report only).
 
 ---
