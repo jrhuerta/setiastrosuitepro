@@ -12,6 +12,7 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 - **New fast test** `tests/fast/test_layers_mono_merge.py`: the S1.11 row is a non-strict xfail (upstream fails via the in-body import), plus a plain always-green guard that `composite_stack` stays 3-channel on both trees (an XPASS on upstream showed the first draft of that guard wrongly carried the xfail marker; fixed before committing).
 - **Results:** upstream fast 350 passed, 23 xfailed (22 + S1.11); branch fast 350 passed, 22 xfailed, 1 xpassed in ~27 s; branch stage 639 passed, 8 skipped, 22 xfailed, 1 xpassed in 6 min 26 s (the 21 S1 rows xfail there because this branch is cut from dev, not from the S1 branch).
 - No PR opened; draft at `prs/S1.11-layers-mono-merge.md`.
+- **Author's design comment (2026-12-12):** the engine's 3-channel-everywhere rule is deliberate — mixed channel inputs (mono base, colour layer, mask) were the painful case, so it triplicates mono and treats everything the same; the fix is welcome if it plays nice with mixed inputs. It does, verified and now pinned in the test: masked mono layers over a mono base still collapse (mask doc may even be RGB — luma is taken before blending), and mono base + colour layer with a mask stays colour with the mask respected. **No code change needed** — the fix already keeps the engine triplicating and restores mono only at the commit boundary. PR draft gained a Design note + mask behaviour rows.
 
 ---
 

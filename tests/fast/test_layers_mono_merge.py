@@ -8,6 +8,12 @@ paths, collapses the composite back to the base's mono format when the channels
 carry no colour. The case that found it: 305- and 144-frame mono O3 stacks, Normal
 blend, opacity 144/449 (a frame-count weighted mean).
 
+The engine's 3-channel-everywhere rule is deliberate (its author's note: mixed
+channel inputs — mono base, colour layer, mask — were the painful case, so it just
+triplicates mono and treats everything the same). This fix keeps that contract
+exactly: composite_stack still triplicates, and mono is restored only at the
+document-commit boundary. The masked and mixed-channel cases below pin that.
+
 The S1.11 rows are xfail (not strict) until the fix merges upstream; on the fix
 branch they XPASS. The import lives inside the tests so upstream fails cleanly.
 """
@@ -57,6 +63,29 @@ def test_layers_merge_keeps_mono():
     baked = composite_stack(A, [ImageLayer(name="B", pixels=B, mode="Normal", opacity=0.3207)])
     comp4 = composite_stack(A, [ImageLayer(name="Merged", pixels=baked, mode="Normal", opacity=1.0)])
     assert collapse_mono_composite(comp4, A).ndim == 2
+
+    # masks are 2-D and broadcast uniformly across channels, so masked mono
+    # layers still collapse — even when the mask doc itself is RGB (its luma
+    # is taken before blending)
+    class _Doc:
+        def __init__(self, img):
+            self.image = img
+
+    grad = np.clip(np.stack([np.linspace(0, 1, 96)] * 64, 0).astype(np.float32), 0, 1)
+    masked = ImageLayer(name="B", pixels=B, mode="Normal", opacity=1.0,
+                        mask_doc=_Doc(np.stack([grad] * 3, -1)), mask_use_luma=True)
+    out5 = collapse_mono_composite(composite_stack(A, [masked]), A)
+    assert out5.ndim == 2
+    assert np.allclose(out5, A * (1 - grad) + B * grad, atol=1e-5)
+
+    # the case the layers engine's author called out as the reason the engine
+    # triplicates everything: mono base + colour layer + mask. The merge must
+    # stay colour, with the mask respected.
+    rgb_layer = ImageLayer(name="C", pixels=rgb, mode="Normal", opacity=1.0,
+                           mask_doc=_Doc(grad), mask_use_luma=True)
+    out6 = collapse_mono_composite(composite_stack(A, [rgb_layer]), A)
+    assert out6.shape == (64, 96, 3)
+    assert np.allclose(out6, np.stack([A] * 3, -1) * (1 - grad[..., None]) + rgb * grad[..., None], atol=1e-5)
 
     # passthroughs
     assert collapse_mono_composite(None, A) is None
