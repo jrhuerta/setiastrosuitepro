@@ -4,6 +4,17 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-12 (S1.11 found and fixed) · upstream 37cf90c0 · S1.11, F-022
+
+- **Found while combining two mono O3 stacks** (305 + 144 frames, Normal blend, opacity 144/449): the merged image came out with 3 identical channels. Root cause F-022: `composite_stack` guarantees 3-channel output for the preview canvas, and the merge paths committed that array as document data.
+- **User decision:** separate small branch + PR **after** the S1 PR (the S1 PR stays frozen). S1.11 gets its own row in PLAN.md; D12 (one PR for S1.3–S1.9) is unchanged.
+- **Branch `refactor/S1.11-layers-mono-merge`** on the fork, one commit off 37cf90c0: `f86a2702` (+41 −2 in 2 files). New `collapse_mono_composite` in `layers.py`; both merge paths (`_merge_and_push`, `_merge_to_new_doc`) collapse the composite back to the base's mono format when the channels carry no colour; `_merge_and_push` also writes an honest `is_mono` again. `composite_stack` untouched (the live preview keeps its RGB array).
+- **New fast test** `tests/fast/test_layers_mono_merge.py`: the S1.11 row is a non-strict xfail (upstream fails via the in-body import), plus a plain always-green guard that `composite_stack` stays 3-channel on both trees (an XPASS on upstream showed the first draft of that guard wrongly carried the xfail marker; fixed before committing).
+- **Results:** upstream fast 350 passed, 23 xfailed (22 + S1.11); branch fast 350 passed, 22 xfailed, 1 xpassed in ~27 s. Stage tier on the branch: see the run recorded with this entry.
+- No PR opened; draft at `prs/S1.11-layers-mono-merge.md`.
+
+---
+
 ## 2026-12-12 (S1 built) · upstream 37cf90c0 · S1.3–S1.9, D12
 
 - **D12:** all of S1 goes in one PR, one fix per commit (user). S1.10 stays report-only.

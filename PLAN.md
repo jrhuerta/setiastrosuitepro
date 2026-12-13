@@ -124,7 +124,7 @@ goldens changed: none | key: old → new — cause <sha>
 | Stage | Name | Depends on | Status | PRs merged / planned |
 |---|---|---|---|---|
 | S0 | Safety net: code map, private tests, test mode, fork CI | — | ☑ 2026-12-12 (all fork-only; nothing upstream, D5, D9) | 0 / 0 |
-| S1 | Known bug fixes | S0.2 | ◐ all 7 fixed on fork branch refactor/S1-known-bugs (9 commits, +71 −32); one PR (D12), not opened | 0 / 1 |
+| S1 | Known bug fixes | S0.2 | ◐ all 7 fixed on fork branch refactor/S1-known-bugs (9 commits, +71 −32); one PR (D12), not opened; S1.11 (found 2026-12-12, layers mono merge) fixed on its own fork branch, PR after S1's | 0 / 2 |
 | S2 | One id, one dispatcher | S0 | ☐ | 0 / 7 |
 | S3 | Finish the tool layer (~45 tools) | S2.3 | ☐ | 0 / ~30 |
 | S4 | Qt-free document model | S0 | ☐ | 0 / 7 |
@@ -259,6 +259,7 @@ Each is a user-visible bug. These are what Frank values most, so send them first
 | S1.8 | Scripts: 16 aliases shown in help never resolve (`get_spec` ignores `CommandSpec.aliases`). The TypeError retry chain can run a tool twice. | `ops/commands.get_spec`, `ops/command_runner` | honour the aliases; call with one known signature | refactor/S1-known-bugs 34dc442e + 4ca906af | ◐ committed on the fork, no PR |
 | S1.9 | `.sas` save skips hidden shortcut widgets and saves `pos()`, not `_desired_pos` (inferred, check first) | `project_io` vs `shortcuts.save_shortcuts` | use the same rule as `save_shortcuts` | refactor/S1-known-bugs 65c42fe1 | ◐ committed on the fork, no PR |
 | S1.10 | Stacking settings are read with conflicting defaults (`stacking/internal_dtype` float64 vs float32, `refinement_passes` 3 vs 1, `sigma_low` 3.0 vs 2.0, `autocrop_enabled` True vs False). **This one is inside the stacking suite: report it to Frank only (R14).** | `stacking_suite.py` | Frank decides (D6) | — | — | ☐ report |
+| S1.11 | Found while merging two mono O3 stacks (305 + 144 frames) with layers: `composite_stack` always returns 3 channels ("Ensures 3-channel output", for the preview canvas), and the merge paths pushed that array into the document as-is, so mono + mono → RGB with 3 identical channels; `_merge_and_push` also kept the base's `is_mono` metadata. `_push_merged_as_new_doc`'s `is_mono` test could never fire. See F-022. | `layers.py` / `layers_dock.py` | collapse the composite back to the base's mono format at the two commit paths when the channels carry no colour (the rule PixelMath's `eval_single` already applies) | refactor/S1.11-layers-mono-merge f86a2702 | ◐ committed on the fork, separate PR after the S1 PR (user, 2026-12-12) |
 
 Tool-specific mismatches (crop interpolation, the image_combine mask, the two rescale paths, GHS, convo, srgc, cosmetic) are fixed inside their S3 batch, as the first PR of that batch.
 
