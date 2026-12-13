@@ -4,6 +4,12 @@ Newest first. Each entry has a date, the upstream sha, and the plan item ids. Ev
 
 ---
 
+## 2026-12-13 (S1 merged) · upstream 7bf46893 · S1.3–S1.9, S1.11
+- Frank merged #164 (fed059ad, 12:18 UTC) and #165 (23723c1c, 12:19 UTC) as they were: no review comments, no changes to the commits.
+- His next commit, 7bf46893 "docmanager" (AI5 licence/dust tools, stacking suite, surface mosaic, translations), touches only one of our files, `doc_manager.py`: +222, all additions (`_sync_size_metadata` keeps NAXIS/header size in step after edits, undo, redo and new views). It runs after our undo/redo success path; none of our lines change. All 10 commits still reverse-apply cleanly on origin/dev.
+- Fast tier on 7bf46893: 350 passed, 4 skipped, 1 xfailed (F-009), 22 xpassed (all S1 + S1.11 rows).
+- Still to do: drop the S1/S1.11 non-strict xfails, re-record the id-table golden, S2 kickoff page.
+
 ## 2026-12-12 (S1 PR opened) · upstream 37cf90c0 · S1.3–S1.9, D13
 - Pre-check: `origin/dev` still 37cf90c0; fork branch = local (`792f9785`); `git merge-tree` against dev is clean. #164 open, no reviews yet.
 - **User decision (D13):** open S1 now, alongside #164 — unrelated fixes, different files. One-off exception to R10/D10.
