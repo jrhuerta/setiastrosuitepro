@@ -996,7 +996,7 @@ class IconTablePanel(QDialog):
         mgr = self.manager
         if mgr is None:
             return None
-        act = mgr.registry.get(command_id)
+        act = mgr.get_action(command_id)
         if act is None:
             # Registration might come later; still create a stub so the user's
             # layout isn't silently dropped. Uses a blank icon + command_id

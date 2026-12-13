@@ -31,6 +31,7 @@ from setiastro.saspro.dnd_mime import (MIME_VIEWSTATE, MIME_CMD, MIME_MASK,
 from pathlib import Path
 import os  # ← NEW
 from setiastro.saspro.shortcut_registry import declare_key, declare_gesture
+from setiastro.saspro.command_ids import canonical_command_id
 from setiastro.saspro.file_utils import is_appledouble
 
 
@@ -1144,8 +1145,8 @@ _PRESET_UI_IDS = {
 }
 
 def _has_preset_editor_for_command(command_id: str) -> bool:
-    """Return True if we have a bespoke UI for this command_id."""
-    return command_id in _PRESET_UI_IDS
+    """Return True if we have a bespoke UI for this command_id (or its canonical id)."""
+    return command_id in _PRESET_UI_IDS or canonical_command_id(command_id) in _PRESET_UI_IDS
 
 def _preset_opener_for_command(command_id: str):
     """
@@ -1276,6 +1277,10 @@ def _preset_opener_for_command(command_id: str):
         # falls back to the bare QAction and ignores the stored preset.
         from setiastro.saspro.mask_creation import open_mask_creation_with_preset
         return open_mask_creation_with_preset
+    # A saved alias ("statstretch", "bn") opens what its canonical id opens.
+    canon = canonical_command_id(command_id)
+    if canon != command_id:
+        return _preset_opener_for_command(canon)
     return None
 
 # ---- Shared preset editor helper for other modules (e.g. Function Bundles) ----
@@ -1550,6 +1555,11 @@ def _open_preset_editor_for_command(parent, command_id: str, initial: dict | Non
         dlg = _StarSpikesPresetDialog(parent, initial=cur)
         return dlg.result_dict() if dlg.exec() == QDialog.DialogCode.Accepted else None
 
+    # A saved alias ("statstretch", "bn") edits what its canonical id edits.
+    canon = canonical_command_id(command_id)
+    if canon != command_id:
+        return _open_preset_editor_for_command(parent, canon, initial)
+
     # Unknown / no bespoke UI
     return None
 
@@ -1640,8 +1650,12 @@ def _registered_action(command_id: str) -> QAction | None:
     """The main window's QAction for a command id, or None."""
     for w in QApplication.topLevelWidgets():
         reg = getattr(getattr(w, "shortcuts", None), "registry", None)
-        if isinstance(reg, dict) and command_id in reg:
-            return reg[command_id]
+        if isinstance(reg, dict):
+            act = reg.get(command_id)
+            if act is None:
+                act = reg.get(canonical_command_id(command_id))
+            if act is not None:
+                return act
     return None
 
 
@@ -2390,7 +2404,7 @@ class ShortcutManager:
         return {k:v for k,v in conflicts.items() if len(v) > 1}
 
     def trigger(self, command_id: str):
-        act = self.registry.get(command_id)
+        act = self.get_action(command_id)
         if act:
             act.trigger()
 
@@ -2748,7 +2762,7 @@ class ShortcutManager:
 
     # ---- CRUD for shortcuts --------------------------------------------
     def _default_label_for(self, command_id: str) -> str:
-        act = self.registry.get(command_id)
+        act = self.get_action(command_id)
         if not act:
             return command_id
         return (act.text() or act.toolTip() or command_id).strip() or command_id
@@ -2816,7 +2830,7 @@ class ShortcutManager:
         layout (startup, project load, a replacing import). New chips are
         nudged off occupied spots instead.
         """
-        act = self.registry.get(command_id)
+        act = self.get_action(command_id)
         if not act:
             return None
 
@@ -2918,7 +2932,7 @@ class ShortcutManager:
             if not isinstance(scid, str) or not scid or scid == "function_bundle":
                 continue
             # only create if the command actually exists in the registry
-            if self.registry.get(scid) is None:
+            if self.get_action(scid) is None:
                 continue
 
             spreset = st.get("preset") or {}
@@ -2958,7 +2972,12 @@ class ShortcutManager:
         self.save_shortcuts()
 
     def get_action(self, command_id: str):
-        return self.registry.get(command_id)
+        """The QAction for a command id: the exact id first, then its canonical id
+        ("statstretch" → stat_stretch). The id a shortcut stores is never rewritten."""
+        act = self.registry.get(command_id)
+        if act is None and isinstance(command_id, str):
+            act = self.registry.get(canonical_command_id(command_id))
+        return act
 
     # ---- persistence (QSettings JSON blob) ----
     def save_shortcuts(self):
@@ -3230,7 +3249,7 @@ class ShortcutManager:
         print(f"[Shortcuts] fallback QAction trigger for cid={cid!r}", flush=True)
         QApplication.processEvents()
         self.mdi.setActiveSubWindow(subwin)
-        act = self.registry.get(cid if isinstance(cid, str) else str(cid))
+        act = self.get_action(cid if isinstance(cid, str) else str(cid))
         if act:
             act.trigger()
 

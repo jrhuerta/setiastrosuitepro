@@ -14,6 +14,7 @@ from PyQt6.QtCore import  QThread
 import time
 from setiastro.saspro.dnd_mime import MIME_CMD
 from setiastro.saspro.ops.commands import normalize_cid
+from setiastro.saspro.command_ids import canonical_command_id
 from setiastro.saspro.help_support import make_help_button
 from setiastro.saspro.shortcut_registry import add_shortcut
 from setiastro.saspro.widgets.guide_hint import point_at
@@ -918,7 +919,7 @@ class FunctionBundleDialog(QDialog):
         waiting regardless of the doc-change timeout.
         """
         # No-op cids: nothing to wait for.
-        if cid in self._NOOP_CIDS:
+        if cid in self._NOOP_CIDS or canonical_command_id(cid) in self._NOOP_CIDS:
             self._pump_events(0)
             return "noop"
 

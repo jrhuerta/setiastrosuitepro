@@ -42,6 +42,7 @@ import matplotlib
 # ============================================================================
 from setiastro.saspro.config_bootstrap import ensure_mpl_config_dir
 from setiastro.saspro.metadata_patcher import apply_metadata_patches
+from setiastro.saspro.command_ids import canonical_command_id
 
 # Apply matplotlib configuration
 _MPL_CFG_DIR = ensure_mpl_config_dir()
@@ -6698,7 +6699,7 @@ class AstroSuiteProMainWindow(
         cid_raw = payload.get("command_id")
         if cid_raw is None:
             cid_raw = payload.get("cid")
-        cid = str(cid_raw or "").strip().lower()
+        cid = canonical_command_id(cid_raw)
 
         preset = payload.get("preset") or {}
         if not isinstance(preset, dict):
@@ -9280,9 +9281,11 @@ class AstroSuiteProMainWindow(
         if not cid:
             return None
         # We registered command ids on actions via register_action(...)
-        for a in self.findChildren(QAction):
-            if a.property("command_id") == cid or a.objectName() == cid:
-                return a
+        canon = canonical_command_id(cid)
+        for want in ((cid, canon) if canon != cid else (cid,)):
+            for a in self.findChildren(QAction):
+                if a.property("command_id") == want or a.objectName() == want:
+                    return a
         return None
 
     def _find_doc_by_id(self, doc_ptr):
