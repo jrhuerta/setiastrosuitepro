@@ -34,7 +34,10 @@ def _pending(was, now) -> bool:
     return was in ("error", "no-edit") and now == "same"
 
 
-def test_every_path_gives_what_it_gave(tmp_path):
+@pytest.fixture(scope="module")
+def matrix(tmp_path_factory):
+    """Run the app once for both tests."""
+    tmp_path = tmp_path_factory.mktemp("path_matrix")
     home = tmp_path / "home"
     for d in ("config", "data", "cache"):
         (home / d).mkdir(parents=True)
@@ -48,6 +51,11 @@ def test_every_path_gives_what_it_gave(tmp_path):
     assert res.exists(), f"no result (rc {proc.returncode}):\n{proc.stderr[-3000:]}"
     r = json.loads(res.read_text())
     assert "crash" not in r, r["crash"]
+    return r
+
+
+def test_every_path_gives_what_it_gave(matrix):
+    r = matrix
     now = {tool: {p: _bucket(c) for p, c in row.items()} for tool, row in r["tools"].items()}
     if os.environ.get("SASPRO_UPDATE_GOLDEN"):
         GOLDEN.parent.mkdir(exist_ok=True)
@@ -58,3 +66,21 @@ def test_every_path_gives_what_it_gave(tmp_path):
                if expected.get(t, {}).get(p) != now.get(t, {}).get(p)
                and not _pending(expected.get(t, {}).get(p), now.get(t, {}).get(p))}
     assert not changed, f"path outcomes changed (golden, now): {changed}\ndetail: {json.dumps(r['tools'])[:3000]}"
+
+
+S2_3A = pytest.mark.xfail(strict=False, reason="S2.3a: one replay record per edit, not upstream yet")
+
+
+@S2_3A
+def test_every_edit_records_replay_once(matrix):
+    """Each path that edits the image adds exactly one entry to the replay list (S2.3a).
+
+    Before S2.3a some paths wrote only the "last action" slot (0 entries: History Explorer cannot
+    replay them) and some recorded twice (the drop branch after the tool's own record).
+    S2.3a removed every double. The paths still at 0 (replay and script for most tools; the drops
+    of Background Neutralization, Curves, Star Stretch, Texture & Clarity) record once when each
+    tool moves onto the runner (S2.3b), so this stays xfail until then."""
+    r = matrix
+    wrong = {f"{t}/{p}": n for t, row in r["records"].items() for p, n in row.items()
+             if not r["tools"][t][p].startswith(("no-edit", "error")) and n != 1}
+    assert not wrong, f"replay entries per edit (want 1): {wrong}"

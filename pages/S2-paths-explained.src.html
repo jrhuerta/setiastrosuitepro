@@ -22,9 +22,9 @@ td small{color:var(--text-dim)}
 <body><main>
 
 <header>
-  <p class="eyebrow">S2.3 and S2.7 · SAS Pro refactor · measured on refactor/S2-dispatch (upstream 7bf46893) · 2026-12-13</p>
+  <p class="eyebrow">S2.3 and S2.7 · SAS Pro refactor · measured on refactor/S2-dispatch (upstream 7bf46893) · 2026-12-13, corrected 2026-12-14</p>
   <h1>One dispatcher would change what <span class="num">14</span> tools do to a masked or unscaled image</h1>
-  <p class="lead">Every migrated tool has two ways to commit an edit: its own old helper, which drops and replays use today, and the shared tool-layer path. <b>Both give the same pixels on a plain [0, 1] image with no mask</b>, which is all the path-matrix test checks. They part ways on a mask, on mask opacity, and on a float image above 1. They also log and record replay differently.</p>
+  <p class="lead">Every migrated tool has two ways to commit an edit: its own old helper, which drops and replays use today, and the shared tool-layer path. <b>Both give the same pixels on a plain [0, 1] image with no mask</b>, which is all the path-matrix test checks. They part ways on a mask and on a float image above 1 (mask opacity would be a third, but no mask in the app ever has an opacity below 1). They also log and record replay differently.</p>
   <p class="meta">Same synthetic 96×128 colour frame and same preset through both paths · max |difference| per pixel · scratch script <code>s23/measure.py</code></p>
 </header>
 
@@ -59,16 +59,16 @@ td small{color:var(--text-dim)}
       </svg>
       <p>Halo-B-Gon and Banding Blaster declare <code>honors_mask=False</code> but their helpers blend the mask themselves. Measured: 100% and 97% of the masked-out pixels change, by up to 0.068 and 0.076. The two WaveScale tools and Curves replay with <code>_ops</code> pass the mask the same private way (read from code, not measured).</p>
     </div>
-    <div class="case" data-st="warn">
-      <span class="chip warn">opacity</span>
-      <h3>A 50% mask acts as 100% today</h3>
+    <div class="case" data-st="ok">
+      <span class="chip ok">opacity · cannot happen today</span>
+      <h3>A 50% mask would act as 100%, but no mask is ever 50%</h3>
       <svg class="ve-mini" viewBox="0 0 240 128" aria-label="Left: today a 50 percent opacity mask still applies the edit fully. Right: the shared path applies it at half strength.">
         <rect class="mini-img" x="10" y="22" width="100" height="70"/><rect class="m-edit" x="10" y="22" width="50" height="70"/>
         <rect class="mini-img" x="130" y="22" width="100" height="70"/><rect class="m-edit-half" x="130" y="22" width="50" height="70"/>
         <text class="m-t" x="60" y="14">today</text><text class="m-t" x="180" y="14">shared</text>
         <text class="m-k" x="60" y="110">full edit</text><text class="m-k" x="180" y="110">half edit</text>
       </svg>
-      <p>The old helpers read the mask with <code>extract_mask_from_document</code>, which ignores the layer's opacity. The shared path's <code>active_mask_array</code> multiplies by it. This affects CLAHE, Morphology, White Balance, Background Neutralization and Remove Green.</p>
+      <p>The old helpers read the mask with <code>extract_mask_from_document</code>, which ignores the layer's opacity; the shared path's <code>active_mask_array</code> multiplies by it. <b>Correction (2026-12-14):</b> nothing in the app sets a mask's opacity below 1.0, and there is no control for it, so both reads give the same pixels on every real image. The 50% column below is a synthetic test only. It would matter only if an opacity control is added; the one mask rule then covers it.</p>
     </div>
     <div class="case" data-st="warn">
       <span class="chip warn">float &gt; 1</span>
@@ -86,15 +86,15 @@ td small{color:var(--text-dim)}
 
   <figure>
     <div class="ve-table"><table>
-      <thead><tr><th>Tool</th><th class="num">No mask</th><th class="num">Half mask</th><th class="num">Half mask, 50% opacity</th><th class="num">Float, max 10</th><th>Main cause</th></tr></thead>
+      <thead><tr><th>Tool</th><th class="num">No mask</th><th class="num">Half mask</th><th class="num">Half mask, 50% opacity <small>(synthetic; cannot happen today)</small></th><th class="num">Float, max 10</th><th>Main cause</th></tr></thead>
       <tbody>
         <tr><td>Halo-B-Gon</td><td class="num">0</td><td class="num">0.068</td><td class="num">0.068</td><td class="num">0.93</td><td><span class="chip risk">mask ignored</span> + clip</td></tr>
         <tr><td>Banding Blaster</td><td class="num">0</td><td class="num">0.076</td><td class="num">0.076</td><td class="num">0.92</td><td><span class="chip risk">mask ignored</span> + clip</td></tr>
-        <tr><td>Morphology</td><td class="num">0</td><td class="num">0</td><td class="num">0.43</td><td class="num">0.90</td><td><span class="chip warn">opacity</span> + clip</td></tr>
-        <tr><td>CLAHE</td><td class="num">0</td><td class="num">0</td><td class="num">0.15</td><td class="num">0.87</td><td><span class="chip warn">opacity</span> + clip</td></tr>
-        <tr><td>White Balance</td><td class="num">0</td><td class="num">0</td><td class="num">0.060</td><td class="num">0.90</td><td><span class="chip warn">opacity</span> + clip</td></tr>
-        <tr><td>Remove Green</td><td class="num">0</td><td class="num">0</td><td class="num">0.023</td><td class="num">0.90</td><td><span class="chip warn">opacity</span> + clip</td></tr>
-        <tr><td>Background Neutralization</td><td class="num">0</td><td class="num">0</td><td class="num">0.019</td><td class="num">0</td><td><span class="chip warn">opacity</span></td></tr>
+        <tr><td>Morphology</td><td class="num">0</td><td class="num">0</td><td class="num">0.43</td><td class="num">0.90</td><td>clip <small>(+ opacity, synthetic only)</small></td></tr>
+        <tr><td>CLAHE</td><td class="num">0</td><td class="num">0</td><td class="num">0.15</td><td class="num">0.87</td><td>clip <small>(+ opacity, synthetic only)</small></td></tr>
+        <tr><td>White Balance</td><td class="num">0</td><td class="num">0</td><td class="num">0.060</td><td class="num">0.90</td><td>clip <small>(+ opacity, synthetic only)</small></td></tr>
+        <tr><td>Remove Green</td><td class="num">0</td><td class="num">0</td><td class="num">0.023</td><td class="num">0.90</td><td>clip <small>(+ opacity, synthetic only)</small></td></tr>
+        <tr><td>Background Neutralization</td><td class="num">0</td><td class="num">0</td><td class="num">0.019</td><td class="num">0</td><td>none on real images <small>(opacity, synthetic only)</small></td></tr>
         <tr><td>SatChroma</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0.90</td><td>clip</td></tr>
         <tr><td>ABE</td><td class="num">0</td><td class="num">2758</td><td class="num">1379</td><td class="num">3536</td><td>helper clips its masked blend; shared path does not <small>(see note)</small></td></tr>
         <tr><td>Levels</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td class="num">0</td><td><span class="chip ok">same here</span> <small>edge cases differ, below</small></td></tr>
@@ -132,14 +132,10 @@ td small{color:var(--text-dim)}
     </div>
     <div>
       <p><span class="chip warn">changes results</span></p>
-      <p><b>Unify the helpers.</b> One read of the image, one mask rule, one record, one error path. This fixes the opacity and the "Replay repeats the previous tool" bugs, but it changes pixels for up to 14 tools in these cases (9 measured above, 5 from the code), so Frank must approve each one (D4).</p>
+      <p><b>Unify the helpers.</b> One read of the image, one mask rule, one record, one error path. This fixes the ignored-mask and the "Replay repeats the previous tool" bugs, but it changes pixels for up to 14 tools in these cases (9 measured above, 5 from the code), so Frank must approve each one (D4).</p>
     </div>
   </div>
-  <ve-ask id="s23" q="How should S2.3 go?">
-    <ve-opt value="move" default>Move the dispatch, keep the helpers</ve-opt>
-    <ve-opt value="unify">Unify the helpers now</ve-opt>
-    <ve-opt value="defer">Defer S2.3 until Frank weighs in</ve-opt>
-  </ve-ask>
+  <p class="callout"><b>Decided (user, 2026-12-14, D15): unify.</b> "No matter how the tool was invoked, they should always produce the same output, respect the masks and save the replay logs the same way." The dialog's Apply is the reference, as in Frank's dc580287 rule. Built in three steps: S2.3a one replay record (built), S2.3b one runner with a parity test per tool across every entry point, S2.3c delete the helpers and branches. Each pixel change is listed per tool for Frank (D4).</p>
 </section>
 
 <section id="s27">

@@ -153,6 +153,8 @@ def _make_stub(dm):
             self.logs.append(str(msg))
 
         def remember_last_headless_command(self, command_id, preset=None, description=""):
+            # as the real window: the "last action" slot and the replay list
+            self._last_headless_command = {"command_id": command_id, "preset": dict(preset or {})}
             self.remembered.append((command_id, dict(preset or {})))
 
         def _remember_last_headless_command(self, command_id, preset=None, description=""):
@@ -616,7 +618,9 @@ def test_satchroma_headless_records_what_dev_recorded(env, preset, mask):
     assert meta["preset"] == given and meta["command_id"] == "satchroma"
     assert meta["step_name"] == f"SatChroma — {names[mode]}" == doc.last_undo_name()
     assert main._last_headless_command == {"command_id": "satchroma", "preset": given}
-    assert main.remembered == []        # the window records replay itself, as before
+    # dev: the slot only, no replay-list entry; S2.3a (pending upstream): one entry, through
+    # record_replay_command. After S2.3a merges, keep only the second form.
+    assert main.remembered in ([], [("satchroma", given)])
 
 
 def test_satchroma_dialog_apply_on_mono_with_mask_reports_an_error_box(env, monkeypatch):

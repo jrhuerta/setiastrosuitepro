@@ -126,6 +126,8 @@ class Main:
                 return doc
 
             def remember_last_headless_command(self, command_id=None, preset=None, description=None, **kw):
+                # as the real window: the "last action" slot and the replay list
+                self._last_headless_command = {"command_id": command_id, "preset": dict(preset or {})}
                 self.remembered.append((command_id, dict(preset or {})))
 
             _remember_last_headless_command = remember_last_headless_command

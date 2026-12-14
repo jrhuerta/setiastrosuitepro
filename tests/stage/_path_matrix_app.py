@@ -9,6 +9,8 @@ Paths (PLAN.md S2 exit criterion):
   script  ScriptContext(mw).run_command(tool, preset) on the active view
 Each path starts from the same synthetic frame. The result per (tool, path) is "same", "differs <max>",
 "no-edit", or "error <type>: <message>". test_path_matrix.py compares it with a golden.
+out["records"][tool][path] counts the entries the path added to the replay list (Replay Last Action's
+history, which History Explorer replays from): one edit should add exactly one.
 """
 import sys
 
@@ -30,6 +32,7 @@ def scenario(mw, out):
     from setiastro.saspro.ops.scripts import ScriptContext
     dm = getattr(mw, "docman", None) or mw.doc_manager
     out["tools"] = {}
+    out["records"] = {}
 
     def fresh(label):
         doc = dm.open_array(frame(), {}, label)
@@ -62,8 +65,10 @@ def scenario(mw, out):
             close_all()
             continue
 
+        recs = out["records"][tool] = {}
         for path in ("drop", "replay", "script"):
             np.random.seed(0)
+            mw._headless_history = []
             doc, sw = fresh(f"pm-{tool}-{path}")
             depth0 = len(doc.get_undo_stack())
             n_boxes = len(out["message_boxes"])
@@ -86,6 +91,7 @@ def scenario(mw, out):
             except Exception as e:  # noqa: BLE001
                 msg = str(e).splitlines()[0][:80] if str(e) else ""
                 row[path] = f"error {type(e).__name__}: {msg}"
+            recs[path] = len(getattr(mw, "_headless_history", None) or [])
             H.close_dialogs()
         out["tools"][tool] = row
         H.note(f"{tool}: {row}")
