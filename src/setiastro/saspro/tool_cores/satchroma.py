@@ -14,6 +14,7 @@ from typing import List, Tuple
 import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolFailed, ToolSpec, register
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 Y_MIN = 0.0
 Y_MAX = 3.0
@@ -244,8 +245,8 @@ def apply_to_document(doc, preset: dict, main_window=None) -> None:
     tc.info["edit_metadata"] = {"mode": p["mode"], "strength": p["strength"],
                                 "points": [(float(x), float(y)) for x, y in p["points"]],
                                 "masked": bool(mid), "mask_id": mid, "preset": dict(preset)}
-    if main_window is not None and hasattr(main_window, "_last_headless_command"):
-        main_window._last_headless_command = {"command_id": "satchroma", "preset": preset}
+    if main_window is not None:
+        record_replay_command(main_window, "satchroma", preset, "SatChroma")
     apply_result(doc, out, spec=SPEC, params=p, tc=tc, masked=bool(mid))
 
 

@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 )
 from setiastro.saspro.widgets.factory_reset import (
     make_reset_button, snapshot_controls, restore_controls)
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 
 def _tr(text: str) -> str:
@@ -1004,18 +1005,7 @@ def run_debayer_via_preset(main, preset: dict | None = None, *, doc=None):
     p = dict(preset or {})
 
     # ---- Register for Replay Last Action ----
-    try:
-        remember = getattr(main, "remember_last_headless_command", None) \
-                   or getattr(main, "_remember_last_headless_command", None)
-        if callable(remember):
-            remember("debayer", p, description="Debayer")
-        else:
-            setattr(main, "_last_headless_command", {
-                "command_id": "debayer",
-                "preset": dict(p),
-            })
-    except Exception:
-        pass
+    record_replay_command(main, "debayer", p, "Debayer")
     # ----------------------------------------
 
     dm = getattr(main, "doc_manager", None) or getattr(main, "dm", None)

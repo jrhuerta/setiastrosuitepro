@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
     QMessageBox, QProgressBar, QMainWindow
 )
 from setiastro.saspro.widgets.themed_buttons import themed_toolbtn
+from setiastro.saspro.ops.apply_result import record_replay_command
 from setiastro.saspro.widgets.graphics_views import ZoomableGraphicsView
 from setiastro.saspro.help_support import make_help_button
 from setiastro.saspro.thread_keeper import start_owned_thread, thread_running
@@ -814,11 +815,8 @@ class WaveScaleDarkEnhancerDialogPro(QDialog):
         try:
             main = self.parent()
             if main is not None:
-                payload = {
-                    "command_id": "wavescale_dark_enhance",
-                    "preset": dict(preset),
-                }
-                setattr(main, "_last_headless_command", payload)
+                record_replay_command(main, "wavescale_dark_enhance", preset,
+                                      "WaveScale Dark Enhance")
 
                 # Optional debug logging similar to other tools
                 try:

@@ -22,6 +22,7 @@ from setiastro.saspro.widgets.image_utils import (
     to_float01 as _to_float01,
     extract_mask_from_document as _active_mask_array_from_doc
 )
+from setiastro.saspro.ops.apply_result import record_replay_command
 from setiastro.saspro.help_support import make_help_button
 
 
@@ -532,11 +533,8 @@ def apply_fx_headless(doc, preset: dict, main_window=None) -> bool:
             "fx":         full_params,
         }
 
-        if main_window is not None and hasattr(main_window, "_last_headless_command"):
-            main_window._last_headless_command = {
-                "command_id": "fx",
-                "preset":     dict(preset or {}),
-            }
+        if main_window is not None:
+            record_replay_command(main_window, "fx", preset, f"FX — {eff['name']}")
 
         doc.apply_edit(out, metadata=meta, step_name=f"FX — {eff['name']}")
         return True

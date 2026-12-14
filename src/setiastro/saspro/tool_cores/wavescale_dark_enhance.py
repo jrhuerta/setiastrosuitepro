@@ -15,6 +15,7 @@ from __future__ import annotations
 import numpy as np
 
 from setiastro.saspro.ops.tool_registry import Param, ToolContext, ToolSpec, register
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 from setiastro.saspro.tool_specs.wavescale_dark_enhance import DECL, PARAMS   # noqa: E402  (the declaration; no heavy imports)
 
@@ -129,19 +130,7 @@ def run_wavescalede_via_preset(main, preset: dict | None = None, target_doc=None
     params = resolve_params(p)
 
     # --- store for Replay (prefer unified helper) ---
-    try:
-        remember = getattr(main, "remember_last_headless_command", None)
-        if remember is None:
-            remember = getattr(main, "_remember_last_headless_command", None)
-        if callable(remember):
-            remember("wavescale_dark_enhance", params, description="WaveScale Dark Enhance")
-        else:
-            setattr(main, "_last_headless_command", {
-                "command_id": "wavescale_dark_enhance",
-                "preset": dict(params),
-            })
-    except Exception:
-        pass
+    record_replay_command(main, "wavescale_dark_enhance", params, "WaveScale Dark Enhance")
 
     # resolve target doc
     from setiastro.saspro.headless_utils import normalize_headless_main, unwrap_docproxy

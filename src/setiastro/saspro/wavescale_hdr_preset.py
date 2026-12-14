@@ -98,12 +98,7 @@ def run_wavescale_hdr_via_preset(main, preset: dict | None = None, target_doc=No
     """
     p = dict(preset or {})
 
-    # Register as last action for replay (same schema as dialog)
-    try:
-        payload = {"command_id": "wavescale_hdr", "preset": dict(p)}
-        setattr(main, "_last_headless_command", payload)
-    except Exception:
-        pass
+    # Replay is recorded once, by the dialog's apply below.
 
     # Guard flags like other headless tools
     setattr(main, "_wavescale_headless_running", True)

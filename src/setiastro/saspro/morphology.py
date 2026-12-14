@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 
 # Import centralized widgets
 from setiastro.saspro.widgets.graphics_views import ZoomableGraphicsView
+from setiastro.saspro.ops.apply_result import record_replay_command
 from setiastro.saspro.widgets.image_utils import (
     extract_mask_resized as _get_active_mask_resized,
     blend_with_mask as _blend_with_mask
@@ -363,11 +364,7 @@ class MorphologyDialogPro(QDialog):
                         "kernel": int(k),
                         "iterations": int(it),
                     }
-                    payload = {
-                        "command_id": "morphology",
-                        "preset": dict(preset),
-                    }
-                    setattr(main, "_last_headless_command", payload)
+                    record_replay_command(main, "morphology", preset, "Morphology")
 
                     # optional log
                     try:
@@ -547,18 +544,7 @@ def run_morphology_via_preset(main, preset: dict | None = None, *, target_doc=No
     p = dict(preset or {})
 
     # ---- Remember for Replay ----
-    try:
-        remember = getattr(main, "_remember_last_headless_command", None) \
-                   or getattr(main, "remember_last_headless_command", None)
-        if callable(remember):
-            remember("morphology", p, description="Morphology")
-        else:
-            setattr(main, "_last_headless_command", {
-                "command_id": "morphology",
-                "preset": dict(p),
-            })
-    except Exception:
-        pass
+    record_replay_command(main, "morphology", p, "Morphology")
     # ----------------------------
 
     dm = getattr(main, "doc_manager", None) or getattr(main, "dm", None)

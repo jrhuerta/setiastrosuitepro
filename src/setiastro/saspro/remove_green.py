@@ -17,6 +17,7 @@ from setiastro.saspro.widgets.image_utils import (
     to_float01 as _to_float01,
     extract_mask_from_document as _active_mask_array_from_doc
 )
+from setiastro.saspro.ops.apply_result import record_replay_command
 from setiastro.saspro.help_support import make_help_button
 from setiastro.saspro.widgets.factory_reset import (
     make_reset_button, snapshot_controls, restore_controls)
@@ -324,10 +325,7 @@ class RemoveGreenDialog(QDialog):
 
         try:
             # stash last headless-style command
-            self.main._last_headless_command = {
-                "command_id": "remove_green",
-                "preset": dict(preset),
-            }
+            record_replay_command(self.main, "remove_green", preset, "Remove Green")
             if hasattr(self.main, "_log"):
                 self.main._log(
                     f"[Replay] Recorded SCNR preset "

@@ -38,6 +38,7 @@ from PyQt6.QtWidgets import (
 )
 from setiastro.saspro.widgets.factory_reset import (
     make_reset_button, snapshot_controls, restore_controls)
+from setiastro.saspro.ops.apply_result import record_replay_command
 from setiastro.saspro.widgets.theme_colors import soft_text
 from setiastro.saspro.tool_cores.satchroma import (   # noqa: F401  (the processing moved to the core)
     Y_MIN, Y_MAX, Y_NEUT, N_CURVE, _DEFAULT_POINTS, _pchip_lut,
@@ -1066,10 +1067,7 @@ class SatChromaTool(QDialog):
             from PyQt6.QtWidgets import QApplication
             for w in QApplication.instance().topLevelWidgets():
                 if hasattr(w, "_last_headless_command"):
-                    w._last_headless_command = {
-                        "command_id": "satchroma",
-                        "preset":     self.get_preset(),
-                    }
+                    record_replay_command(w, "satchroma", self.get_preset(), "SatChroma")
                     break
         except Exception:
             pass

@@ -22,6 +22,7 @@ except Exception:
 
 from setiastro.saspro.tool_cores.halo_b_gon import (  # noqa: F401
     compute_halo_b_gon, _halo_prep, _halo_f32, _HALO_GAMMAS)
+from setiastro.saspro.ops.apply_result import record_replay_command
 from setiastro.saspro.widgets.themed_buttons import themed_toolbtn
 from setiastro.saspro.help_support import make_help_button
 from setiastro.saspro.thread_keeper import start_owned_thread, thread_running
@@ -455,11 +456,7 @@ class HaloBGonDialogPro(QDialog):
                         "reduction": int(lvl),
                         "linear": bool(lin),
                     }
-                    payload = {
-                        "command_id": "halo_b_gon",
-                        "preset": dict(preset),
-                    }
-                    setattr(main, "_last_headless_command", payload)
+                    record_replay_command(main, "halo_b_gon", preset, "Halo-B-Gon")
 
                     # optional log
                     try:

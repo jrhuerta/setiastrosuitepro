@@ -178,16 +178,43 @@ def _after_apply(spec: ToolSpec, params: dict, masked: bool, main, record_replay
     if spec.log_line is not None and hasattr(main, "_log"):
         main._log(spec.log_line(params, masked))
     if record_replay:
-        mw = main
-        while mw is not None and not hasattr(mw, "remember_last_headless_command"):
-            mw = mw.parent() if hasattr(mw, "parent") else None
+        record_replay_command(main, spec.id, params, spec.name)
+
+
+def record_replay_command(owner, command_id: str, preset: dict | None = None,
+                          description: str = "") -> bool:
+    """
+    Record one edit for Replay Last Action, the replay list and History Explorer.
+
+    Every tool records through this function, once per edit. It finds the main
+    window from `owner` (the window itself, or a dialog whose parent chain leads
+    to it) and calls its `remember_last_headless_command`, which sets the
+    "last action" slot and appends to the replay list. Writing
+    `_last_headless_command` directly sets the slot only, so the edit is missing
+    from the list and History Explorer cannot replay it.
+
+    An owner with no such method but a `_last_headless_command` attribute (a
+    run context in tests) gets the slot set. Returns False when nothing was
+    recorded; a failure is logged through the window's `_log`, never raised.
+    """
+    mw, hops = owner, 0
+    while mw is not None and not callable(getattr(mw, "remember_last_headless_command", None)):
+        parent = getattr(mw, "parent", None)
+        mw = parent() if callable(parent) and hops < 32 else None
+        hops += 1
+    try:
         if mw is not None:
-            try:
-                mw.remember_last_headless_command(
-                    command_id=spec.id, preset=params, description=spec.name)
-            except Exception as e:
-                if hasattr(main, "_log"):
-                    main._log(f"Failed to remember {spec.name} last headless command: {e}")
+            mw.remember_last_headless_command(
+                command_id=command_id, preset=dict(preset or {}), description=description)
+            return True
+        if owner is not None and hasattr(owner, "_last_headless_command"):
+            owner._last_headless_command = {"command_id": command_id, "preset": dict(preset or {})}
+            return True
+    except Exception as e:
+        log = getattr(mw if mw is not None else owner, "_log", None)
+        if callable(log):
+            log(f"Failed to remember {description or command_id} for Replay: {e}")
+    return False
 
 
 def run_core_on_document(spec: ToolSpec, doc, preset: dict, tc, main=None) -> None:

@@ -18,6 +18,7 @@ from setiastro.saspro.imageops.starbasedwhitebalance import (
     DEFAULT_AUTO_SIGMA_LADDER,
     DEFAULT_AUTO_SIGMA_MIN_STARS,
 )
+from setiastro.saspro.ops.apply_result import record_replay_command
 from setiastro.saspro.imageops.stretch import stretch_color_image
 
 # Shared utilities
@@ -1370,10 +1371,7 @@ class WhiteBalanceDialog(QDialog):
             if main is None:
                 return
             try:
-                main._last_headless_command = {
-                    "command_id": "white_balance",
-                    "preset": preset,
-                }
+                record_replay_command(main, "white_balance", preset, "White Balance")
                 if hasattr(main, "_log"):
                     mode_str = str(preset.get("mode", "star")).lower()
                     if mode_str == "manual":

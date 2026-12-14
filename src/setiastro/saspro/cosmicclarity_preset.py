@@ -1,6 +1,7 @@
 #saspro/cosmicclarity_preset.py
 from __future__ import annotations
 from setiastro.saspro.main_helpers import non_blocking_sleep
+from setiastro.saspro.ops.apply_result import record_replay_command
 import os
 import sys
 import time
@@ -272,19 +273,7 @@ def run_cosmicclarity_via_preset(main, preset: dict | None = None, *, doc=None, 
     failure = None
 
     # ---- Record for Replay Last Action ----
-    try:
-        remember = getattr(main, "remember_last_headless_command", None)
-        if remember is None:
-            remember = getattr(main, "_remember_last_headless_command", None)
-        if callable(remember):
-            remember("cosmic_clarity", p, description="Cosmic Clarity")
-        else:
-            setattr(main, "_last_headless_command", {
-                "command_id": "cosmic_clarity",
-                "preset": dict(p),
-            })
-    except Exception:
-        pass
+    record_replay_command(main, "cosmic_clarity", p, "Cosmic Clarity")
     # --------------------------------------
 
     # Guard so users can’t open another CC panel while this runs

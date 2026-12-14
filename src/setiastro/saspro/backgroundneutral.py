@@ -11,6 +11,7 @@ from PyQt6.QtWidgets import (
 
 # Reuse existing helpers + autostretch
 from setiastro.saspro.imageops.stretch import stretch_color_image
+from setiastro.saspro.ops.apply_result import record_replay_command
 # Shared utilities
 from setiastro.saspro.widgets.image_utils import extract_mask_from_document as _active_mask_array_from_doc
 from setiastro.saspro.widgets.image_utils import run_row_blocks, rgb_mean_f32
@@ -539,10 +540,8 @@ class BackgroundNeutralizationDialog(QDialog):
 
             if main is not None:
                 try:
-                    main._last_headless_command = {
-                        "command_id": "background_neutral",
-                        "preset": preset,
-                    }
+                    record_replay_command(main, "background_neutral", preset,
+                                          "Background Neutralization")
                     if hasattr(main, "_log"):
                         main._log(
                             "[Replay] Recorded background_neutral "

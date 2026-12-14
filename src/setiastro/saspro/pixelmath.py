@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
 )
 
 from setiastro.saspro.autostretch import autostretch
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 # Import shared utilities
 from setiastro.saspro.widgets.image_utils import nearest_resize_2d as _nearest_resize_2d
@@ -2106,11 +2107,7 @@ class PixelMathDialogPro(QDialog):
                         "expr_g": expr_g,
                         "expr_b": expr_b,
                     }
-                    payload = {
-                        "command_id": "pixel_math",
-                        "preset": dict(preset),
-                    }
-                    setattr(main, "_last_headless_command", payload)
+                    record_replay_command(main, "pixel_math", preset, "Pixel Math")
 
                     # optional log
                     try:

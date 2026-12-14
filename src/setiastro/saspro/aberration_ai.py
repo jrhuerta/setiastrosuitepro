@@ -9,6 +9,7 @@ import platform  # add
 import time
 import subprocess
 from setiastro.saspro.help_support import make_help_button
+from setiastro.saspro.ops.apply_result import record_replay_command
 IS_APPLE_ARM = (sys.platform == "darwin" and platform.machine() == "arm64")
 
 def _has_nvidia_gpu() -> bool:
@@ -1682,11 +1683,7 @@ class AberrationAIDialog(QDialog):
                 if not auto_gpu:
                     preset["provider"] = self.cmb_provider.currentText() or "CPUExecutionProvider"
 
-                payload = {
-                    "command_id": "aberrationai",
-                    "preset": preset,
-                }
-                setattr(main, "_last_headless_command", payload)
+                record_replay_command(main, "aberrationai", preset, "Aberration AI")
 
                 # optional log
                 try:

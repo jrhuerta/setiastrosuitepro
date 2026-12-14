@@ -25,6 +25,7 @@ from setiastro.saspro.cosmicclarity_engines.darkstar_engine import (
     darkstar_starremoval_rgb01,
     DarkStarParams,
 )
+from setiastro.saspro.ops.apply_result import record_replay_command
 from setiastro.saspro.cosmicclarity_engines._backend_guard import directml_likely
 
 
@@ -1468,9 +1469,7 @@ class SyQonStarlessDialog(QDialog):
             self.main._log("Stars Removed (SyQon)")
 
         try:
-            self.main._last_headless_command = {
-                "command_id": "remove_stars",
-                "preset": {
+            record_replay_command(self.main, "remove_stars", {
                     "tool":        "syqon",
                     "tile_size":   int(self.spin_tile.value()),
                     "overlap":     int(self.spin_overlap.value()),
@@ -1484,8 +1483,7 @@ class SyQonStarlessDialog(QDialog):
                     "stars_extract": str(stars_extract_mode),
                     "use_mtf":     bool(do_mtf),
                     "channel_mode": "rgb+perchan" if (bool(self.chk_rgb_perchan.isChecked()) and model_kind_used != "axiomv3") else "rgb",
-                },
-            }
+                }, "Remove Stars (SyQon)")
         except Exception:
             pass
 
@@ -2256,13 +2254,10 @@ def _run_starnet(main, doc, icon_path=None):
 
     # 🔁 Record headless command for Replay Last
     try:
-        main._last_headless_command = {
-            "command_id": "remove_stars",
-            "preset": {
-                "tool": "starnet",
-                "linear": bool(is_linear),
-            },
-        }
+        record_replay_command(main, "remove_stars", {
+            "tool": "starnet",
+            "linear": bool(is_linear),
+        }, "Remove Stars (StarNet)")
         if hasattr(main, "_log"):
             main._log(
                 f"[Replay] Recorded remove_stars (StarNet, linear="
@@ -2809,12 +2804,7 @@ def _darkstar_run_with_values(main, doc, v: dict):
             "edge_padding": int(edge_padding),
             "overlap_frac": float(overlap_frac),
         }
-        remember = getattr(main, "_remember_last_headless_command", None)
-        if callable(remember):
-            # Also lists the run in Replay's history, as Cosmic Clarity's runs are.
-            remember("remove_stars", ds_preset, description="Remove Stars (Dark Star)")
-        else:
-            main._last_headless_command = {"command_id": "remove_stars", "preset": ds_preset}
+        record_replay_command(main, "remove_stars", ds_preset, "Remove Stars (Dark Star)")
         if hasattr(main, "_log"):
             main._log(
                 "[Replay] Recorded remove_stars (DarkStar, "

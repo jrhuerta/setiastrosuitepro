@@ -23,6 +23,7 @@ Standard tool shape (mirrors remove_green.py / stat_stretch.py):
 from __future__ import annotations
 import os
 from setiastro.saspro.file_utils import is_appledouble
+from setiastro.saspro.ops.apply_result import record_replay_command
 import platform
 import numpy as np
 
@@ -1976,10 +1977,8 @@ class CosmeticCorrectionDialog(QDialog):
                     f"corrected {int(_counts.get('hot', 0)) if isinstance(_counts, dict) else 0} hot, "
                     f"{int(_counts.get('cold', 0)) if isinstance(_counts, dict) else 0} cold"
                 )
-            self.main._last_headless_command = {
-                "command_id": "cosmetic_correction",
-                "preset": dict(preset),
-            }
+            record_replay_command(self.main, "cosmetic_correction", preset,
+                                  "Cosmetic Correction")
         except Exception:
             pass
 

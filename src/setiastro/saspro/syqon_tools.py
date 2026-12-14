@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtGui import QIcon, QDesktopServices, QPixmap
 
 from setiastro.saspro.resources import starnet_path
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 from setiastro.saspro.syqon_paths import syqon_prism_model_path
 from setiastro.saspro.widgets.factory_reset import make_reset_button
@@ -1181,10 +1182,7 @@ class _SyQonDenoiseHubPage(_WorkerCloseGuardMixin, QWidget):
         self.doc.apply_edit(final_to_apply, metadata=meta, step_name="Denoised")
 
         try:
-            self.main._last_headless_command = {
-                "command_id": "syqontools",
-                "preset": self.get_preset(),
-            }
+            record_replay_command(self.main, "syqontools", self.get_preset(), "SyQon Denoise")
         except Exception:
             pass
 

@@ -2,6 +2,7 @@
 from __future__ import annotations
 import os
 from setiastro.saspro.file_utils import is_appledouble
+from setiastro.saspro.ops.apply_result import record_replay_command
 import sys
 import glob
 import time
@@ -2043,18 +2044,9 @@ class CosmicClarityDialogPro(QDialog):
             main = self.parent_ref or self.parent()
             if main is not None:
                 preset = self.build_preset_from_ui()
-                if hasattr(main, "_remember_last_headless_command"):
-                    main._remember_last_headless_command(
-                        "cosmic_clarity", preset,
-                        description=f"Cosmic Clarity ({preset.get('mode', 'sharpen')})"
-                    )
-                else:
-                    main._last_headless_command = {
-                        "command_id": "cosmic_clarity",
-                        "preset": preset,
-                    }
-                    if hasattr(main, "_update_replay_button"):
-                        main._update_replay_button()
+                record_replay_command(
+                    main, "cosmic_clarity", preset,
+                    f"Cosmic Clarity ({preset.get('mode', 'sharpen')})")
         except Exception:
             pass
 

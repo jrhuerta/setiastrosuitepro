@@ -86,6 +86,7 @@ from PyQt6.QtWidgets import (
 )
 
 from setiastro.saspro.legacy.image_manager import save_image, load_image
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 # Shared helpers from the hub. syqon_tools imports THIS module lazily, so this
 # top-level import does not create a cycle.
@@ -2099,7 +2100,7 @@ class _SyQonStudioHubPage(_WorkerCloseGuardMixin, QWidget):
             except Exception as _se:
                 print(f"[SyQon apply] secondary push failed: {_se!r}", file=_sys.stderr, flush=True)
         try:
-            self.main._last_headless_command = {"command_id": "syqontools", "preset": self.get_preset()}
+            record_replay_command(self.main, "syqontools", self.get_preset(), "SyQon")
         except Exception:
             pass
         try:

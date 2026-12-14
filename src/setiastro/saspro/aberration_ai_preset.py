@@ -12,6 +12,7 @@ from .aberration_ai import (
     ort, IS_APPLE_ARM,
     _ONNXWorker, pick_providers, _preserve_border
 )
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 
 def _tr(text: str) -> str:
@@ -172,13 +173,7 @@ def run_aberration_ai_via_preset(main, preset: dict | None = None, doc=None):
                 )
 
             # ---- Register as last_headless_command for Replay ----
-            try:
-                setattr(main, "_last_headless_command", {
-                    "command_id": "aberrationai",
-                    "preset": dict(replay_preset),
-                })
-            except Exception:
-                pass
+            record_replay_command(main, "aberrationai", replay_preset, "Aberration AI")
             # -------------------------------------------------------
         except Exception as e:
             QMessageBox.critical(main, "Aberration AI", _tr("Failed to apply result:\n{0}").format(e))

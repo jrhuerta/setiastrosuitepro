@@ -15,6 +15,7 @@ from .convo import (
     make_elliptical_gaussian_psf, van_cittert_deconv, larson_sekanina,
     preset_psf_kernel, _row_tip,
 )
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 
 def _tr(text: str) -> str:
@@ -667,21 +668,7 @@ def run_convo_via_preset(main, doc_or_preset=None, preset: dict | None = None, *
         return
 
     # ---- Record for Replay ----
-    try:
-        remember = getattr(main, "remember_last_headless_command", None)
-        if remember is None:
-            remember = getattr(main, "_remember_last_headless_command", None)
-
-        if callable(remember):
-            # IMPORTANT: store canonical id that exists in registry
-            remember("convo", p, description="Convolution / Deconvolution")
-        else:
-            setattr(main, "_last_headless_command", {
-                "command_id": "convo",
-                "preset": dict(p),
-            })
-    except Exception:
-        pass
+    record_replay_command(main, "convo", p, "Convolution / Deconvolution")
 
     apply_convo_via_preset(main, doc, p)
 

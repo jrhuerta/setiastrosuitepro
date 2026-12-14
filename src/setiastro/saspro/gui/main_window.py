@@ -43,6 +43,7 @@ import matplotlib
 from setiastro.saspro.config_bootstrap import ensure_mpl_config_dir
 from setiastro.saspro.metadata_patcher import apply_metadata_patches
 from setiastro.saspro.command_ids import canonical_command_id
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 # Apply matplotlib configuration
 _MPL_CFG_DIR = ensure_mpl_config_dir()
@@ -3591,10 +3592,7 @@ class AstroSuiteProMainWindow(
         # Record for replay-last-action
         try:
             op = (preset or {}).get("op", "convolution")
-            self._last_headless_command = {
-                "cid": "convo",
-                "preset": dict(preset or {}),
-            }
+            record_replay_command(self, "convo", preset, "Convolution / Deconvolution")
             if hasattr(self, "_log"):
                 name = doc.display_name() if hasattr(doc, "display_name") else "Image"
                 self._log(f"Convo/Deconvo preset ({op}) applied to '{name}'")
@@ -4443,21 +4441,7 @@ class AstroSuiteProMainWindow(
 
         dlg = WaveScaleHDRDialogPro(self, doc, icon_path=hdr_path)
 
-        # -- capture preset for replay (last action + history dropdown) --
-        def _on_applied(doc_obj, preset: dict):
-            try:
-                self.remember_last_headless_command(
-                    "wavescale_hdr", dict(preset or {}), description="WaveScale HDR"
-                )
-            except Exception:
-                pass
-
-        try:
-            dlg.applied_preset.connect(_on_applied)
-        except Exception:
-            pass
-        # ----------------------------------------
-
+        # The dialog records its apply for Replay itself (once).
         dlg.resize(980, 700)
         dlg.show()
 
@@ -4547,11 +4531,7 @@ class AstroSuiteProMainWindow(
 
             # -- also register as last_headless_command for replay ------
             try:
-                payload = {
-                    "command_id": "clahe",
-                    "preset": dict(p),
-                }
-                setattr(self, "_last_headless_command", payload)
+                record_replay_command(self, "clahe", p, "CLAHE")
             except Exception:
                 pass
             # ----------------------------------------
@@ -4574,11 +4554,7 @@ class AstroSuiteProMainWindow(
 
             # -- also register as last_headless_command for replay ------
             try:
-                payload = {
-                    "command_id": "morphology",
-                    "preset": dict(p),
-                }
-                setattr(self, "_last_headless_command", payload)
+                record_replay_command(self, "morphology", p, "Morphology")
             except Exception:
                 pass
             # ----------------------------------------
@@ -4620,11 +4596,7 @@ class AstroSuiteProMainWindow(
 
         # Also register as last_headless_command so replay uses this
         try:
-            payload = {
-                "command_id": "pixel_math",
-                "preset": dict(p),
-            }
-            setattr(self, "_last_headless_command", payload)
+            record_replay_command(self, "pixel_math", p, "Pixel Math")
         except Exception:
             pass
 
@@ -4680,11 +4652,7 @@ class AstroSuiteProMainWindow(
 
         # Also register as last_headless_command so replay uses this
         try:
-            payload = {
-                "command_id": "halo_b_gon",
-                "preset": dict(p),
-            }
-            setattr(self, "_last_headless_command", payload)
+            record_replay_command(self, "halo_b_gon", p, "Halo-B-Gon")
         except Exception:
             pass
 
@@ -5901,7 +5869,7 @@ class AstroSuiteProMainWindow(
             return False
 
         try:
-            self._last_headless_command = {"command_id": "rgb_to_mono", "preset": dict(rp)}
+            record_replay_command(self, "rgb_to_mono", dict(rp), "RGB → Mono")
         except Exception:
             pass
         if hasattr(self, "_log"):
@@ -5976,7 +5944,7 @@ class AstroSuiteProMainWindow(
             return False
 
         try:
-            self._last_headless_command = {"command_id": "mono_to_rgb", "preset": dict(rp)}
+            record_replay_command(self, "mono_to_rgb", dict(rp), "Mono → RGB")
         except Exception:
             pass
         if hasattr(self, "_log"):
@@ -6040,7 +6008,7 @@ class AstroSuiteProMainWindow(
             return False
 
         try:
-            self._last_headless_command = {"command_id": "swap_rb", "preset": {}}
+            record_replay_command(self, "swap_rb", {}, "Swap R/B")
         except Exception:
             pass
         if hasattr(self, "_log"):
@@ -8159,12 +8127,6 @@ class AstroSuiteProMainWindow(
                 except Exception:
                     pass
 
-                # remember last headless command for replay
-                try:
-                    self._last_headless_command = {"command_id": "levels", "preset": dict(preset or {})}
-                except Exception:
-                    pass
-
             except Exception as e:
                 try:
                     QMessageBox.warning(self, self.tr("Levels"), self.tr("Apply failed:\n{0}").format(e))
@@ -8192,13 +8154,6 @@ class AstroSuiteProMainWindow(
                     )
                 except Exception:
                     pass
-                try:
-                    self._last_headless_command = {
-                        "command_id": "satchroma",
-                        "preset":     dict(preset or {}),
-                    }
-                except Exception:
-                    pass
             except Exception as e:
                 try:
                     QMessageBox.warning(self, "SatChroma", self.tr("Apply failed:\n{0}").format(e))
@@ -8216,13 +8171,6 @@ class AstroSuiteProMainWindow(
                 from setiastro.saspro.unwarp import apply_unwarp_to_doc
                 ok = apply_unwarp_to_doc(u_doc, preset or {}, main_window=self)
                 if ok:
-                    try:
-                        self._last_headless_command = {
-                            "command_id": "unwarp",
-                            "preset": dict(preset or {}),
-                        }
-                    except Exception:
-                        pass
                     self._log(f"Applied Unwarp (remove SIP) to '{target_sw.windowTitle()}'")
                 else:
                     # No WCS / no SIP → apply_unwarp_to_doc is a logged no-op
@@ -8240,13 +8188,6 @@ class AstroSuiteProMainWindow(
                 try:
                     effect_name = fx_effect_display_name((preset or {}).get("effect", "orton_glow"))
                     self._log(f"Applied FX ({effect_name}) preset to '{target_sw.windowTitle()}'")
-                except Exception:
-                    pass
-                try:
-                    self._last_headless_command = {
-                        "command_id": "fx",
-                        "preset":     dict(preset or {}),
-                    }
                 except Exception:
                     pass
             except Exception as e:
@@ -8287,10 +8228,7 @@ class AstroSuiteProMainWindow(
                 except Exception:
                     pass
                 try:
-                    self._last_headless_command = {
-                        "command_id": "pedestal",
-                        "preset": dict(preset or {}),
-                    }
+                    record_replay_command(self, "pedestal", dict(preset or {}), "Pedestal Removal")
                 except Exception:
                     pass
             except Exception as e:
@@ -8529,10 +8467,7 @@ class AstroSuiteProMainWindow(
 
                 # Record for Replay Last Action so preview -> base works
                 try:
-                    self._last_headless_command = {
-                        "command_id": "remove_green",
-                        "preset": dict(preset_dict),
-                    }
+                    record_replay_command(self, "remove_green", dict(preset_dict), "Remove Green")
                     if hasattr(self, "_log"):
                         self._log(
                             f"[Replay] Recorded Remove Green preset from command drop "
@@ -8624,10 +8559,7 @@ class AstroSuiteProMainWindow(
 
                 # Record for Replay Last Action so preview -> base replay works
                 try:
-                    self._last_headless_command = {
-                        "command_id": "white_balance",
-                        "preset": preset_dict,
-                    }
+                    record_replay_command(self, "white_balance", preset_dict, "White Balance")
 
                     # Optional: nice logging
                     mode = str(preset_dict.get("mode", "star")).lower()
@@ -8789,7 +8721,7 @@ class AstroSuiteProMainWindow(
 
                 # remember last headless command for replay
                 try:
-                    self._last_headless_command = {"command_id": "cosmetic_correction", "preset": dict(preset or {})}
+                    record_replay_command(self, "cosmetic_correction", preset, "Cosmetic Correction")
                 except Exception:
                     pass
 
@@ -9213,13 +9145,6 @@ class AstroSuiteProMainWindow(
             try:
                 from setiastro.saspro.multiscale_decomp import apply_multiscale_decomp_headless
                 apply_multiscale_decomp_headless(self, preset or {}, doc=doc)
-                try:
-                    self._last_headless_command = {
-                        "command_id": "multiscale_decomp",
-                        "preset": dict(preset or {}),
-                    }
-                except Exception:
-                    pass
                 self._log(f"Applied Multiscale Decomposition to '{target_sw.windowTitle()}'")
             except Exception as e:
                 QMessageBox.warning(self, self.tr("Multiscale Decomposition"), self.tr("Apply failed:\n{0}").format(e))

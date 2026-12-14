@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import numpy as np
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 
 def _ensure_float01(img: np.ndarray) -> np.ndarray:
@@ -54,17 +55,14 @@ def apply_levels_via_preset(ctx, doc, preset: dict):
 
     # ✅ Track replay payload (matches your system)
     try:
-        if ctx is not None and hasattr(ctx, "_last_headless_command"):
-            ctx._last_headless_command = {
-                "command_id": "levels",
-                "preset": {
-                    "black": black,
-                    "mid": mid,
-                    "white": white,
-                    "channel": channel,
-                    "step_name": step_name,
-                }
-            }
+        if ctx is not None:
+            record_replay_command(ctx, "levels", {
+                "black": black,
+                "mid": mid,
+                "white": white,
+                "channel": channel,
+                "step_name": step_name,
+            }, step_name)
     except Exception:
         pass
 

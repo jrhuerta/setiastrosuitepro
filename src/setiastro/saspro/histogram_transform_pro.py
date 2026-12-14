@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import (
 )
 
 from setiastro.saspro.widgets.themed_buttons import themed_toolbtn
+from setiastro.saspro.ops.apply_result import record_replay_command
 
 
 from setiastro.saspro.histogram_transform_math import (  # noqa: F401  (Qt-free math, kept importable from here)
@@ -1280,7 +1281,7 @@ class HistogramTransformDialogPro(QDialog):
                     mw = mw.parent() if callable(getattr(mw, "parent", None)) else None
                     _seen += 1
                 if mw is not None:
-                    mw._last_headless_command = {"command_id": "levels", "preset": dict(_preset)}
+                    record_replay_command(mw, "levels", _preset, "Levels")
             except Exception:
                 pass
         except Exception as e:

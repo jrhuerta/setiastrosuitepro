@@ -32,6 +32,7 @@ from PyQt6.QtWidgets import (
 from PyQt6.QtGui import QFont
 
 from setiastro.saspro.widgets.image_utils import blend_with_mask, extract_mask_resized
+from setiastro.saspro.ops.apply_result import record_replay_command
 from setiastro.saspro.widgets.factory_reset import (
     make_reset_button, snapshot_controls, restore_controls)
 from setiastro.saspro.widgets.guide_hint import point_at
@@ -1970,10 +1971,7 @@ class RCAstroDialog(QDialog):
         # Stash canonical preset so the async post-process commit can mark the edit.
         try:
             if getattr(self, "_main", None) is not None:
-                self._main._last_headless_command = {
-                    "command_id": "rcastro",
-                    "preset": self.get_preset(),
-                }
+                record_replay_command(self._main, "rcastro", self.get_preset(), "RC-Astro")
         except Exception:
             pass
         self._run_product(exe, doc, product, panel_args, make_stars, unscreen)        
@@ -2614,23 +2612,9 @@ def run_rcastro_via_preset(main, preset: dict | None = None, *, doc=None):
 
     p = dict(preset or {})
 
-    # Record for Replay Last (menu-label bookkeeping), THEN always stamp the
-    # canonical marker shape onto _last_headless_command so the async commit in
-    # _on_finished recovers the full preset. remember_last_headless_command may
-    # store a different shape that _on_finished's strict check rejects — that was
-    # the EMPTY-PRESET-on-drop bug (it fell back to {"product": product}). The
-    # dialog _run writes this exact shape directly, so it is known-good.
-    try:
-        remember = getattr(main, "remember_last_headless_command", None) or \
-                   getattr(main, "_remember_last_headless_command", None)
-        if callable(remember):
-            remember("rcastro", p, description="RC-Astro")
-    except Exception:
-        pass
-    try:
-        main._last_headless_command = {"command_id": "rcastro", "preset": dict(p)}
-    except Exception:
-        pass
+    # Record for Replay before the run: the async commit in _on_finished reads
+    # the preset back from _last_headless_command ({"command_id", "preset"}).
+    record_replay_command(main, "rcastro", p, "RC-Astro")
 
     # Resolve doc
     if doc is None:

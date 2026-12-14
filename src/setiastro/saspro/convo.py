@@ -40,6 +40,7 @@ from astropy.io import fits
 
 # Import centralized widgets
 from setiastro.saspro.widgets.spinboxes import CustomSpinBox
+from setiastro.saspro.ops.apply_result import record_replay_command
 from setiastro.saspro.widgets.themed_buttons import themed_toolbtn
 from setiastro.saspro.widgets.before_after import (
     BeforeAfterCompare, display_stretch_params, apply_display_stretch,
@@ -2322,10 +2323,8 @@ class ConvoDeconvoDialog(QDialog):
             if self._main is not None:
                 preset = spec.preset
                 if preset:
-                    self._main._last_headless_command = {
-                        "cid": "convo",
-                        "preset": dict(preset),
-                    }
+                    record_replay_command(self._main, "convo", preset,
+                                          "Convolution / Deconvolution")
                     if hasattr(self._main, "_log"):
                         op = preset.get("op", "convolution")
                         self._main._log(f"Replay: stored Convo/Deconvo ({op}) from dialog.")
