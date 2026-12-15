@@ -17,7 +17,8 @@ from setiastro.saspro.widgets.image_utils import (
     to_float01 as _to_float01,
     extract_mask_from_document as _active_mask_array_from_doc
 )
-from setiastro.saspro.ops.apply_result import record_replay_command
+from setiastro.saspro.ops.apply_result import run_core_on_document
+from setiastro.saspro.ops.tool_context import ToolContext, ToolFailed
 from setiastro.saspro.help_support import make_help_button
 from setiastro.saspro.widgets.factory_reset import (
     make_reset_button, snapshot_controls, restore_controls)
@@ -64,29 +65,22 @@ def remove_green_headless(
     mode: str = "avg",
     preserve_lightness: bool = True,
     channel: str = "G",
-):
+    main=None,
+) -> bool:
     """
-    Run SCNR on doc.image (RGB only), blend with active mask if present, push as undoable edit.
+    Run SCNR on doc.image through the one path every entry point uses
+    (run_core_on_document): the active mask, one undo step; with `main`, one
+    log line and one replay record. A mono image is left alone (no undo step)
+    and False returned; the dialog and drops tell the user why.
     """
     if doc is None or getattr(doc, "image", None) is None:
-        return
-
-    src = np.asarray(doc.image)
-    if _ensure_rgb(src) is None:
-        try:
-            doc.apply_edit(src.astype(np.float32, copy=False),
-                           metadata={"step_name": "Remove Green (no-op non-RGB)"},
-                           step_name="Remove Green")
-        except Exception:
-            pass
-        return
-
-    from setiastro.saspro.ops.tool_registry import ToolContext
-    from setiastro.saspro.tool_cores._doc_mask import run_core_with_legacy_mask
+        return False
+    if _ensure_rgb(np.asarray(doc.image)) is None:
+        return False
     from setiastro.saspro.tool_cores.remove_green import SPEC
-    run_core_with_legacy_mask(SPEC, doc, {"amount": amount, "mode": mode,
-                                          "preserve_lightness": preserve_lightness,
-                                          "channel": channel}, ToolContext(), resize=True)
+    return run_core_on_document(SPEC, doc, {"amount": amount, "mode": mode,
+                                            "preserve_lightness": preserve_lightness,
+                                            "channel": channel}, ToolContext(), main=main)
 
 
 from setiastro.saspro.console_lines import _describe_scnr   # noqa: F401  (Qt-free, shared with the tool core)
@@ -312,29 +306,14 @@ class RemoveGreenDialog(QDialog):
             "channel": str(channel),
         }
 
-        # Apply to this doc
-        remove_green_headless(self.doc, amount=amount, mode=mode,
-                              preserve_lightness=preserve, channel=channel)
-
-        # Log + record for Replay Last Action (if main supports it)
-        if hasattr(self.main, "_log"):
-            self.main._log(
-                f"SCNR (channel={channel}): amount={amount:.2f}, mode={mode}, "
-                f"preserve_lightness={preserve}"
-            )
-
+        # The one path (drops, replay, scripts and `process` take it too): one
+        # undo step, one console line, one replay record
+        from setiastro.saspro.tool_cores.remove_green import SPEC
         try:
-            # stash last headless-style command
-            record_replay_command(self.main, "remove_green", preset, "Remove Green")
-            if hasattr(self.main, "_log"):
-                self.main._log(
-                    f"[Replay] Recorded SCNR preset "
-                    f"(channel={channel}, amount={amount:.2f}, mode={mode}, "
-                    f"preserve_lightness={preserve})"
-                )
-        except Exception:
-            # Never let replay bookkeeping kill the dialog
-            pass
+            run_core_on_document(SPEC, self.doc, preset, ToolContext(), main=self.main)
+        except ToolFailed as e:
+            QMessageBox.information(self, self.tr("Remove Green"), str(e))
+            return
 
         # Show applied status (channel name + doc name)
         try:
@@ -410,18 +389,9 @@ def open_remove_green_dialog(main, doc=None, preset: dict | None = None):
     dlg.show()
 
 def apply_remove_green_preset_to_doc(main, doc, preset: dict):
-    amt = float(preset.get("amount", preset.get("strength", preset.get("value", 1.0))))
-    mode = str(preset.get("mode", preset.get("neutral_mode", "avg"))).lower()
-    preserve = bool(preset.get("preserve_lightness", preset.get("preserve", True)))
-    channel = str(preset.get("channel", preset.get("target_channel", "G"))).upper()
-    remove_green_headless(doc, amount=amt, mode=mode,
-                          preserve_lightness=preserve, channel=channel)
-    if hasattr(main, "_log"):
-        name = doc.display_name() if hasattr(doc, "display_name") else "Image"
-        main._log(
-            f"SCNR (headless) on '{name}'; channel={channel}, amount={amt:.2f}, "
-            f"mode={mode}, preserve_lightness={preserve}"
-        )
+    """Kept for callers outside the app; the app itself runs the tool layer."""
+    from setiastro.saspro.tool_cores.remove_green import SPEC
+    return run_core_on_document(SPEC, doc, dict(preset or {}), ToolContext(), main=main)
 
 def open_remove_green_with_preset(main_window, preset: dict | None = None):
     """Double-click a Remove Green shortcut -> open the dialog seeded.

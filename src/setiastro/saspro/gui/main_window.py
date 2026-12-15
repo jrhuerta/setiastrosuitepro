@@ -7150,52 +7150,6 @@ class AstroSuiteProMainWindow(
                 except Exception:
                     print("White Balance replay-on-base failed:", e)
             return
-        if cid == "remove_green":
-            try:
-                from setiastro.saspro.remove_green import apply_remove_green_preset_to_doc
-
-                preset_dict = preset if isinstance(preset, dict) else {}
-
-                # Re-run Remove Green on the *base* document
-                apply_remove_green_preset_to_doc(self, base_doc, preset_dict)
-
-                try:
-                    amt = float(preset_dict.get(
-                        "amount",
-                        preset_dict.get("strength",
-                                        preset_dict.get("value", 1.0))
-                    ))
-                    mode = str(preset_dict.get(
-                        "mode",
-                        preset_dict.get("neutral_mode", "avg")
-                    )).lower()
-                    preserve = bool(preset_dict.get(
-                        "preserve_lightness",
-                        preset_dict.get("preserve", True)
-                    ))
-                    channel = str(preset_dict.get(
-                        "channel",
-                        preset_dict.get("target_channel", "G")
-                    )).upper()
-                    self._log(
-                        f"[Replay] Applied Remove Green to base of "
-                        f"'{target_sw.windowTitle()}' "
-                        f"(channel={channel}, amount={amt:.2f}, mode={mode}, "
-                        f"preserve_lightness={'yes' if preserve else 'no'})"
-                    )
-                except Exception:
-                    pass
-
-            except Exception as e:
-                try:
-                    QMessageBox.warning(
-                        self,
-                        self.tr("Remove Green"),
-                        self.tr("Replay-on-base failed:\n{0}").format(e),
-                    )
-                except Exception:
-                    print("Remove Green replay-on-base failed:", e)
-            return
         if cid == "convo":
             try:
                 self._apply_convo_preset_to_doc(base_doc, preset)
@@ -8443,50 +8397,6 @@ class AstroSuiteProMainWindow(
             except Exception as e:
                 QMessageBox.warning(self, self.tr("Linear Fit"), self.tr("Apply failed:\n{0}").format(e))
             return
-
-        if cid == "remove_green":
-            try:
-                from setiastro.saspro.remove_green import apply_remove_green_preset_to_doc
-
-                # Normalize any legacy keys into a canonical preset
-                raw = preset if isinstance(preset, dict) else {}
-                amt = float(raw.get("amount",
-                                    raw.get("strength",
-                                            raw.get("value", 1.0))))
-                mode = str(raw.get("mode",
-                                   raw.get("neutral_mode", "avg"))).lower()
-                preserve = bool(raw.get("preserve_lightness",
-                                        raw.get("preserve", True)))
-                channel = str(raw.get("channel",
-                                      raw.get("target_channel", "G"))).upper()
-
-                preset_dict = {
-                    "amount": amt,
-                    "mode": mode,
-                    "preserve_lightness": preserve,
-                    "channel": channel,
-                }
-
-                # Apply to the current doc (ROI or full view)
-                apply_remove_green_preset_to_doc(self, doc, preset_dict)
-
-                # Record for Replay Last Action so preview -> base works
-                try:
-                    record_replay_command(self, "remove_green", dict(preset_dict), "Remove Green")
-                    if hasattr(self, "_log"):
-                        self._log(
-                            f"[Replay] Recorded Remove Green preset from command drop "
-                            f"(channel={channel}, amount={amt:.2f}, mode={mode}, "
-                            f"preserve_lightness={'yes' if preserve else 'no'})"
-                        )
-                except Exception:
-                    # Don't let logging break the command
-                    pass
-
-            except Exception as e:
-                QMessageBox.warning(self, self.tr("Remove Green"), str(e))
-            return
-
 
         if cid == "star_align":
             try:

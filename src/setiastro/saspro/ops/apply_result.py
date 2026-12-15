@@ -185,11 +185,11 @@ def _after_apply(spec: ToolSpec, params: dict, masked: bool, main, record_replay
     is active: a replay on a preview's base document, or a script on a view that
     is not in front, logs and records like a drop on the front view.
     """
-    if main is None or not hasattr(main, "mdi"):
+    if main is None:
         return
     try:
         sub = main.mdi.activeSubWindow()
-    except Exception:
+    except Exception:       # no MDI area (a stub window): nothing to unstretch
         sub = None
     view = sub.widget() if sub else None
     if view is not None and getattr(view, "autostretch_enabled", False):

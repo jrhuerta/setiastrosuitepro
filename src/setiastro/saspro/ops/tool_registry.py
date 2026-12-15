@@ -103,6 +103,7 @@ SOURCES = ("scale", "clip", "as_is")
 # Grows one tool per commit; S2.3c replaces it with "every migrated tool".
 ONE_PATH: frozenset[str] = frozenset({
     "banding_blaster",
+    "remove_green",
 })
 
 

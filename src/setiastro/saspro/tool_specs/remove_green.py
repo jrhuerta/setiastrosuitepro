@@ -21,9 +21,9 @@ PARAMS = [
 DECL = declare(
     'remove_green', 'Remove Green (SCNR)',
     'limit one channel (green by default) to a neutral level set by the other two.',
-    hooks=('core', 'step_name', 'describe', 'edit_metadata'),
-    run='_run',
+    hooks=('core', 'step_name', 'describe', 'edit_metadata', 'log_line'),
     params=PARAMS,
     aliases=['scnr', 'removegreen'],
     supports_mono=False,      # the core refuses a mono image
+    source="clip",            # the dialog's to_float01: floats clipped to [0, 1], never rescaled
 )

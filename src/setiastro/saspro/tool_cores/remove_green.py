@@ -169,10 +169,12 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
                    tc.info.get("stats", {}), masked)
 
 
-def _run(doc, p, ctx) -> None:
-    """Command line and shortcuts: the mask is read and resized as this tool always did."""
-    from setiastro.saspro.tool_cores._doc_mask import run_core_with_legacy_mask
-    run_core_with_legacy_mask(SPEC, doc, p, ctx, main=getattr(ctx, "main", None), resize=True)
+def log_line(p: dict, masked: bool) -> str:
+    """The one console line after an apply, whatever started it."""
+    p = resolve_params(p)
+    return (f"SCNR (channel={p['channel']}): amount={p['amount']:.2f}, mode={p['mode']}, "
+            f"preserve_lightness={p['preserve_lightness']}" + (" (masked)" if masked else ""))
 
 
-SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, run=_run)
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata,
+                 log_line=log_line)
