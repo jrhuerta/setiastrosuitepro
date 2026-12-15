@@ -20,6 +20,9 @@ from setiastro.saspro.widgets.image_utils import (
     run_row_blocks as _run_row_blocks,
 )
 
+from setiastro.saspro.ops.apply_result import (
+    active_mask_array, blend_with_mask_array, read_source, run_core_on_document)
+from setiastro.saspro.ops.tool_context import ToolContext
 from setiastro.saspro.help_support import make_help_button
 from setiastro.saspro.thread_keeper import start_owned_thread, thread_running
 
@@ -56,13 +59,13 @@ def texture_clarity_headless(doc, texture_amount=0.0, texture_radius=1.0,
                              unsharp_amount=0.0, unsharp_radius=2.0,
                              unsharp_threshold=0.0,
                              clarity_amount=0.0, clarity_radius=1.0,
-                             mask_strength=1.0, dehaze_amount=0.0):
+                             mask_strength=1.0, dehaze_amount=0.0, main=None):
     from setiastro.saspro.tool_cores.texture_clarity import apply_to_document
-    apply_to_document(doc, dict(t_amt=texture_amount, t_rad=texture_radius,
-                                u_amt=unsharp_amount, u_rad=unsharp_radius,
-                                u_thr=unsharp_threshold,
-                                c_amt=clarity_amount, c_rad=clarity_radius,
-                                mask_str=mask_strength, dh_amt=dehaze_amount))
+    return apply_to_document(doc, dict(t_amt=texture_amount, t_rad=texture_radius,
+                                       u_amt=unsharp_amount, u_rad=unsharp_radius,
+                                       u_thr=unsharp_threshold,
+                                       c_amt=clarity_amount, c_rad=clarity_radius,
+                                       mask_str=mask_strength, dh_amt=dehaze_amount), main=main)
 
 
 # ─── worker ───────────────────────────────────────────────────────────────────
@@ -84,13 +87,15 @@ class TextureClarityWorker(QThread):
         self._cancel = True
 
     def run(self):
-        src = _to_float01(self.image)
+        # Read and blended exactly as Apply does (run_core_on_document)
+        src = read_source(self.image, "clip")
         if src is None or self._cancel:
             return
         out = _process(src, self.params)
         if self._cancel:
             return
-        out = _blend_mask(out, src, self.mask01)
+        if self.mask01 is not None:
+            out = blend_with_mask_array(src, out, self.mask01)
         if self._cancel:
             return
         qimg = _as_qimage_rgb8(out)
@@ -446,7 +451,7 @@ class TextureClarityDialog(QDialog):
             "mask_str": self.sl_mask.value()  / 100.0,
             "dh_amt":   self.sl_dh_amt.value() / 100.0,
         }
-        mask01 = _active_mask_array_from_doc(self.doc)
+        mask01 = active_mask_array(self.doc)
         w = TextureClarityWorker(self.doc.image, params, mask01)
         w.preview_ready.connect(self._on_preview_ready)
         self._worker = w
@@ -574,20 +579,10 @@ class TextureClarityDialog(QDialog):
             dh_amt   = self.sl_dh_amt.value() / 100.0,
         )
 
-        from setiastro.saspro.tool_cores.texture_clarity import apply_to_document
-        apply_to_document(self.doc, params)
-
-        # Register as replayable headless command — same pattern as Curves
-        try:
-            mw = self.main
-            if hasattr(mw, "_remember_last_headless_command"):
-                mw._remember_last_headless_command(
-                    "texture_clarity",
-                    params,
-                    description="Texture and Clarity",
-                )
-        except Exception:
-            pass
+        # The one path (drops, replay, scripts and `process` take it too): one undo
+        # step, one replay record
+        from setiastro.saspro.tool_cores.texture_clarity import SPEC
+        run_core_on_document(SPEC, self.doc, params, ToolContext(), main=self.main)
 
         self._save_geometry()
         self.close()

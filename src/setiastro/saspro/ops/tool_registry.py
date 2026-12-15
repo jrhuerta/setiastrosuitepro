@@ -104,6 +104,7 @@ SOURCES = ("scale", "clip", "as_is")
 ONE_PATH: frozenset[str] = frozenset({
     "banding_blaster",
     "remove_green",
+    "texture_clarity",
 })
 
 

@@ -304,31 +304,14 @@ def edit_metadata(p: dict, masked: bool, out, tc=None) -> dict:
     return {"texture_clarity": dict(p)}
 
 
-def apply_to_document(doc, preset: dict, warn=None) -> None:
-    """Shortcuts, drops, replay, the dialog's Apply and the command line."""
-    from setiastro.saspro.ops.apply_result import apply_result
-    from setiastro.saspro.widgets.image_utils import (
-        to_float01, extract_mask_from_document)
+def apply_to_document(doc, preset: dict, warn=None, main=None) -> bool:
+    """Kept for callers outside the app: the one path (run_core_on_document) that the
+    dialog's Apply, drops, replay, scripts and the command line all take."""
+    from setiastro.saspro.ops.apply_result import run_core_on_document
     if doc is None or getattr(doc, "image", None) is None:
-        return
-    src = to_float01(np.asarray(doc.image))
-    if src is None:
-        return
-    p = resolve_params(preset)
-    tc = ToolContext(warn=warn or (lambda m: None))
-    out = core(src, p, tc)
-    mask01 = extract_mask_from_document(doc)
-    out = _blend_mask(out, src, mask01)
-    mname = None
-    if mask01 is not None:
-        layer = (getattr(doc, "masks", {}) or {}).get(getattr(doc, "active_mask_id", None))
-        mname = getattr(layer, "name", None) or "mask"
-    tc.info["mask_name"] = mname
-    apply_result(doc, out, spec=SPEC, params=p, tc=tc, masked=mask01 is not None)
+        return False
+    return run_core_on_document(SPEC, doc, dict(preset or {}),
+                                ToolContext(warn=warn or (lambda m: None)), main=main)
 
 
-def run(doc, preset: dict, ctx) -> None:
-    apply_to_document(doc, preset, warn=getattr(ctx, "warn", None))
-
-
-SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, run=run)
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata)

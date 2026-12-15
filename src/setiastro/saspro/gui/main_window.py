@@ -6737,39 +6737,6 @@ class AstroSuiteProMainWindow(
                 except Exception:
                     pass
             return
-        if cid == "texture_clarity":
-            try:
-                from setiastro.saspro.texture_clarity import texture_clarity_headless
-
-                preset_dict = preset if isinstance(preset, dict) else {}
-                texture_clarity_headless(
-                    base_doc,
-                    texture_amount = float(preset_dict.get("t_amt", 0.0)),
-                    texture_radius = float(preset_dict.get("t_rad", 1.0)),
-                    unsharp_amount = float(preset_dict.get("u_amt", 0.0)),
-                    unsharp_radius = float(preset_dict.get("u_rad", 2.0)),
-                    unsharp_threshold = float(preset_dict.get("u_thr", 0.0)),
-                    clarity_amount = float(preset_dict.get("c_amt", 0.0)),
-                    clarity_radius = float(preset_dict.get("c_rad", 1.0)),
-                    mask_strength  = float(preset_dict.get("mask_str", 1.0)),
-                    dehaze_amount  = float(preset_dict.get("dh_amt", 0.0)),
-                )
-
-                try:
-                    self._log(
-                        f"[Replay] Applied Texture and Clarity to base of "
-                        f"'{target_sw.windowTitle()}' "
-                        f"(t_amt={preset_dict.get('t_amt',0):.2f}, "
-                        f"c_amt={preset_dict.get('c_amt',0):.2f})"
-                    )
-                except Exception:
-                    pass
-            except Exception as e:
-                try:
-                    QMessageBox.warning(self, self.tr("Texture and Clarity"), self.tr("Replay-on-base failed:\n{0}").format(e))
-                except Exception:
-                    print("Texture and Clarity replay-on-base failed:", e)
-            return
         if cid == "levels":
             try:
                 from setiastro.saspro.levels_preset import apply_levels_via_preset
@@ -8547,22 +8514,6 @@ class AstroSuiteProMainWindow(
                 
                 QMessageBox.warning(self, self.tr("WaveScale Dark Enhancer"), self.tr("Apply failed:\n{0}").format(e))
             return
-        if cid == "texture_clarity":
-            from setiastro.saspro.texture_clarity import texture_clarity_headless
-            texture_clarity_headless(
-                doc,
-                texture_amount    = preset.get("t_amt", 0.0),
-                texture_radius    = preset.get("t_rad", 1.0),
-                unsharp_amount    = preset.get("u_amt", 0.0),
-                unsharp_radius    = preset.get("u_rad", 2.0),
-                unsharp_threshold = preset.get("u_thr", 0.0),
-                clarity_amount    = preset.get("c_amt", 0.0),
-                clarity_radius    = preset.get("c_rad", 1.0),
-                mask_strength     = preset.get("mask_str", 1.0),
-                dehaze_amount     = preset.get("dh_amt", 0.0),
-            )
-            return
-
         if cid == "extract_luminance":
             try:
                 self._extract_luminance(doc=doc)

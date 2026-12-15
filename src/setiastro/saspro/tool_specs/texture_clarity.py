@@ -28,7 +28,7 @@ DECL = declare(
     ('texture (band-pass), unsharp mask and clarity (local contrast), weighted to the '
  'midtones; dehaze over the whole image.'),
     hooks=('core', 'step_name', 'describe', 'edit_metadata'),
-    run='run',
     params=PARAMS,
     aliases=['textureclarity', 'texture', 'clarity'],
+    source="clip",      # the dialog's to_float01: floats clipped to [0, 1], never rescaled
 )

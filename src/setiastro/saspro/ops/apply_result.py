@@ -97,6 +97,15 @@ def active_mask_array(doc) -> np.ndarray | None:
         return None
 
 
+def active_mask_name(doc) -> str | None:
+    """The active mask layer's name ("mask" when it has none), or None without a mask."""
+    mid = getattr(doc, "active_mask_id", None)
+    layer = (getattr(doc, "masks", {}) or {}).get(mid) if mid else None
+    if layer is None:
+        return None
+    return getattr(layer, "name", None) or "mask"
+
+
 def blend_with_mask_array(base: np.ndarray, out: np.ndarray, mask: np.ndarray) -> np.ndarray:
     """out where the mask is 1, base where it is 0."""
     m = mask[..., None] if (out.ndim == 3 and mask.ndim == 2 and out.shape[:2] == mask.shape) else mask
@@ -260,6 +269,8 @@ def run_core_on_document(spec: ToolSpec, doc, preset: dict, tc, main=None,
         return False
     tc.is_mono = imgf.ndim == 2 or (imgf.ndim == 3 and imgf.shape[2] == 1)
     mask = active_mask_array(doc) if spec.honors_mask else None
+    if mask is not None:
+        tc.info.setdefault("mask_name", active_mask_name(doc))    # for the console lines
     out = spec.core(imgf, dict(preset or {}), tc)
     if out is None:
         return False
