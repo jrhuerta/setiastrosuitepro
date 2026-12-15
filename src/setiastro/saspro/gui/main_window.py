@@ -7159,58 +7159,6 @@ class AstroSuiteProMainWindow(
                 except Exception:
                     print("HDR Composition replay-on-base failed:", e)
             return
-        if cid == "wavescale_hdr":
-            try:
-                from setiastro.saspro.wavescale_hdr_preset import run_wavescale_hdr_via_preset
-
-                # Normalize payload -> dict
-                preset_dict = preset if isinstance(preset, dict) else {}
-
-                # DEBUG (optional)
-                try:
-                    self._log(
-                        f"[Replay] WaveScale HDR replay-on-base: "
-                        f"preset_keys={list(preset_dict.keys())}"
-                    )
-                except Exception:
-                    print(
-                        "[Replay] WaveScale HDR replay-on-base: preset_keys=",
-                        list(preset_dict.keys()),
-                    )
-
-                # ðŸ" Re-run WaveScale HDR on the *base* document
-                run_wavescale_hdr_via_preset(self, preset_dict, target_doc=base_doc)
-
-                # Logging similar to the command-drop handler
-                try:
-                    ns = int(preset_dict.get("n_scales", 5))
-                    try:
-                        comp = float(preset_dict.get("compression_factor", 1.5))
-                    except Exception:
-                        comp = 1.5
-                    try:
-                        mg = float(preset_dict.get("mask_gamma", 5.0))
-                    except Exception:
-                        mg = 5.0
-
-                    self._log(
-                        f"[Replay] Applied WaveScale HDR to base of "
-                        f"'{target_sw.windowTitle()}' "
-                        f"(n_scales={ns}, compression={comp:.2f}, mask_gamma={mg:.2f})"
-                    )
-                except Exception:
-                    pass
-
-            except Exception as e:
-                try:
-                    QMessageBox.warning(
-                        self,
-                        self.tr("WaveScale HDR"),
-                        self.tr("Replay-on-base failed:\n{0}").format(e),
-                    )
-                except Exception:
-                    print("WaveScale HDR replay-on-base failed:", e)
-            return
         if cid == "wavescale_dark_enhance":
             try:
                 # Normalize payload -> dict
@@ -8474,27 +8422,6 @@ class AstroSuiteProMainWindow(
                 QMessageBox.warning(self, self.tr("White Balance"), str(e))
             return
 
-
-        if cid == "wavescale_hdr":
-            from setiastro.saspro.wavescale_hdr_preset import run_wavescale_hdr_via_preset
-            run_wavescale_hdr_via_preset(self, preset or {}, target_doc=doc)
-            # safe, readable log
-            pp = preset or {}
-            ns = int(pp.get("n_scales", 5))
-            try:
-                comp = float(pp.get("compression_factor", 1.5))
-            except Exception:
-                comp = 1.5
-            try:
-                mg = float(pp.get("mask_gamma", 5.0))
-            except Exception:
-                mg = 5.0
-            try:
-                amt = float(pp.get("amount", 1.0))
-            except Exception:
-                amt = 1.0
-            self._log(f"Ran WaveScale HDR (n_scales={ns}, compression={comp:.2f}, mask_gamma={mg:.2f}, amount={amt:.2f})")
-            return
 
         if cid == "wavescale_dark_enhance":
             try:

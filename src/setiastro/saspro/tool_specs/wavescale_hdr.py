@@ -21,9 +21,10 @@ DECL = declare(
     'wavescale_hdr', 'WaveScale HDR',
     'compress bright structure across wavelet scales (HDR).',
     hooks=('core', 'step_name'),
-    run='_run',
     params=PARAMS,
     aliases=['hdr', 'wavescalehdr'],
     mask="the luminance mask the HDR blend used (the app's HDR Mask window)",
     honors_mask=False,
+    mask_input=True,    # the active mask is multiplied into the HDR mask, not blended after
+    source="clip",      # integers / type maximum; floats clipped to [0, 1], as the dialog clips them
 )

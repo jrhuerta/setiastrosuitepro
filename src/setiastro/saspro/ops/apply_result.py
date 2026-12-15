@@ -258,9 +258,11 @@ def run_core_on_document(spec: ToolSpec, doc, preset: dict, tc, main=None,
     measured for its preview (Banding Blaster's offsets), so Apply does not
     measure it again. Returns True when the document was edited.
     """
+    saved_masks = None
     if not isinstance(tc, ToolContext):
         if main is None:
             main = getattr(tc, "main", None)
+        saved_masks = getattr(tc, "masks", None)       # process_cli --save-mask
         tc = context_from_legacy(tc)
     if info:
         tc.info.update(info)
@@ -268,13 +270,19 @@ def run_core_on_document(spec: ToolSpec, doc, preset: dict, tc, main=None,
     if imgf is None:
         return False
     tc.is_mono = imgf.ndim == 2 or (imgf.ndim == 3 and imgf.shape[2] == 1)
-    mask = active_mask_array(doc) if spec.honors_mask else None
+    mask_input = getattr(spec, "mask_input", False)
+    mask = active_mask_array(doc) if (spec.honors_mask or mask_input) else None
     if mask is not None:
         tc.info.setdefault("mask_name", active_mask_name(doc))    # for the console lines
+    if mask_input:
+        tc.settings["mask"] = mask
     out = spec.core(imgf, dict(preset or {}), tc)
     if out is None:
         return False
-    apply_result(doc, out, spec=spec, params=_resolved(spec, preset), base=imgf, mask=mask, tc=tc, main=main)
+    apply_result(doc, out, spec=spec, params=_resolved(spec, preset), base=imgf,
+                 mask=None if mask_input else mask, masked=mask is not None, tc=tc, main=main)
+    if isinstance(saved_masks, list) and tc.info.get("mask") is not None:
+        saved_masks.append(tc.info["mask"])
     return True
 
 

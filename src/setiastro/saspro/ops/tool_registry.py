@@ -105,6 +105,7 @@ ONE_PATH: frozenset[str] = frozenset({
     "banding_blaster",
     "remove_green",
     "texture_clarity",
+    "wavescale_hdr",
 })
 
 
@@ -127,6 +128,10 @@ class ToolSpec:
     describe: Callable[[dict, ToolContext, bool], None] | None = None   # console detail
     log_line: Callable[[dict, bool], str] | None = None       # one console line after an apply
     honors_mask: bool = True
+    # The core takes the active mask as an input (tc.settings["mask"], HxW float32 at
+    # the image size, read by the shared rule) instead of having its result blended
+    # with it: WaveScale HDR multiplies it into its own luminance mask.
+    mask_input: bool = False
     # How run_core_on_document reads the document (apply_result.read_source). Integers
     # are always divided by their type's maximum. Floats: "scale" divides an image whose
     # maximum is above 5 by that maximum; "clip" clips to [0, 1], as the dialogs' own

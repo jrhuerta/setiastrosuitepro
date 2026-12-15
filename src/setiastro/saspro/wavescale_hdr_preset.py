@@ -90,33 +90,19 @@ class WaveScaleHDRPresetDialog(QDialog):
 
 def run_wavescale_hdr_via_preset(main, preset: dict | None = None, target_doc=None, ctx=None):
     """
-    Drive WaveScale HDR headlessly: set dialog controls from 'preset',
-    run Preview, then auto-Apply on finish (same pipeline as UI).
-
-    Returns True when applied. From a script (`ctx` given, as
-    ctx.run_command does) a failure raises RuntimeError instead.
+    WaveScale HDR on the target (or active) document through the one path
+    (run_core_on_document) that the dialog's Apply, drops, replay, scripts and
+    `process` all take: no hidden dialog, thread or event loop. Logs and records
+    Replay once. Returns True when applied. From a script (`ctx` given) a failure
+    raises RuntimeError; otherwise it is shown.
     """
-    p = dict(preset or {})
-
-    # Replay is recorded once, by the dialog's apply below.
-
-    # Guard flags like other headless tools
-    setattr(main, "_wavescale_headless_running", True)
-    setattr(main, "_wavescale_guard", True)
-    s = QSettings()
-    try:
-        import time
-        s.setValue("wavescale/headless_in_progress", True)
-        s.setValue("wavescale/headless_started_at", time.time())
-        s.sync()
-    except Exception:
-        pass
-
-    from setiastro.saspro.headless_utils import normalize_headless_main, unwrap_docproxy
+    from setiastro.saspro.headless_utils import normalize_headless_main
+    from setiastro.saspro.ops.apply_result import run_core_on_document
+    from setiastro.saspro.ops.tool_context import ToolContext
+    from setiastro.saspro.tool_cores.wavescale_hdr import SPEC
 
     main, doc, _dm = normalize_headless_main(main, target_doc)
     if doc is None or getattr(doc, "image", None) is None:
-        _clear_wavescale_flags(main, s)
         if ctx is not None:
             raise RuntimeError("WaveScale HDR: no image to process.")
         from PyQt6.QtCore import QCoreApplication
@@ -125,31 +111,13 @@ def run_wavescale_hdr_via_preset(main, preset: dict | None = None, target_doc=No
             "Open an image first (File > Open, or drag a file onto SASpro), "
             "then click its window so it is the active image."))
         return False
-
-    # Build headless dialog and apply preset
-    dlg = WaveScaleHDRDialogPro(main, doc, headless=True, bypass_guard=True)
     try:
-        dlg.apply_preset(p)
-    except Exception:
-        pass
-
-    # Start compute (same as pressing Preview), then run the event loop until
-    # the dialog finishes: accept() after the apply, reject() on any failure.
-    result = 0
-    try:
-        dlg._start_preview()
-        result = dlg.exec()
-    finally:
-        _clear_wavescale_flags(main, s)
-        try:
-            dlg.close()          # closeEvent releases the full-size buffers
-            dlg.deleteLater()
-        except Exception:
-            pass
-    ok = (result == QDialog.DialogCode.Accepted)
-    if not ok and ctx is not None:
-        raise RuntimeError("WaveScale HDR did not complete (see the message shown).")
-    return ok
+        return run_core_on_document(SPEC, doc, dict(preset or {}), ToolContext(), main=main)
+    except Exception as e:
+        if ctx is not None:
+            raise RuntimeError(f"WaveScale HDR did not complete: {e}") from e
+        QMessageBox.critical(main or None, "WaveScale HDR", str(e))
+        return False
 
 
 def _clear_wavescale_flags(main, settings):

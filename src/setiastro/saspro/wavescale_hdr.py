@@ -13,7 +13,8 @@ from PyQt6.QtWidgets import (
 
 # Import centralized widget
 from setiastro.saspro.widgets.graphics_views import ZoomableGraphicsView
-from setiastro.saspro.ops.apply_result import record_replay_command
+from setiastro.saspro.ops.apply_result import active_mask_array, read_source, run_core_on_document
+from setiastro.saspro.ops.tool_context import ToolContext
 from setiastro.saspro.widgets.themed_buttons import themed_toolbtn
 from setiastro.saspro.help_support import make_help_button
 from setiastro.saspro.thread_keeper import start_owned_thread, thread_running
@@ -355,8 +356,9 @@ class WaveScaleHDRDialogPro(QDialog):
         if base is None:
             raise RuntimeError("Active document has no image.")
 
-        # normalize to float32 [0..1] RGB for processing/preview
-        img = np.asarray(base, dtype=np.float32)
+        # float32 [0..1] RGB for processing/preview, read as Apply reads it
+        # (run_core_on_document: integers / type maximum, floats clipped)
+        img = read_source(base, "clip")
         if img.ndim == 2:
             img_rgb = img               # replicated to 3 channels by _rgb01 below
             self._was_mono = True
@@ -370,9 +372,6 @@ class WaveScaleHDRDialogPro(QDialog):
             self._was_mono = False
             self._mono_shape = None
 
-        if img.dtype.kind in "ui":
-            maxv = float(np.nanmax(img_rgb)) or 1.0
-            img_rgb = img_rgb / max(1.0, maxv)
         img_rgb = _rgb01(img_rgb)       # == np.clip(3-channel, 0, 1).astype(float32)
 
         self.original_rgb = img_rgb
@@ -708,61 +707,11 @@ class WaveScaleHDRDialogPro(QDialog):
         return _doc_mask_finish(m, H, W)
 
     def _doc_mask_prenorm(self) -> np.ndarray | None:
-        """GUI-thread part of _get_doc_active_mask_2d: find the active mask,
-        collapse to 2-D float32 and normalise (in place, as before). The clip and
-        resize (_doc_mask_finish) are left to the caller / background jobs."""
+        """The document's active mask, read by the shared rule (ops.apply_result
+        .active_mask_array: HxW float32 in [0, 1] at the image size), as Apply,
+        drops, replay, scripts and the command line read it."""
         doc = getattr(self, "_doc", None)
-        if doc is None:
-            return None
-
-        mid = getattr(doc, "active_mask_id", None)
-        if not mid:
-            return None
-
-        masks = getattr(doc, "masks", {}) or {}
-        layer = masks.get(mid)
-        if layer is None:
-            return None
-
-        # Safely pick the first non-None payload without using boolean 'or'
-        data = None
-        # object with attributes
-        for attr in ("data", "mask", "image", "array"):
-            if hasattr(layer, attr):
-                val = getattr(layer, attr)
-                if val is not None:
-                    data = val
-                    break
-        # plain ndarray?
-        if data is None and isinstance(layer, np.ndarray):
-            data = layer
-        # dict-like layer?
-        if data is None and isinstance(layer, dict):
-            for key in ("data", "mask", "image", "array"):
-                if key in layer and layer[key] is not None:
-                    data = layer[key]
-                    break
-
-        if data is None:
-            return None
-
-        m = np.asarray(data)
-
-        # collapse RGB/alpha to gray if needed
-        if m.ndim == 3:
-            m = m.mean(axis=2)
-
-        m = m.astype(np.float32, copy=False)
-        # normalize to [0,1] if it looks like 0..255 or 0..65535
-        if m.dtype.kind in "ui":
-            m /= float(np.iinfo(m.dtype).max)
-        else:
-            mx = float(m.max()) if m.size else 1.0
-            if mx > 1.0:
-                # a new array: astype(copy=False) can hand back the document's
-                # own float32 mask, which `m /= mx` divided in place
-                m = m / mx
-        return m
+        return None if doc is None else active_mask_array(doc)
 
 
     def _combine_with_doc_mask(self, hdr_mask: np.ndarray) -> np.ndarray:
@@ -830,6 +779,7 @@ class WaveScaleHDRDialogPro(QDialog):
         n_scales = int(self.s_scales.value())
         comp     = float(self.s_comp.value()) / 100.0
         mgamma   = float(self.s_gamma.value()) / 100.0
+        self._pending_key = (n_scales, comp, mgamma)     # what this preview is computed with
 
         # blend + display images are built in the worker too; the doc mask is
         # read here, on the GUI thread
@@ -869,6 +819,7 @@ class WaveScaleHDRDialogPro(QDialog):
         # mask combine + blend + display images were done in the worker
         self._blend_gen += 1                # an older re-blend must not land on this preview
         self._full_rgb = payload["full"]
+        self._full_key = getattr(self, "_pending_key", None)
         self._pc_info = dict(payload.get("pc") or {}, has_doc_mask=bool(payload.get("has_doc_mask")))
         self.preview_rgb = payload["preview"]
         qimg = payload.get("qimg")
@@ -926,17 +877,16 @@ class WaveScaleHDRDialogPro(QDialog):
             self._update_amount_blend()
 
     def _apply_to_doc(self):
-        # Amount is blended here from the full result, not read from the shown
-        # preview, so a re-blend still in flight cannot make Apply use a stale value.
-        rgb = self.preview_rgb if self._full_rgb is None else blend_amount(
-            self.original_rgb, self._full_rgb, self._amount())
-        # collapse back to mono (keep original shape: 2D or H×W×1), clip to [0,1]
-        out = _apply_output(rgb, self._was_mono, self._mono_shape)
+        # The one path (drops, replay, scripts and `process` take it too): one undo
+        # step, one replay record. The finished preview is handed over with the
+        # settings it was computed with; the core reuses it only if they still match.
+        from setiastro.saspro.tool_cores.wavescale_hdr import SPEC
+        preset = dict(self.get_preset())
+        info = None
+        if self._full_rgb is not None:
+            info = {"full": self._full_rgb, "full_key": getattr(self, "_full_key", None)}
         try:
-            from setiastro.saspro.ops.apply_result import apply_result
-            from setiastro.saspro.tool_cores.wavescale_hdr import SPEC
-            # the mask (L x active mask) is already in `out`; the replay/log below stay the dialog's
-            apply_result(self._doc, out, spec=SPEC, params=dict(self.get_preset()))
+            run_core_on_document(SPEC, self._doc, preset, ToolContext(), main=self.parent(), info=info)
         except Exception as e:
             QMessageBox.critical(self, self.tr("WaveScale HDR"), self.tr("Failed to write to document:\n{0}").format(e))
             if self._headless:
@@ -944,36 +894,6 @@ class WaveScaleHDRDialogPro(QDialog):
             return
         if self._full_rgb is not None:
             _describe_wavescale_hdr(getattr(self, "_pc_info", None), self._amount(), self._was_mono)
-
-        # ── Build preset from current sliders ─────────────────────────
-        try:
-            preset = dict(self.get_preset())
-        except Exception:
-            preset = {}
-
-        # ── Register as last_headless_command on the main window ─────
-        try:
-            main = self.parent()
-            if main is not None:
-                record_replay_command(main, "wavescale_hdr", preset, "WaveScale HDR")
-
-                # Optional debug log (mirrors other tools)
-                try:
-                    if hasattr(main, "_log"):
-                        ns   = int(preset.get("n_scales", 5))
-                        comp = float(preset.get("compression_factor", 1.5))
-                        mg   = float(preset.get("mask_gamma", 5.0))
-                        amt  = float(preset.get("amount", 1.0))
-                        main._log(
-                            f"[Replay] Registered WaveScale HDR as last action "
-                            f"(n_scales={ns}, compression={comp:.2f}, mask_gamma={mg:.2f}, "
-                            f"amount={amt:.2f})"
-                        )
-                except Exception:
-                    pass
-        except Exception:
-            # never let replay wiring break the apply
-            pass
 
         # ── (optional) keep emitting signal if you want it elsewhere ──
         try:
