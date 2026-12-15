@@ -57,6 +57,17 @@ def _dialog_wavescale_hdr(mw, doc, preset):
     return dlg
 
 
+def _dialog_white_balance(mw, doc, preset):
+    from setiastro.saspro.whitebalance import WhiteBalanceDialog
+    dlg = WhiteBalanceDialog(mw, doc)
+    dlg.type_combo.setCurrentIndex(dlg.type_combo.findData("Manual"))
+    dlg.r_spin.setValue(preset["r_gain"])
+    dlg.g_spin.setValue(preset["g_gain"])
+    dlg.b_spin.setValue(preset["b_gain"])
+    dlg._on_apply()
+    return dlg
+
+
 # tool -> (preset, dialog driver). A tool joins ONE_PATH with its entry here.
 TOOLS = {
     "banding_blaster": ({"direction": "horizontal", "amount": 1.0, "protect_highlights": True, "sigma": 1.0},
@@ -69,6 +80,9 @@ TOOLS = {
                         _dialog_texture_clarity),
     "wavescale_hdr": ({"n_scales": 5, "compression_factor": 1.5, "mask_gamma": 2.0, "amount": 0.8},
                       _dialog_wavescale_hdr),
+    # manual gains: star detection on the synthetic frame is not the point here
+    "white_balance": ({"mode": "manual", "r_gain": 1.2, "g_gain": 0.9, "b_gain": 1.1},
+                      _dialog_white_balance),
 }
 
 

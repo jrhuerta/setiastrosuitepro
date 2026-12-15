@@ -1,5 +1,6 @@
 # tests/tool_layer/test_white_balance_mask.py
-"""White Balance blends through the mask exactly as it always did (see _legacy_mask_cases)."""
+"""White Balance blends through the mask as it always did (see _legacy_mask_cases), or, on the one
+path (S2.3b), by the shared rule."""
 from __future__ import annotations
 
 import numpy as np
@@ -26,14 +27,14 @@ def test_headless_and_command_line_path(app, boxes, case):
     lm.set_mask(rig.doc, case)
     from setiastro.saspro import whitebalance
     whitebalance.apply_white_balance_to_doc(rig.doc, PRESET)
-    np.testing.assert_array_equal(rig.doc.image, lm.old_blend(img, plain, case))
+    np.testing.assert_array_equal(rig.doc.image, lm.expected_blend("white_balance", img, plain, case))
     from setiastro.saspro import process_cli
     rig2 = Rig(img)
     lm.set_mask(rig2.doc, case)
     t = process_cli.TOOLS["white_balance"]
     ctx = process_cli._RunContext(rig2.doc, quiet=True)
     t.run(rig2.doc, process_cli.build_preset(t, PRESET, {p.key: None for p in t.params}), ctx)
-    np.testing.assert_array_equal(rig2.doc.image, lm.old_blend(img, plain, case))
+    np.testing.assert_array_equal(rig2.doc.image, lm.expected_blend("white_balance", img, plain, case))
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -49,6 +50,6 @@ def test_dialog_apply(app, boxes, case):
     dlg = _wb_dialog(new, rig, PRESET)
     _click(dlg, "Apply")
     app.processEvents()
-    np.testing.assert_array_equal(rig.doc.image, lm.old_blend(img, plain, case))
+    np.testing.assert_array_equal(rig.doc.image, lm.expected_blend("white_balance", img, plain, case))
     _dispose(app, dlg)
     _dispose(app, d0)
