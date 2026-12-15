@@ -43,6 +43,22 @@ def source_float(src, scale_floats: bool = True) -> np.ndarray | None:
     return f
 
 
+def read_source(src, rule: str = "scale") -> np.ndarray | None:
+    """
+    A document image read by a ToolSpec's `source` rule (see ToolSpec.source).
+    Integers are divided by their type's maximum and clipped to [0, 1] in every
+    rule. "scale": floats whose maximum is above 5 are divided by it. "clip":
+    floats are clipped to [0, 1]. "as_is": floats are handed over unchanged.
+    """
+    if rule == "scale":
+        return source_float(src, True)
+    f = source_float(src, False)
+    if rule == "clip" and f is not None and np.issubdtype(np.asarray(src).dtype, np.floating):
+        if float(f.max()) > 1.0 or float(f.min()) < 0.0:
+            f = np.clip(f, 0.0, 1.0)
+    return f
+
+
 def active_mask_array(doc) -> np.ndarray | None:
     """The document's active mask as HxW float32 in [0, 1], opacity applied; or None."""
     try:
@@ -163,17 +179,20 @@ def apply_result(doc, out: np.ndarray, *, spec: ToolSpec, params: dict,
 
 
 def _after_apply(spec: ToolSpec, params: dict, masked: bool, main, record_replay: bool) -> None:
-    """What the window does after any edit: stop the stretched view, log, remember for replay."""
+    """
+    What the window does after any edit: stop the stretched view, log, remember
+    for replay. The log line and the replay record do not depend on which view
+    is active: a replay on a preview's base document, or a script on a view that
+    is not in front, logs and records like a drop on the front view.
+    """
     if main is None or not hasattr(main, "mdi"):
         return
     try:
         sub = main.mdi.activeSubWindow()
     except Exception:
         sub = None
-    if not sub:
-        return
-    view = sub.widget()
-    if getattr(view, "autostretch_enabled", False):
+    view = sub.widget() if sub else None
+    if view is not None and getattr(view, "autostretch_enabled", False):
         view.set_autostretch(False)
     if spec.log_line is not None and hasattr(main, "_log"):
         main._log(spec.log_line(params, masked))
@@ -217,26 +236,35 @@ def record_replay_command(owner, command_id: str, preset: dict | None = None,
     return False
 
 
-def run_core_on_document(spec: ToolSpec, doc, preset: dict, tc, main=None) -> None:
+def run_core_on_document(spec: ToolSpec, doc, preset: dict, tc, main=None,
+                         info: dict | None = None) -> bool:
     """
-    Run a migrated tool on `doc`: source -> core -> mask -> one undo step.
+    Run a migrated tool on `doc`: source -> core -> mask -> one undo step, one
+    log line and one replay record (with `main`). Every entry point of a tool
+    in tool_registry.ONE_PATH comes here: dialog Apply, drop, replay, script, CLI.
 
     `tc` is a ToolContext, or the legacy run context (anything with .log/.warn, and
     optionally .main), which is wrapped here; that is how `ToolSpec.run` calls it.
+    `info` is added to `tc.info` before the core runs: what a dialog already
+    measured for its preview (Banding Blaster's offsets), so Apply does not
+    measure it again. Returns True when the document was edited.
     """
     if not isinstance(tc, ToolContext):
         if main is None:
             main = getattr(tc, "main", None)
         tc = context_from_legacy(tc)
-    imgf = source_float(doc.image, getattr(spec, "scale_float_source", True))
+    if info:
+        tc.info.update(info)
+    imgf = read_source(doc.image, getattr(spec, "source", "scale"))
     if imgf is None:
-        return
+        return False
     tc.is_mono = imgf.ndim == 2 or (imgf.ndim == 3 and imgf.shape[2] == 1)
     mask = active_mask_array(doc) if spec.honors_mask else None
     out = spec.core(imgf, dict(preset or {}), tc)
     if out is None:
-        return
+        return False
     apply_result(doc, out, spec=spec, params=_resolved(spec, preset), base=imgf, mask=mask, tc=tc, main=main)
+    return True
 
 
 def _resolved(spec: ToolSpec, preset: dict | None) -> dict:

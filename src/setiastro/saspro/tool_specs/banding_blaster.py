@@ -22,9 +22,8 @@ PARAMS = [
 DECL = declare(
     'banding_blaster', 'Banding Blaster',
     'reduce row (horizontal) or column (vertical) banding.',
-    hooks=('core', 'step_name', 'describe', 'edit_metadata'),
-    run='_run',
+    hooks=('core', 'step_name', 'describe', 'edit_metadata', 'log_line'),
     params=PARAMS,
     aliases=['banding', 'banding_reduction'],
-    honors_mask=False,
+    source="clip",      # the dialog's to_float01: floats clipped to [0, 1], never rescaled
 )

@@ -43,7 +43,10 @@ import matplotlib
 from setiastro.saspro.config_bootstrap import ensure_mpl_config_dir
 from setiastro.saspro.metadata_patcher import apply_metadata_patches
 from setiastro.saspro.command_ids import canonical_command_id
-from setiastro.saspro.ops.apply_result import record_replay_command
+from setiastro.saspro.ops.apply_result import record_replay_command, run_core_on_document
+from setiastro.saspro.ops.tool_context import ToolContext
+from setiastro.saspro.ops.tool_registry import ONE_PATH, TOOLS
+import setiastro.saspro.tool_cores  # noqa: F401,E402  (registers every ToolSpec; no core loads)
 
 # Apply matplotlib configuration
 _MPL_CFG_DIR = ensure_mpl_config_dir()
@@ -6676,6 +6679,9 @@ class AstroSuiteProMainWindow(
             except Exception:
                 preset = {}
 
+        if self._run_tool_on_doc(cid, base_doc, preset):
+            return
+
         # ---- SPECIAL CASES: always run on base_doc ----
         if cid == "stat_stretch":
             try:
@@ -6865,31 +6871,6 @@ class AstroSuiteProMainWindow(
                     )
                 except Exception:
                     print("Cosmetic Correction replay-on-base failed:", e)
-            return
-        if cid == "banding_blaster":
-            # Row medians must come from the whole frame, so always the base
-            try:
-                from setiastro.saspro.banding_blaster import (
-                    apply_banding_blaster_preset_to_doc, describe_preset,
-                )
-                preset_dict = preset if isinstance(preset, dict) else {}
-                apply_banding_blaster_preset_to_doc(self, base_doc, preset_dict)
-                try:
-                    self._log(
-                        f"[Replay] Applied Banding Blaster to base of "
-                        f"'{target_sw.windowTitle()}' ({describe_preset(preset_dict)})"
-                    )
-                except Exception:
-                    pass
-            except Exception as e:
-                try:
-                    QMessageBox.warning(
-                        self,
-                        self.tr("Banding Blaster"),
-                        self.tr("Replay-on-base failed:\n{0}").format(e),
-                    )
-                except Exception:
-                    print("Banding Blaster replay-on-base failed:", e)
             return
         if cid == "satchroma":
             try:
@@ -7612,6 +7593,27 @@ class AstroSuiteProMainWindow(
                     0, getattr(self, "_headless_cmd_depth", 1) - 1)
         return _cm()
 
+    def _run_tool_on_doc(self, cid: str, doc, preset) -> bool:
+        """The one path for a tool in tool_registry.ONE_PATH (PLAN.md D15).
+
+        Drop and replay call this before their per-tool branches. The tool runs
+        exactly as its dialog's Apply, a script and the command line run it:
+        run_core_on_document reads the source and the active mask by one rule,
+        commits one undo step, logs once and records Replay once. Returns False
+        for any other tool, so the caller goes on to its own branch.
+        """
+        if cid not in ONE_PATH or doc is None or getattr(doc, "image", None) is None:
+            return False
+        spec = TOOLS.get(cid)
+        if spec is None or not spec.migrated:
+            return False
+        tc = ToolContext(log=self._log, warn=self._log)
+        try:
+            run_core_on_document(spec, doc, dict(preset or {}), tc, main=self)
+        except Exception as e:
+            self._drop_failed(spec.name, self.tr("Apply failed:\n{0}").format(e))
+        return True
+
     def _drop_failed(self, title: str, text: str) -> None:
         """Report a dropped-command failure to whoever is driving.
 
@@ -8093,6 +8095,9 @@ class AstroSuiteProMainWindow(
         base_doc = getattr(view, "base_document", None)
         if base_doc is None:
             base_doc = doc
+
+        if self._run_tool_on_doc(cid, doc, preset):
+            return
 
         # --- Existing image-processing blocks (unchanged) ---
         if cid == "export_fits":
@@ -8698,19 +8703,6 @@ class AstroSuiteProMainWindow(
                 logging.debug(f"Exception suppressed: {type(e).__name__}: {e}")
             dlg.resize(900, 650)
             dlg.show()
-            return
-
-        if cid == "banding_blaster":
-            try:
-                from setiastro.saspro.banding_blaster import apply_banding_blaster_preset_to_doc
-                apply_banding_blaster_preset_to_doc(self, doc, preset or {})
-                try:
-                    self._remember_last_headless_command(
-                        "banding_blaster", dict(preset or {}), description="Banding Blaster")
-                except Exception:
-                    pass
-            except Exception as e:
-                QMessageBox.warning(self, self.tr("Preset apply failed"), str(e))
             return
 
         if cid == "cosmetic_correction":

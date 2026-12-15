@@ -25,5 +25,5 @@ DECL = declare(
     params=PARAMS,
     aliases=['histogram_transform', 'histogram_transform_pro', 'htp', 'histogram'],
     honors_mask=False,
-    scale_float_source=False,     # the dialog and shortcuts clip float data; they never rescale it
+    source="as_is",               # the dialog and shortcuts clip float data; they never rescale it
 )

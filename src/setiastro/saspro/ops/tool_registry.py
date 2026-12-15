@@ -93,6 +93,17 @@ class CliSpec:
 
 
 KINDS = ("pixels", "file", "header")
+SOURCES = ("scale", "clip", "as_is")
+
+# Tools whose every entry point (dialog Apply, drop, replay, script, CLI) runs
+# through ops/apply_result.run_core_on_document: one source rule, one mask rule,
+# one undo step, one replay record (PLAN.md D15, S2.3b). The drop and replay
+# handlers send these to MainWindow._run_tool_on_doc before their per-tool
+# branches; scripts use the tool layer even when ops/commands.py names a callable.
+# Grows one tool per commit; S2.3c replaces it with "every migrated tool".
+ONE_PATH: frozenset[str] = frozenset({
+    "banding_blaster",
+})
 
 
 # ── the spec ────────────────────────────────────────────────────────────────
@@ -114,10 +125,12 @@ class ToolSpec:
     describe: Callable[[dict, ToolContext, bool], None] | None = None   # console detail
     log_line: Callable[[dict, bool], str] | None = None       # one console line after an apply
     honors_mask: bool = True
-    # How run_core_on_document reads the document (apply_result.source_float): True
-    # divides float images whose maximum is above 5 by that maximum; False hands the
-    # values over as they are, for a tool whose dialog clips them instead (Levels).
-    scale_float_source: bool = True
+    # How run_core_on_document reads the document (apply_result.read_source). Integers
+    # are always divided by their type's maximum. Floats: "scale" divides an image whose
+    # maximum is above 5 by that maximum; "clip" clips to [0, 1], as the dialogs' own
+    # to_float01 does; "as_is" hands them over unchanged, for a tool that clips them
+    # itself (Levels).
+    source: str = "scale"
     # Which images the tool accepts; ops/tool_command_adapter.py compares these
     # with the same flags on ops/commands.CommandSpec.
     supports_mono: bool = True
@@ -138,6 +151,8 @@ class ToolSpec:
     def __post_init__(self):
         if self.kind not in KINDS:
             raise ValueError(f"tool {self.id!r}: kind must be one of {KINDS}, not {self.kind!r}")
+        if self.source not in SOURCES:
+            raise ValueError(f"tool {self.id!r}: source must be one of {SOURCES}, not {self.source!r}")
         if self.core is not None and self.run is None:
             self.run = lambda doc, preset, ctx, _s=self: _run_core_on_document(_s, doc, preset, ctx)
         if self.run is None and self.kind == "pixels":

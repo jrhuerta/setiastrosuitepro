@@ -22,8 +22,9 @@ again.
 
 Standard tool shape (as pedestal.py / remove_green.py):
   - banding_offsets / apply_banding_offsets / reduce_banding: pure math, no Qt.
-  - banding_blaster_headless(doc, preset): apply to a document (mask aware,
-    one undo step). Used by Apply, preset drops, replay, scripts and the CLI.
+  - banding_blaster_headless(doc, preset): Apply's call into the one path
+    (ops/apply_result.run_core_on_document) that drops, replay, scripts and
+    the CLI also take: same source, same mask, one undo step, one replay record.
   - BandingBlasterDialog: live preview with before/after, follows the active
     view, preset grip.
   - open_banding_blaster_dialog / open_banding_blaster_with_preset /
@@ -47,11 +48,7 @@ from PyQt6.QtWidgets import (
     QRadioButton, QVBoxLayout, QWidget,
 )
 
-from setiastro.saspro.widgets.image_utils import (
-    to_float01 as _to_float01,
-    extract_mask_resized as _mask_resized,
-    blend_with_mask as _blend_with_mask,
-)
+from setiastro.saspro.ops.apply_result import active_mask_array, blend_with_mask_array, read_source
 from setiastro.saspro.widgets.factory_reset import (
     make_reset_button, snapshot_controls, restore_controls)
 from setiastro.saspro.widgets.guide_hint import point_at
@@ -67,7 +64,7 @@ from setiastro.saspro.tool_cores.banding_blaster import (  # noqa: F401
     _channels, banding_offsets, apply_banding_offsets, reduce_banding, _offsets_for)
 
 
-from setiastro.saspro.tool_cores.banding_blaster import (banding_blaster_headless, apply_banding_blaster_preset_to_doc)   # noqa: F401,E402  (Qt-free, shared with the tool core)
+from setiastro.saspro.tool_cores.banding_blaster import (SPEC, banding_blaster_headless, apply_banding_blaster_preset_to_doc)   # noqa: F401,E402  (Qt-free, shared with the tool core)
 
 
 from setiastro.saspro.console_lines import _describe_banding   # noqa: F401  (Qt-free, shared with the tool core)
@@ -130,7 +127,7 @@ class _PreviewWorker(QThread):
             res["offsets"] = off
             out = apply_banding_offsets(src, off, p["amount"], p["direction"])
             if j["mask"] is not None:
-                out = _blend_with_mask(src, out, j["mask"])
+                out = blend_with_mask_array(src, out, j["mask"])
             stretch = j["stretch"]
             if stretch is None:
                 # One stretch for both sides, measured on the original
@@ -448,13 +445,14 @@ class BandingBlasterDialog(QDialog):
             return
         p = self.get_preset()
         key = self._key(p)
-        src = _to_float01(np.asarray(img))
+        # Read exactly as Apply reads it (run_core_on_document), so the preview is the result
+        src = read_source(img, SPEC.source)
         st = self._stretch
         self._gen += 1
         job = {
             "gen": self._gen, "img": img, "key": key, "src": src, "preset": p,
             "offsets": self._cached_offsets(img, key),
-            "mask": _mask_resized(self.doc, src.shape[0], src.shape[1]),
+            "mask": active_mask_array(self.doc),
             "stretch": st[1] if (st is not None and st[0] is img) else None,
         }
         thr = _PreviewWorker(job)
@@ -522,22 +520,14 @@ class BandingBlasterDialog(QDialog):
             return
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
-            done = banding_blaster_headless(doc, p, offsets=self._cached_offsets(img, self._key(p)))
+            # The one path: logs and records Replay itself, like a drop or a script
+            banding_blaster_headless(doc, p, offsets=self._cached_offsets(img, self._key(p)),
+                                     main=self._main)
         except Exception as e:
             QApplication.restoreOverrideCursor()
             QMessageBox.critical(self, self.tr("Banding Blaster"), self.tr("Apply failed:\n{0}").format(e))
             return
         QApplication.restoreOverrideCursor()
-        mw = self._main
-        if done:
-            try:
-                if hasattr(mw, "_log"):
-                    name = doc.display_name() if hasattr(doc, "display_name") else "image"
-                    mw._log(f"Banding Blaster on '{name}': {describe_preset(p)}")
-                if hasattr(mw, "_remember_last_headless_command"):
-                    mw._remember_last_headless_command(COMMAND_ID, p, description=STEP_NAME)
-            except Exception:
-                pass
         self.accept()
 
     # ── life cycle ──────────────────────────────────────────────────────

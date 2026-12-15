@@ -4,7 +4,7 @@ from typing import Any, Dict, Optional, Callable
 import inspect
 
 from setiastro.saspro.ops.commands import get_spec, normalize_cid, CommandSpec
-from setiastro.saspro.ops.tool_registry import TOOLS
+from setiastro.saspro.ops.tool_registry import ONE_PATH, TOOLS
 
 class CommandError(RuntimeError):
     pass
@@ -126,9 +126,10 @@ def _resolve_target_doc(ctx, target_doc=None, on_base: bool=False):
 
 
 def _tool_layer_executor(spec: CommandSpec, ctx, app_window=None) -> Callable | None:
-    """The executor for a CommandSpec built from a ToolSpec (commands._tool_layer_spec):
-    the tool's core, committed by run_core_on_document like a drop does."""
-    if spec.import_path or spec.headless_method:
+    """The executor for a CommandSpec built from a ToolSpec (commands._tool_layer_spec),
+    or for any tool in ONE_PATH: the tool's core, committed by run_core_on_document
+    like a drop does. A ONE_PATH tool's callable in ops/commands.py is not used."""
+    if (spec.import_path or spec.headless_method) and spec.id not in ONE_PATH:
         return None
     tool = TOOLS.get(spec.id)
     if tool is None:
