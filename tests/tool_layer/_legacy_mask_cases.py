@@ -47,3 +47,27 @@ def old_mask(case, resize):
 def old_blend(src, out, case, resize=False):
     m = old_mask(case, resize)[..., None]
     return (src * (1.0 - m) + out * m).astype(np.float32)
+
+
+def one_path(tool) -> bool:
+    """The tool reads masks by the shared rule now (tool_registry.ONE_PATH; S2.3b, PLAN.md D15)."""
+    try:
+        from setiastro.saspro.ops.tool_registry import ONE_PATH
+    except ImportError:
+        return False
+    return tool in ONE_PATH
+
+
+def shared_blend(src, out, case):
+    """The blend under the one mask rule, ops.apply_result.active_mask_array: opacity applied,
+    integer masks divided by their type's maximum, another size resampled to the image."""
+    from types import SimpleNamespace
+    from setiastro.saspro.ops.apply_result import active_mask_array, blend_with_mask_array
+    d = SimpleNamespace(image=np.zeros((H, W), np.float32), masks={}, active_mask_id=None)
+    set_mask(d, case)
+    return blend_with_mask_array(src, out, active_mask_array(d)).astype(np.float32)
+
+
+def expected_blend(tool, src, out, case, resize=False):
+    """What `tool` gives with mask `case`: the shared rule on the one path, else the old reader."""
+    return shared_blend(src, out, case) if one_path(tool) else old_blend(src, out, case, resize)

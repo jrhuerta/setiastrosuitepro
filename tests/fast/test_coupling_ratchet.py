@@ -59,6 +59,9 @@ def counts() -> dict[str, int]:
 # (lower it when the S2 PR merges, and drop the entry). Key -> the item that lowers it.
 _PENDING_FALL = {
     "getattr_on_main_window": "S2.3a (one replay record: the remember/getattr fallbacks go)",
+    "drop_handler_if_cid_branches": "S2.3b (each tool on the one path loses its drop branch)",
+    "drop_handler_message_boxes": "S2.3b (those branches' message boxes go with them)",
+    "replay_if_branches": "S2.3b (each tool on the one path loses its replay branch)",
 }
 
 

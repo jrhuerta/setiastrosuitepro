@@ -88,6 +88,15 @@ def _headless(dm, tool, preset, masked, want_masks=False):
     return doc, ctx, len(doc.get_undo_stack()) - n0
 
 
+def _one_path(tool) -> bool:
+    """The tool runs every entry point through run_core_on_document (S2.3b on our branch)."""
+    try:
+        from setiastro.saspro.ops.tool_registry import ONE_PATH
+    except ImportError:
+        return False
+    return tool in ONE_PATH
+
+
 def _stub(doc):
     from setiastro.saspro import process_cli
     ctx = process_cli._RunContext(doc, quiet=True)
@@ -257,20 +266,25 @@ def test_wavescale_mask_is_produced(env, tool, preset, masked):
 # ── tools that keep their own mask reader ────────────────────────────────────
 
 @pytest.mark.parametrize("masked", MASKS[1:])
-def test_banding_blaster_uses_its_own_mask_reader(env, masked):
-    """Opacity ignored, an RGB mask averaged, a small mask nearest-resized: as the
-    preview shows it and as the tool did before the migration."""
+def test_banding_blaster_mask_reader(env, masked):
+    """Upstream: the tool's own reader (opacity ignored, an RGB mask averaged, a small
+    mask nearest-resized), as its preview showed it. On the one path (S2.3b, D15):
+    the shared rule, ops.apply_result.active_mask_array, for the preview too."""
     from setiastro.saspro.banding_blaster import reduce_banding
     from setiastro.saspro.widgets.image_utils import blend_with_mask, extract_mask_resized
     _, dm = env
     doc, _c, depth = _headless(dm, "banding_blaster", BAND, masked)
     ref = _new_doc(dm, "ref", masked)
     src = np.clip(ref.image, 0, 1)
-    m = extract_mask_resized(ref, *src.shape[:2])
     out = reduce_banding(src, amount=BAND["amount"], protect_highlights=True,
                          sigma=BAND["sigma"], direction=BAND["direction"])
     assert depth == 1
-    assert np.allclose(doc.image, blend_with_mask(src, out, m), atol=ATOL)
+    if _one_path("banding_blaster"):
+        from setiastro.saspro.ops.apply_result import active_mask_array, blend_with_mask_array
+        want = blend_with_mask_array(src, out, active_mask_array(ref))
+    else:
+        want = blend_with_mask(src, out, extract_mask_resized(ref, *src.shape[:2]))
+    assert np.allclose(doc.image, want, atol=ATOL)
 
 
 @pytest.mark.parametrize("masked", MASKS[1:])

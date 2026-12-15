@@ -1,5 +1,6 @@
 # tests/tool_layer/test_remove_green_mask.py
-"""Remove Green blends through the mask exactly as it always did (see _legacy_mask_cases)."""
+"""Remove Green blends through the mask as it always did (see _legacy_mask_cases), or, on the one
+path (S2.3b), by the shared rule."""
 from __future__ import annotations
 
 import numpy as np
@@ -34,7 +35,7 @@ def test_headless_and_command_line_path(app, boxes, case):
     remove_green.remove_green_headless(rig.doc, amount=PRESET["amount"], mode=PRESET["mode"],
                                        preserve_lightness=PRESET["preserve_lightness"],
                                        channel=PRESET["channel"])
-    np.testing.assert_array_equal(rig.doc.image, lm.old_blend(img, plain, case, resize=True))
+    np.testing.assert_array_equal(rig.doc.image, lm.expected_blend("remove_green", img, plain, case, resize=True))
     # the run function the command line and shortcuts call
     from setiastro.saspro import process_cli
     rig2 = Rig(img)
@@ -42,7 +43,7 @@ def test_headless_and_command_line_path(app, boxes, case):
     t = process_cli.TOOLS["remove_green"]
     ctx = process_cli._RunContext(rig2.doc, quiet=True)
     t.run(rig2.doc, process_cli.build_preset(t, PRESET, {p.key: None for p in t.params}), ctx)
-    np.testing.assert_array_equal(rig2.doc.image, lm.old_blend(img, plain, case, resize=True))
+    np.testing.assert_array_equal(rig2.doc.image, lm.expected_blend("remove_green", img, plain, case, resize=True))
 
 
 @pytest.mark.parametrize("case", CASES)
@@ -55,5 +56,5 @@ def test_dialog_apply(app, boxes, case):
     dlg = _rg_dialog(new, rig, PRESET)
     _click(dlg, "Apply")
     app.processEvents()
-    np.testing.assert_array_equal(rig.doc.image, lm.old_blend(img, plain, case, resize=True))
+    np.testing.assert_array_equal(rig.doc.image, lm.expected_blend("remove_green", img, plain, case, resize=True))
     _dispose(app, dlg)
