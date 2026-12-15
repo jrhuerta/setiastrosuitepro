@@ -62,6 +62,7 @@ _PENDING_FALL = {
     "drop_handler_if_cid_branches": "S2.3b (each tool on the one path loses its drop branch)",
     "drop_handler_message_boxes": "S2.3b (those branches' message boxes go with them)",
     "replay_if_branches": "S2.3b (each tool on the one path loses its replay branch)",
+    "qsettings_constructions": "S2.3b (WaveScale HDR's headless guard goes with its hidden dialog)",
 }
 
 

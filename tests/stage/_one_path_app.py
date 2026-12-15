@@ -47,6 +47,16 @@ def _dialog_texture_clarity(mw, doc, preset):
     return dlg
 
 
+def _dialog_wavescale_hdr(mw, doc, preset):
+    from setiastro.saspro.wavescale_hdr import WaveScaleHDRDialogPro
+    dlg = WaveScaleHDRDialogPro(mw, doc)
+    dlg.apply_preset(preset)
+    dlg._start_preview()                       # Apply uses the finished preview
+    H.pump(lambda: dlg.btn_apply.isEnabled(), 30.0)
+    dlg._apply_to_doc()
+    return dlg
+
+
 # tool -> (preset, dialog driver). A tool joins ONE_PATH with its entry here.
 TOOLS = {
     "banding_blaster": ({"direction": "horizontal", "amount": 1.0, "protect_highlights": True, "sigma": 1.0},
@@ -57,6 +67,8 @@ TOOLS = {
     "texture_clarity": ({"t_amt": 0.3, "t_rad": 1.0, "u_amt": 0.5, "u_rad": 2.0, "u_thr": 0.0,
                          "c_amt": 0.4, "c_rad": 3.0, "mask_str": 0.6, "dh_amt": 0.2},
                         _dialog_texture_clarity),
+    "wavescale_hdr": ({"n_scales": 5, "compression_factor": 1.5, "mask_gamma": 2.0, "amount": 0.8},
+                      _dialog_wavescale_hdr),
 }
 
 
