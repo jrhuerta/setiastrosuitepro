@@ -18,7 +18,8 @@ from setiastro.saspro.imageops.starbasedwhitebalance import (
     DEFAULT_AUTO_SIGMA_LADDER,
     DEFAULT_AUTO_SIGMA_MIN_STARS,
 )
-from setiastro.saspro.ops.apply_result import record_replay_command
+from setiastro.saspro.ops.apply_result import run_core_on_document
+from setiastro.saspro.ops.tool_context import ToolContext
 from setiastro.saspro.imageops.stretch import stretch_color_image
 
 # Shared utilities
@@ -556,7 +557,7 @@ def star_preset_summary(preset: Optional[Dict] = None) -> str:
     return out
 
 
-def apply_white_balance_to_doc(doc, preset: Optional[Dict] = None):
+def apply_white_balance_to_doc(doc, preset: Optional[Dict] = None, main=None):
     """
     Preset schema:
       {
@@ -572,12 +573,12 @@ def apply_white_balance_to_doc(doc, preset: Optional[Dict] = None):
         "r_gain": float (default 1.0), "g_gain": float (default 1.0), "b_gain": float (default 1.0)
       }
     Stars are always detected afresh here; a "reuse_cached_sources" key in an
-    old preset is ignored.
+    old preset is ignored. Kept for callers outside the app: the one path
+    (run_core_on_document) that the dialog, drops, replay, scripts and
+    `process` all take.
     """
-    from setiastro.saspro.tool_cores._doc_mask import run_core_with_legacy_mask
-    from setiastro.saspro.ops.tool_registry import ToolContext
     from setiastro.saspro.tool_cores.white_balance import SPEC
-    run_core_with_legacy_mask(SPEC, doc, dict(preset or {}), ToolContext())
+    return run_core_on_document(SPEC, doc, dict(preset or {}), ToolContext(), main=main)
 
 
 def apply_pivot_gain(img: np.ndarray, med: np.ndarray, gains: np.ndarray) -> np.ndarray:
@@ -1366,52 +1367,9 @@ class WhiteBalanceDialog(QDialog):
         while main is not None and not hasattr(main, "replay_last_action_on_base"):
             main = main.parent()
 
-        def _record_preset_for_replay(preset: dict):
-            """Helper to stash the WB preset on the main window for Replay Last Action."""
-            if main is None:
-                return
-            try:
-                record_replay_command(main, "white_balance", preset, "White Balance")
-                if hasattr(main, "_log"):
-                    mode_str = str(preset.get("mode", "star")).lower()
-                    if mode_str == "manual":
-                        r = float(preset.get("r_gain", 1.0))
-                        g = float(preset.get("g_gain", 1.0))
-                        b = float(preset.get("b_gain", 1.0))
-                        main._log(
-                            f"[Replay] Recorded White Balance preset "
-                            f"(mode=manual, R={r:.3f}, G={g:.3f}, B={b:.3f})"
-                        )
-                    elif mode_str == "auto":
-                        main._log("[Replay] Recorded White Balance preset (mode=auto)")
-                    else:
-                        thr = float(preset.get("threshold", 50.0))
-                        auto = bool(preset.get("auto_sigma", False))
-                        resolved = preset.get("resolved_threshold")
-                        if preset.get("use_color_matrix"):
-                            main._log(
-                                f"[Replay] White Balance color matrix ON "
-                                f"(strength "
-                                f"{float(preset.get('matrix_strength', 0.70))*100:.0f}%)"
-                            )
-                        if auto and resolved is not None:
-                            main._log(
-                                f"[Replay] Recorded White Balance preset "
-                                f"(mode=star, auto σ → {float(resolved):.1f})"
-                            )
-                        elif auto:
-                            main._log(
-                                f"[Replay] Recorded White Balance preset "
-                                f"(mode=star, auto σ)"
-                            )
-                        else:
-                            main._log(
-                                f"[Replay] Recorded White Balance preset "
-                                f"(mode=star, threshold={thr:.1f})"
-                            )
-            except Exception:
-                # Logging/recording must never break the dialog
-                pass
+        # The one path (drops, replay, scripts and `process` take it too): source
+        # and mask by the shared rules, one undo step, one replay record.
+        from setiastro.saspro.tool_cores.white_balance import SPEC as _WB_SPEC
 
         try:
             if mode == "Manual":
@@ -1421,17 +1379,13 @@ class WhiteBalanceDialog(QDialog):
                     "g_gain": float(self.g_spin.value()),
                     "b_gain": float(self.b_spin.value()),
                 }
-
-                _record_preset_for_replay(preset)
-                apply_white_balance_to_doc(self.doc, preset)
+                run_core_on_document(_WB_SPEC, self.doc, preset, ToolContext(), main=main)
                 self._finish_and_close()
                 return
 
             elif mode == "Auto":
                 preset = {"mode": "auto"}
-
-                _record_preset_for_replay(preset)
-                apply_white_balance_to_doc(self.doc, preset)
+                run_core_on_document(_WB_SPEC, self.doc, preset, ToolContext(), main=main)
                 self._finish_and_close()
                 return
 
@@ -1452,39 +1406,18 @@ class WhiteBalanceDialog(QDialog):
                     "auto_sigma": auto_sigma,
                 }
 
-                base = _to_float01(
-                    np.asarray(self.doc.image).astype(np.float32, copy=False)
-                )
-
-                # reuse_cached_sources=True lets the dialog's open-time
-                # detection (either Preview or Show-Preview, which both ran
-                # via detect_stars_for_wb and populated the module cache)
-                # satisfy this call without a second SEP waterfall. The
-                # backend only honors the cache when image shape + sigma match,
-                # and in auto mode it keys off the resolved sigma, so this is a
-                # safe reuse, not a stale-cache hazard. A detection failure
-                # raises here (no gray-world fallback in the dialog).
-                from setiastro.saspro.ops.apply_result import apply_result
-                from setiastro.saspro.ops.tool_registry import ToolContext
-                from setiastro.saspro.tool_cores.white_balance import SPEC as _WB_SPEC
+                # reuse_cached_sources: the dialog's open-time detection
+                # (Preview or Show-Preview, via detect_stars_for_wb) already
+                # filled the module cache; the backend reuses it only when the
+                # image shape and sigma match, so it is a reuse, not a stale
+                # result. no_fallback: here a detection failure is shown to the
+                # user, who can pick another mode; drops, scripts and `process`
+                # fall back to gray world and say so.
                 tc = ToolContext(settings={"reuse_cached_sources": True, "no_fallback": True})
-                out = _WB_SPEC.core(base, preset, tc)
+                run_core_on_document(_WB_SPEC, self.doc, preset, tc, main=main)
                 desc = tc.info["desc"]
-                # The sigma the waterfall actually settled on (the threshold when it never reported one).
-                desc.setdefault("sigma", thr)
-                # Record the sigma actually used: matters for Replay Last when
-                # Auto was on, so the replay reproduces the same waterfall-
-                # picked value even if the user is on a different field now.
-                preset["resolved_threshold"] = float(desc["sigma"])
                 star_count = desc["star_count"]
                 raw_colors, after_colors = desc["raw"], desc["after"]
-
-                # Destination-mask blend (the mask as this tool reads it) and the commit, including the preset in metadata
-                m = _active_mask_array_from_doc(self.doc)
-                apply_result(self.doc, out, spec=_WB_SPEC, params=preset, base=base, mask=m, tc=tc)
-
-                # Record for Replay Last Action (using the same preset we just stored in metadata)
-                _record_preset_for_replay(preset)
 
                 # Plot is OPTIONAL and must never make the whole WB look like it failed
                 plot_error = None

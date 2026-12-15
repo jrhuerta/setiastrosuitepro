@@ -7077,46 +7077,6 @@ class AstroSuiteProMainWindow(
                 except Exception:
                     print("Background Neutralization replay-on-base failed:", e)
             return
-        if cid == "white_balance":
-            try:
-                # Normalize payload -> dict
-                preset_dict = preset if isinstance(preset, dict) else {}
-
-                # Re-run WB on the *base* document via the existing helper
-                self._apply_white_balance_preset_to_doc(base_doc, preset_dict)
-
-                # Optional: nice logging describing the mode/params
-                try:
-                    mode = str(preset_dict.get("mode", "star")).lower()
-                    if mode == "manual":
-                        r = float(preset_dict.get("r_gain", 1.0))
-                        g = float(preset_dict.get("g_gain", 1.0))
-                        b = float(preset_dict.get("b_gain", 1.0))
-                        detail = f"manual (R={r:.3f}, G={g:.3f}, B={b:.3f})"
-                    elif mode == "auto":
-                        detail = "auto"
-                    else:
-                        from setiastro.saspro.whitebalance import star_preset_summary
-                        detail = f"star-based ({star_preset_summary(preset_dict)})"
-
-                    self._log(
-                        f"[Replay] Applied White Balance {detail} "
-                        f"to base of '{target_sw.windowTitle()}'"
-                    )
-                except Exception:
-                    # Logging should never break replay
-                    pass
-
-            except Exception as e:
-                try:
-                    QMessageBox.warning(
-                        self,
-                        self.tr("White Balance"),
-                        self.tr("Replay-on-base failed:\n{0}").format(e),
-                    )
-                except Exception:
-                    print("White Balance replay-on-base failed:", e)
-            return
         if cid == "convo":
             try:
                 self._apply_convo_preset_to_doc(base_doc, preset)
@@ -8376,52 +8336,6 @@ class AstroSuiteProMainWindow(
             except Exception as e:
                 QMessageBox.warning(self, self.tr("Background Neutralization"), str(e))
             return
-
-        if cid == "white_balance":
-            try:
-                # Normalize preset -> dict and supply sensible defaults
-                preset_dict = preset if isinstance(preset, dict) else {}
-                if not preset_dict:
-                    preset_dict = {"mode": "star", "threshold": 50.0}
-
-                # Apply to the *current* doc (ROI or full), just like before
-                self._apply_white_balance_preset_to_doc(doc, preset_dict)
-
-                # Record for Replay Last Action so preview -> base replay works
-                try:
-                    record_replay_command(self, "white_balance", preset_dict, "White Balance")
-
-                    # Optional: nice logging
-                    mode = str(preset_dict.get("mode", "star")).lower()
-                    if mode == "manual":
-                        r = float(preset_dict.get("r_gain", 1.0))
-                        g = float(preset_dict.get("g_gain", 1.0))
-                        b = float(preset_dict.get("b_gain", 1.0))
-                        self._log(
-                            f"[Replay] Recorded White Balance preset from command drop "
-                            f"(mode=manual, R={r:.3f}, G={g:.3f}, B={b:.3f})"
-                        )
-                    elif mode == "auto":
-                        self._log(
-                            "[Replay] Recorded White Balance preset from command drop (mode=auto)"
-                        )
-                    else:
-                        from setiastro.saspro.whitebalance import star_preset_summary
-                        self._log(
-                            f"[Replay] Recorded White Balance preset from command drop "
-                            f"(mode=star, {star_preset_summary(preset_dict)})"
-                        )
-                except Exception:
-                    # Recording/logging must never break the command
-                    pass
-
-                # Existing log about the actual apply
-                self._log(f"White Balance applied to '{target_sw.windowTitle()}'")
-
-            except Exception as e:
-                QMessageBox.warning(self, self.tr("White Balance"), str(e))
-            return
-
 
         if cid == "wavescale_dark_enhance":
             try:

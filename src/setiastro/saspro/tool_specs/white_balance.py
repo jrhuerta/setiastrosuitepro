@@ -29,10 +29,10 @@ DECL = declare(
     'white_balance', 'White Balance',
     'star-based (default), gray-world or manual white balance.',
     hooks=('core', 'step_name', 'describe', 'edit_metadata'),
-    run='_run',
     params=PARAMS,
     aliases=['wb', 'whitebalance', 'star_white_balance'],
     supports_mono=False,      # the core refuses a mono image
+    source="clip",            # the dialog's to_float01: floats clipped to [0, 1], never rescaled
     notes=('If star detection fails, the tool falls back to gray world and the run reports a '
  'warning.'),
 )

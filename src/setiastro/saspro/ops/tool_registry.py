@@ -106,6 +106,7 @@ ONE_PATH: frozenset[str] = frozenset({
     "remove_green",
     "texture_clarity",
     "wavescale_hdr",
+    "white_balance",
 })
 
 

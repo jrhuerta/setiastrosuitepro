@@ -83,7 +83,7 @@ def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
 
     base = np.asarray(image).astype(np.float32, copy=False)
     if base.ndim != 3 or base.shape[2] != 3:
-        raise ValueError("White Balance requires an RGB image.")
+        raise ToolFailed("White Balance needs a colour image; this one is mono")
 
     base_n = _to_float01(base)
     # What the console is told after the commit (values the run already has).
@@ -134,6 +134,7 @@ def core(image: np.ndarray, preset: dict, tc: ToolContext) -> np.ndarray:
                 raise e
             note = f"star-based balance failed ({e}); gray-world auto used instead"
             print(f"[White Balance] {note}")
+            tc.warn(f"White Balance: {note}")
             tc.info["fallback"] = note
             tc.info["undo_name"] = "White Balance (gray-world fallback)"
         else:
@@ -164,18 +165,5 @@ def describe(p: dict, tc: ToolContext, masked: bool) -> None:
                  fallback=tc.info.get("fallback"), **d)
 
 
-def _run(doc, p, ctx) -> None:
-    """Command-line entry: colour check, and the fallback reported as a warning."""
-    import numpy as _np
-    a = _np.asarray(doc.image)
-    if not (a.ndim == 3 and a.shape[2] >= 3):
-        raise ToolFailed("White Balance needs a colour image; this one is mono")
-    doc.metadata.pop("white_balance_fallback", None)
-    from setiastro.saspro.tool_cores._doc_mask import run_core_with_legacy_mask
-    run_core_with_legacy_mask(SPEC, doc, p, ctx, main=getattr(ctx, "main", None))
-    note = (doc.metadata or {}).pop("white_balance_fallback", None)
-    if note:
-        ctx.warn(f"White Balance: {note}")
 
-
-SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata, run=_run)
+SPEC = DECL.bind(core=core, step_name=step_name, describe=describe, edit_metadata=edit_metadata)
