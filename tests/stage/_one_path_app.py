@@ -40,12 +40,23 @@ def _dialog_remove_green(mw, doc, preset):
     return dlg
 
 
+def _dialog_texture_clarity(mw, doc, preset):
+    from setiastro.saspro.texture_clarity import TextureClarityDialog
+    dlg = TextureClarityDialog(mw, doc, parent=mw, preset=preset)
+    dlg._apply()
+    return dlg
+
+
 # tool -> (preset, dialog driver). A tool joins ONE_PATH with its entry here.
 TOOLS = {
     "banding_blaster": ({"direction": "horizontal", "amount": 1.0, "protect_highlights": True, "sigma": 1.0},
                         _dialog_banding_blaster),
     "remove_green": ({"amount": 0.8, "mode": "avg", "preserve_lightness": True, "channel": "G"},
                      _dialog_remove_green),
+    # values the dialog's sliders hold exactly (amounts /100, radii /10, threshold /1000)
+    "texture_clarity": ({"t_amt": 0.3, "t_rad": 1.0, "u_amt": 0.5, "u_rad": 2.0, "u_thr": 0.0,
+                         "c_amt": 0.4, "c_rad": 3.0, "mask_str": 0.6, "dh_amt": 0.2},
+                        _dialog_texture_clarity),
 }
 
 
